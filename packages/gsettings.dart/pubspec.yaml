@@ -1,0 +1,23 @@
+name: gsettings
+version: 0.2.8
+
+description:
+  Provides a client to access GSettings - a settings database used for storing user preferences on Linux.
+
+homepage: https://github.com/canonical/gsettings.dart
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+platforms:
+  linux:
+
+dependencies:
+  dbus:
+    path: ../dbus.dart
+  xdg_directories: ^1.0.0
+
+dev_dependencies:
+  lints: ^2.0.0
+  test: ^1.16.8
+  test_cov: ^1.0.1

@@ -163,7 +163,7 @@ class StatusNotifierWatcherBase extends DBusObject {
           return DBusMethodErrorResponse.invalidArgs();
         }
         return doRegisterStatusNotifierItem(
-          methodCall.sender,
+          methodCall.name,
           methodCall.values[0].asString(),
         );
       } else if (methodCall.name == 'RegisterStatusNotifierHost') {

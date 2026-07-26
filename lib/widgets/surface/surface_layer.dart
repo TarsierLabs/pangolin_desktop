@@ -67,7 +67,9 @@ class SurfaceLayer extends StatelessWidget {
           // Create outline around the surface
           side: outline
               ? BorderSide(
-                  color: theme.foregroundColor.withOpacity(0.1),
+            //color: theme.foregroundColor.withOpacity(0.1),
+            // @TODO: commented
+            color: theme.accentForegroundColor.withOpacity(0.1),
                 )
               : BorderSide.none,
         ),

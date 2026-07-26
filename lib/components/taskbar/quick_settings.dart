@@ -32,6 +32,11 @@ class QuickSettingsButton extends StatelessWidget
   @override
   Widget buildChild(BuildContext context, CustomizationService service) {
     final theme = Theme.of(context);
+    final showingNotifier =
+        ShellService.current.getShowingNotifier(
+          QuickSettingsOverlay.overlayId,
+        ) ??
+            ValueNotifier(false);
     return TaskbarElement(
       iconSize: 18,
       overlayID: QuickSettingsOverlay.overlayId,
@@ -39,11 +44,13 @@ class QuickSettingsButton extends StatelessWidget
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12.0),
         child: ValueListenableBuilder<bool>(
-          valueListenable: ShellService.current
-              .getShowingNotifier(QuickSettingsOverlay.overlayId),
+          valueListenable: showingNotifier,
           builder: (context, showing, child) {
             final foregroundColor =
-                showing ? theme.accentForegroundColor : theme.foregroundColor;
+                showing ?
+                theme.accentForegroundColor :
+                Colors.blue;
+            //theme.foregroundColor;
             return SeparatedFlex(
               axis: Axis.horizontal,
               separator: const SizedBox(width: 8),

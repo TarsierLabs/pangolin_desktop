@@ -5,11 +5,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:jovial_svg/jovial_svg.dart';
+//import 'package:jovial_svg/jovial_svg.dart';
 // ignore: implementation_imports
-import 'package:jovial_svg/src/dag.dart';
+//import 'package:jovial_svg/src/dag.dart';
 // ignore: implementation_imports
-import 'package:jovial_svg/src/svg_parser.dart';
+//import 'package:jovial_svg/src/svg_parser.dart';
 import 'package:pangolin/widgets/resource/image/xpm.dart';
 import 'package:path/path.dart' as p;
 
@@ -183,7 +183,8 @@ class _SvgFileRenderer extends StatefulWidget {
 }
 
 class _SvgFileRendererState extends State<_SvgFileRenderer> {
-  ScalableImage? image;
+  //ScalableImage? image;
+  Uint8List? image;
 
   @override
   void initState() {
@@ -208,9 +209,10 @@ class _SvgFileRendererState extends State<_SvgFileRenderer> {
       src = gzip.decode(src);
     }
 
-    final b = SIDagBuilder(warn: (_) {});
-    StringSvgParser(utf8.decode(src), b, warn: (_) {}).parse();
-    image = b.si;
+    //final b = SIDagBuilder(warn: (_) {});
+    // @TODO: commented
+    //StringSvgParser(utf8.decode(src), b, warn: (_) {}).parse();
+    //image = b.si;
     if (mounted) setState(() {});
   }
 
@@ -220,10 +222,11 @@ class _SvgFileRendererState extends State<_SvgFileRenderer> {
       width: widget.width ?? double.infinity,
       height: widget.height ?? double.infinity,
       child: image != null
-          ? ScalableImageWidget(
+          ? /*ScalableImageWidget(
               si: image!,
               fit: widget.fit ?? BoxFit.contain,
-            )
+            )*/
+      Image.memory(image! )
           : null,
     );
   }

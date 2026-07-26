@@ -10,57 +10,68 @@ dependencies:
   animations: ^2.0.7
   #TODO change once the pub version is fixed
   cached_network_image:
-    git:
-      url: https://github.com/gauravmehta13/flutter_cached_network_image.git
-      path: cached_network_image
+    path: ./packages/flutter_cached_network_image/cached_network_image
+    #git:
+    #  url: https://github.com/gauravmehta13/flutter_cached_network_image.git
+    #  path: cached_network_image
   collection: ^1.17.1
   dahlia_shared:
-    git: 
-      url: https://github.com/dahliaOS/shared
-      ref: main
-  dbus: ^0.7.4
+    path: ./packages/dahlia/shared
+    #git:
+    #  url: https://github.com/dahliaOS/shared
+    #  ref: main
+  dbus:
+    path: ./packages/dbus.dart
   diffutil_dart: ^4.0.0
   flutter: 
     sdk: flutter
   flutter_localizations: 
     sdk: flutter
-  gsettings: ^0.2.7
+  gsettings:
+    path: ./packages/gsettings.dart
   http: ^1.1.0
-  intl: ^0.18.0
-  jovial_svg: ^1.1.17
+  intl: ^0.20.2
+  #jovial_svg: ^1.1.17
   logging: ^1.0.2
   path: ^1.8.2
   pausable_timer: ^2.0.0+1
   provider: ^6.0.1
   shared_preferences: ^2.0.15
   stack_trace: ^1.11.0
-  upower: ^0.7.0
+  upower:
+    path: ./packages/upower.dart
   url_launcher: ^6.1.3
-  utopia_wm: 
-    git: 
-      url: https://github.com/dahliaOS/utopia.git
-      ref: utopia
+  utopia_wm:
+    path: ./packages/dahlia/utopia
+    #git:
+    #  url: https://github.com/dahliaOS/utopia.git
+    #  ref: utopia
   uuid: ^4.0.0
-  xdg_desktop: 
-    git: https://github.com/HrX03/xdg.dart
+  xdg_desktop:
+    path: ./packages/xdg.dart
+    #git: https://github.com/HrX03/xdg.dart
   xdg_directories: ^1.0.3
-  yatl: 
-    git: 
-      url: https://github.com/HrX03/yatl
-      path: yatl
-  yatl_flutter: 
-    git: 
-      url: https://github.com/HrX03/yatl
-      path: yatl_flutter
-  yatl_gen: 
-    git: 
-      url: https://github.com/HrX03/yatl
-      path: yatl_gen
-  zenit_ui: 
-    git: 
-      url: https://github.com/dahliaOS/zenit_ui.git
-      # change before merge
-      ref: Version-0.0.12
+  yatl:
+    path: ./packages/yatl/yatl
+    #git:
+    #  url: https://github.com/HrX03/yatl
+    #  path: yatl
+  yatl_flutter:
+    path: ./packages/yatl/yatl_flutter
+    #git:
+    #  url: https://github.com/HrX03/yatl
+    #  path: yatl_flutter
+  yatl_gen:
+    path: ./packages/yatl/yatl_gen
+    #git:
+    #  url: https://github.com/HrX03/yatl
+    #  path: yatl_gen
+  zenit_ui:
+    path: ./packages/zenit_ui
+    #git:
+    #  url: https://github.com/dahliaOS/zenit_ui.git
+    #  # change before merge
+    #  ref: Version-0.0.12
 
 
 dev_dependencies: 

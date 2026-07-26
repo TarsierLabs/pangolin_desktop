@@ -72,17 +72,40 @@ class _LinuxApplicationService extends ApplicationService {
     await ServiceManager.waitForService<LangPacksService>();
     logger.info("Starting loading app service");
 
-    _loadFolder(p.join(xdg.dataHome.path, "applications"));
-    for (final Directory dir in xdg.dataDirs) {
-      _loadFolder(p.join(dir.path, "applications"));
+    if (Platform.isLinux) {
+        _loadFolder(p.join(xdg.dataHome.path, "applications"));
+        for (final Directory dir in xdg.dataDirs) {
+          _loadFolder(p.join(dir.path, "applications"));
+        }
+        _loadFolder("/usr/share/applications");
+    } else {
+       final dataHome = getDataHome();
+      _loadFolder(p.join(dataHome.path, "applications"));
     }
-    _loadFolder("/usr/share/applications");
   }
 
   @override
   DesktopEntry? getApp(String name) => entries.values.firstWhereOrNull(
         (e) => e.id == name,
       );
+
+    Directory getDataHome() {
+      if (Platform.isWindows) {
+        final appData = Platform.environment['APPDATA'];
+        if (appData != null) {
+          return Directory(appData);
+        }
+
+        final profile = Platform.environment['USERPROFILE'];
+        if (profile != null) {
+          return Directory(p.join(profile, 'AppData', 'Roaming'));
+        }
+
+        throw StateError('Unable to locate AppData.');
+      }
+
+      return xdg.dataHome;
+    }
 
   Future<void> _loadFolder(String path) async {
     final Directory directory = Directory(path);
