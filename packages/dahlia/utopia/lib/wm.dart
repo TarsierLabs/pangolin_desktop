@@ -2,7 +2,7 @@
 ///
 /// Every window and the manager itself is a widget that can be customized to extreme
 /// extents using the builtin classes and methods of the library.
-library utopia_wm;
+library;
 
 export 'package:utopia_wm/src/entry.dart';
 export 'package:utopia_wm/src/events/events.dart';

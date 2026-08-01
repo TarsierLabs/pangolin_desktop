@@ -1,4 +1,4 @@
-library dahlia_shared;
+library;
 
 export 'generated/locale.dart';
 
