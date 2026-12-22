@@ -84,43 +84,55 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.expand(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Positioned.fill(
-            child: Listener(
-              onPointerDown: (event) {
-                ShellService.current.dismissEverything();
-              },
-              behavior: HitTestBehavior.translucent,
+    // Escape (DismissIntent in the app's default shortcuts) closes the open
+    // panels while one of them, or the taskbar, has keyboard focus.
+    return Actions(
+      actions: {
+        DismissIntent: CallbackAction<DismissIntent>(
+          onInvoke: (_) {
+            ShellService.current.dismissEverything();
+            return null;
+          },
+        ),
+      },
+      child: SizedBox.expand(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Positioned.fill(
+              child: Listener(
+                onPointerDown: (event) {
+                  ShellService.current.dismissEverything();
+                },
+                behavior: HitTestBehavior.translucent,
+              ),
             ),
-          ),
-          const Taskbar(
-            leading: [
-              LauncherButton(),
-              SearchButton(),
-              OverviewButton(),
-            ],
-            centerRelativeToScreen: true,
-            center: [AppListElement()],
-            trailing: [
-              //TODO: here is the keyboard button
-              //KeyboardButton(),
-              TrayMenuButton(),
-              QuickSettingsButton(),
-              NotificationsButton(),
-              ShowDesktopButton(),
-            ],
-          ),
-          ...widget.overlays,
-          Positioned(
-            width: 420,
-            right: WindowHierarchy.of(context).wmInsets.right + 8,
-            bottom: WindowHierarchy.of(context).wmInsets.bottom + 8,
-            child: const InputRegion(child: NotificationQueue()),
-          ),
-        ],
+            const Taskbar(
+              leading: [
+                LauncherButton(),
+                SearchButton(),
+                OverviewButton(),
+              ],
+              centerRelativeToScreen: true,
+              center: [AppListElement()],
+              trailing: [
+                //TODO: here is the keyboard button
+                //KeyboardButton(),
+                TrayMenuButton(),
+                QuickSettingsButton(),
+                NotificationsButton(),
+                ShowDesktopButton(),
+              ],
+            ),
+            ...widget.overlays,
+            Positioned(
+              width: 420,
+              right: WindowHierarchy.of(context).wmInsets.right + 8,
+              bottom: WindowHierarchy.of(context).wmInsets.bottom + 8,
+              child: const InputRegion(child: NotificationQueue()),
+            ),
+          ],
+        ),
       ),
     );
   }

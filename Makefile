@@ -6,7 +6,7 @@ BUNDLE ?= build/linux/x64/release/bundle
 SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/bin/tarsier-settings system/bin/tarsier-system-monitor system/bin/tarsier-files system/bin/tarsier-text-editor system/bin/tarsier-software \
 	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
 	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs system/libexec/tarsier-labwc-config \
-	system/libexec/tarsier-greeter \
+	system/libexec/tarsier-greeter system/libexec/tarsier-screen-reader \
 	system/labwc/autostart system/labwc/shutdown
 DISTRO_SCRIPTS := distro/build-iso distro/publish-repo distro/sign-release distro/repo-sources \
 	distro/live/auto/config distro/live/auto/clean distro/live/config/hooks/normal/*.hook.chroot \
@@ -84,6 +84,8 @@ install-session: check-session
 	install -Dm755 system/libexec/tarsier-outputs $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-outputs
 	install -Dm755 system/libexec/tarsier-labwc-config $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-labwc-config
 	install -Dm755 system/libexec/tarsier-greeter $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-greeter
+	install -Dm755 system/libexec/tarsier-screen-reader $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-screen-reader
+	install -Dm644 system/portals/tarsier-portals.conf $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/tarsier-portals.conf
 	install -Dm644 system/greetd/config.toml $(DESTDIR)$(PREFIX)/share/tarsier/greetd/config.toml
 	install -Dm644 system/swaylock/config $(DESTDIR)$(PREFIX)/share/tarsier/swaylock/config
 	install -Dm644 system/session/tarsier.desktop $(DESTDIR)$(PREFIX)/share/wayland-sessions/tarsier.desktop
@@ -99,9 +101,11 @@ install-session: check-session
 	install -d $(DESTDIR)$(PREFIX)/lib/systemd/user
 	install -m644 system/systemd/user/tarsier-session.target system/systemd/user/tarsier-shell.service \
 		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service \
-		system/systemd/user/tarsier-polkit-agent.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
+		system/systemd/user/tarsier-polkit-agent.service system/systemd/user/tarsier-screen-reader.service \
+		$(DESTDIR)$(PREFIX)/lib/systemd/user/
 	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
 	install -Dm644 NOTICE $(DESTDIR)$(PREFIX)/share/doc/tarsier/NOTICE
+	install -Dm644 docs/ACCESSIBILITY.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/ACCESSIBILITY.md
 
 # The boot splash. Select it with: plymouth-set-default-theme -R tarsier
 install-plymouth:

@@ -91,6 +91,8 @@ void main() {
       expect(find.textContaining('Display layout is only available'), findsOneWidget);
       await open('Appearance');
       expect(find.textContaining('only available in a Tarsier session'), findsOneWidget);
+      await open('Accessibility');
+      expect(find.textContaining('Accessibility settings are only available on Linux'), findsOneWidget);
       await open('Power & Lock');
       expect(find.textContaining('Idle settings are only available'), findsOneWidget);
       expect(find.text('Lock the screen now'), findsNothing);

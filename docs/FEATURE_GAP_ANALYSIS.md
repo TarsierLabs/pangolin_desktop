@@ -52,6 +52,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 |---|---|---|
 | Appearance: accent, dark mode | 🟡 *(S)* | Shell preference; Settings changes it via typed `io.tarsier.Shell` properties (M5.1). Not applied to GTK/Qt apps. |
 | Appearance: wallpaper | 🟡 *(S)* | Shell picker (swaybg); Settings opens it (M5.1). |
+| Accessibility: text size, high contrast, reduced motion, screen reader | 🟡 *(S)* | **M8.2:** standard GSettings keys (org.gnome.desktop.interface, 11y.interface, 11y.applications), followed live by the shell, greeter and apps; contrast-checked theme; Orca via 	arsier-screen-reader.service and Super+Alt+S; GTK portal for Settings. No zoom, sticky/slow keys, on-screen keyboard or login-screen toggles yet. Needs VM verification. |
 | Appearance: icons, fonts, cursors, animations | ❌ | `org.gnome.desktop.interface` GSettings, `xdg-desktop-portal` Settings |
 | Dock / panel customisation | ❌ | Tarsier settings schema |
 | Display: resolution, refresh, scale, rotation, primary, multi-monitor | 🟡 *(S)* | **M5.2:** `wlr-randr` (`wlr-output-management`): mode, scale, rotation, on/off, left-to-right order; 15 s confirmation; saved and applied at login; **M5.3:** re-applied when monitors are plugged in or out. No free positioning or primary yet. |
@@ -106,7 +107,7 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 | Lock | ❌ (empty stub). **M2** asks logind to lock; the lock UI itself needs the compositor (🏗). |
 | Logout | ❌ (empty stub). **Fixed in M2** (logind `TerminateSession`). |
 | Boot splash (Plymouth theme) | 🟡 **M7.2:** `plymouth-theme-tarsier` (script module: name, progress, password and question prompts, messages); the live ISO uses it. Needs VM verification. |
-| Greeter | 🟡 **M7.2:** Flutter greeter for greetd (in cage as `_greetd`): account list or user name, PAM prompts, retry after a wrong password, Wayland session choice, Restart/Shut Down. No last-user memory, avatars, keyboard layout or accessibility options yet. Needs VM verification. |
+| Greeter | 🟡 **M7.2:** Flutter greeter for greetd (in cage as `_greetd`): account list or user name, PAM prompts, retry after a wrong password, Wayland session choice, Restart/Shut Down. **M8.2:** follows the system's text size and high contrast (dconf defaults for _greetd). No last-user memory, avatars, keyboard layout, accessibility toggles or screen reader on the login screen yet. Needs VM verification. |
 | Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. **M7.2:** live ISO (live-build, Debian 13, amd64; BIOS + UEFI with Secure Boot), built and checked in CI. **M7.3:** Calamares installer (offline, BIOS/UEFI with Secure Boot, optional LUKS), signed APT repository for updates, signed release checksums and tags, Release workflow. No recovery mode, OEM install or arm64 image yet. Needs VM verification. |
 
 ## 6. Cross-cutting

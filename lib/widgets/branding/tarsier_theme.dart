@@ -85,15 +85,49 @@ ThemeData tarsierTheme({
     brightness,
     minimum: highContrast ? highContrastMinimum : minTextContrast,
   );
-  if (!highContrast) return createZenitTheme(brightness: brightness, primaryColor: tuned);
-  return createZenitTheme(
-    brightness: brightness,
-    primaryColor: tuned,
-    backgroundColor: dark ? Colors.black : Colors.white,
-    surfaceColor: dark ? Colors.black : Colors.white,
-    foregroundColor: dark ? Colors.white : Colors.black,
-    outlineColor: dark ? Colors.white70 : Colors.black87,
-    disabledColor: dark ? const Color(0xFFA0A0A0) : const Color(0xFF595959),
-    hoverColor: dark ? const Color(0x33FFFFFF) : const Color(0x22000000),
+  final ThemeData base = !highContrast
+      ? createZenitTheme(brightness: brightness, primaryColor: tuned)
+      : createZenitTheme(
+          brightness: brightness,
+          primaryColor: tuned,
+          backgroundColor: dark ? Colors.black : Colors.white,
+          surfaceColor: dark ? Colors.black : Colors.white,
+          foregroundColor: dark ? Colors.white : Colors.black,
+          outlineColor: dark ? Colors.white70 : Colors.black87,
+          disabledColor: dark ? const Color(0xFFA0A0A0) : const Color(0xFF595959),
+          hoverColor: dark ? const Color(0x33FFFFFF) : const Color(0x22000000),
+        );
+  return _fixOnAccent(base, tuned);
+}
+
+/// zenit picks the text colour on the accent from the theme's foreground and
+/// background, which in dark themes gives light text on a light accent (or
+/// dark on dark). Use black or white by the accent's own luminance, as
+/// zenit's accentForegroundColor already does.
+ThemeData _fixOnAccent(ThemeData theme, Color accent) {
+  final Color on = accent.computeLuminance() > 0.4 ? Colors.black : Colors.white;
+  return theme.copyWith(
+    // zenit's subtitle style has no font family; take the text theme's
+    // (Inter), as titles do. Descriptions wrap instead of being cut to one
+    // line with an ellipsis (zenit's default), which hid them at large sizes.
+    listTileTheme: theme.listTileTheme.copyWith(
+      subtitleTextStyle: theme.textTheme.bodyMedium
+          ?.merge(theme.listTileTheme.subtitleTextStyle)
+          .copyWith(overflow: TextOverflow.clip),
+    ),
+    // The containers too: copyWith keeps zenit's values for them, and
+    // selected chips and segments are drawn with them.
+    colorScheme: theme.colorScheme.copyWith(
+      onPrimary: on,
+      onSecondary: on,
+      primaryContainer: accent,
+      onPrimaryContainer: on,
+      secondaryContainer: accent,
+      onSecondaryContainer: on,
+    ),
+    extensions: [
+      for (final ThemeExtension<dynamic> e in theme.extensions.values)
+        if (e is ZenitSwitchTheme) e.copyWith(activeThumbColor: on) else e,
+    ],
   );
 }

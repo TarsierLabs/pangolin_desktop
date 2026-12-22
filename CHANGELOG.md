@@ -6,6 +6,94 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M8.2 — Accessibility (branch `feature/m8.2-accessibility`)
+
+**Implemented**
+- **Settings › Accessibility:** text size (100–200 %), high contrast, reduce
+  motion and screen reader. The values are the desktop's standard GSettings
+  keys, so GTK apps, Orca and the portal follow them too. A change made
+  anywhere (Settings, `gsettings`, another control panel) applies at once to
+  the shell, the greeter and every bundled app. See `docs/ACCESSIBILITY.md`.
+- **Contrast-checked theme:** `tarsierTheme()` adjusts the accent's
+  lightness until accent text and text on accent buttons reach 4.5:1 (WCAG
+  AA), or 7:1 in high contrast, which also uses pure black or white
+  surfaces. It also fixes zenit's dark theme, which put light text on light
+  accents. The brand green becomes slightly darker in light mode and lighter
+  in dark mode.
+- **Reduced motion:** overlays, window docking, notifications, taskbar
+  indicators, the tray arrow, quick settings and the greeter card appear
+  without animation.
+- **Labels and keyboard:**
+  - taskbar buttons take keyboard focus (with a focus ring), open with
+    Enter or Space, and are announced with their name and whether their
+    panel is open;
+  - icon-only buttons in quick settings, the launcher and window title bars
+    have names;
+  - sliders are named, and toggles are announced as switches;
+  - Escape closes the open panels while the shell has focus.
+- **Screen reader:** `tarsier-screen-reader.service` runs Orca while the
+  setting is on, and Super+Alt+S toggles it.
+- **Desktop portal:** `tarsier-portals.conf` uses the GTK backend for
+  Settings and file choosers, and wlroots for screen capture.
+- **Large text:** Settings' sidebar widens with the text size, and list
+  descriptions wrap instead of being cut off with an ellipsis.
+
+**Removed:** four buttons that did nothing: Settings and "more" on launcher
+tiles, and the help icons on two quick-settings pages.
+
+**Fixed:** the notification queue called `super.didChangeDependencies()`
+only the first time.
+
+**Files**
+- New:
+  - `lib/core/accessibility/accessibility_prefs.dart`
+  - `lib/widgets/accessibility_scope.dart`
+  - `lib/widgets/branding/tarsier_theme.dart`
+  - `lib/settings/pages/accessibility_page.dart`
+  - `system/libexec/tarsier-screen-reader`
+  - `system/systemd/user/tarsier-screen-reader.service`
+  - `system/portals/tarsier-portals.conf`
+  - `docs/ACCESSIBILITY.md`
+  - `test/core/accessibility/accessibility_prefs_test.dart`
+  - `test/widgets/accessibility_test.dart`
+- Changed:
+  - `lib/main.dart`, the five app entry points, and `greeter_app.dart` and
+    `greeter_view.dart`;
+  - the shell: `services/shell.dart`, `components/shell/{shell,effects}.dart`,
+    `utils/wm/layout.dart`, the taskbar, quick settings, notifications,
+    launcher, window toolbar and keyboard overlay;
+  - `widgets/quick_button.dart`, `settings/{backends,settings_app}.dart`;
+  - `system/labwc/rc.xml`, `tarsier-session.target`, `Makefile`,
+    `debian/control`, the live ISO package list;
+  - `tool/screenshots/render_screens_test.dart`;
+  - the roadmap, gap analysis and security audit (S-27).
+
+**Dependencies**
+- Depends: `gsettings-desktop-schemas`, and
+  `dconf-gsettings-backend | gsettings-backend`.
+- Recommends: `xdg-desktop-portal-gtk`, `orca`, `at-spi2-core`.
+- All of them are in the live ISO.
+
+**Tests:** 568 passed, 5 skipped (50 new). The new tests cover:
+- the GSettings store: keys, changed-only writes, missing schemas and change
+  events;
+- contrast for every built-in accent, in light and dark, normal and high
+  contrast;
+- the scope, applied live;
+- the Settings page, including Flutter's text-contrast and
+  labelled-tap-target guidelines in light, dark, high contrast and 200 %
+  text;
+- the same guidelines on both greeter screens.
+
+`flutter analyze` shows only the 5 known warnings. The web build succeeds.
+
+**Known issues**
+- **Not checked on a VM yet:** Orca with labwc, the portal, and live
+  changes in GTK apps. The exit checks are in the roadmap.
+- **English only:** the new labels are not in the vendored locale files.
+- **Login screen:** it follows the system's dconf defaults but has no
+  toggles, and no screen reader (cage has no key bindings).
+- **Bundled apps:** their own icon buttons have not had an Orca walkthrough.
 ### Branding — the Tarsier visual identity, in green (branch `feature/branding-green`)
 
 **Implemented**

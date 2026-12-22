@@ -203,6 +203,23 @@ void main() {
       expect(h.connection.requests.single, {'type': 'create_session', 'username': 'ana'});
     });
 
+    testWidgets('meets the text contrast and labelled tap target guidelines', (tester) async {
+      final SemanticsHandle semantics = tester.ensureSemantics();
+      final Harness h = Harness(
+        [secret()],
+        users: const [UserAccount(path: '/u/1000', uid: 1000, userName: 'ana', realName: 'Ana Silva')],
+      );
+      await pumpGreeter(tester, h);
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await tester.tap(find.text('Ana Silva'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      semantics.dispose();
+    });
+
     testWidgets('without greetd it says so', (tester) async {
       await pumpGreeter(tester, Harness([], greetd: false));
       expect(find.textContaining('greetd) is not available'), findsOneWidget);

@@ -73,6 +73,10 @@
     <keybind key="W-l">
       <action name="Execute" command="loginctl lock-session" />
     </keybind>
+    <!-- Screen reader on or off: Settings › Accessibility has the same switch. -->
+    <keybind key="W-A-s">
+      <action name="Execute" command="/usr/lib/tarsier/tarsier-screen-reader toggle" />
+    </keybind>
     <keybind key="W-i">
       <action name="Execute" command="tarsier-settings" />
     </keybind>

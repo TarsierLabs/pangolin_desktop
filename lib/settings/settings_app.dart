@@ -26,6 +26,7 @@ import 'package:pangolin/services/session.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/settings/backends.dart';
 import 'package:pangolin/settings/pages/about_page.dart';
+import 'package:pangolin/settings/pages/accessibility_page.dart';
 import 'package:pangolin/settings/pages/appearance_page.dart';
 import 'package:pangolin/settings/pages/bluetooth_page.dart';
 import 'package:pangolin/settings/pages/datetime_page.dart';
@@ -52,6 +53,7 @@ enum SettingsPageId {
   display('display', 'Display', Icons.brightness_6_rounded),
   input('input', 'Keyboard & Mouse', Icons.keyboard_rounded),
   appearance('appearance', 'Appearance', Icons.palette_rounded),
+  accessibility('accessibility', 'Accessibility', Icons.accessibility_new_rounded),
   power('power', 'Power & Lock', Icons.power_settings_new_rounded),
   privacy('privacy', 'Privacy', Icons.privacy_tip_outlined),
   firewall('firewall', 'Firewall', Icons.shield_outlined),
@@ -162,7 +164,9 @@ class _SettingsAppState extends State<SettingsApp> {
 
   @override
   Widget build(BuildContext context) {
+    // The same store the Accessibility page writes, so changes show at once.
     return AccessibilityScope(
+      store: widget.backends.accessibility,
       child: ListenableBuilder(
         listenable: _appearance,
         builder: (context, _) {
@@ -208,6 +212,7 @@ class _SettingsAppState extends State<SettingsApp> {
         SettingsPageId.display => const DisplayPage(),
         SettingsPageId.input => const InputPage(),
         SettingsPageId.appearance => AppearancePage(controller: _appearance),
+        SettingsPageId.accessibility => const AccessibilityPage(),
         SettingsPageId.power => const PowerPage(),
         SettingsPageId.privacy => PrivacyPage(controller: _appearance),
         SettingsPageId.firewall => const FirewallPage(),
@@ -227,8 +232,12 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Wider with larger text, so labels are not cut off; at most 40 % of
+    // the window, and wrapping beyond that.
+    final double width =
+        MediaQuery.textScalerOf(context).scale(240).clamp(240.0, MediaQuery.sizeOf(context).width * 0.4);
     return SizedBox(
-      width: 240,
+      width: width,
       child: ListView(
         padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
         children: [

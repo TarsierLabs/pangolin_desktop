@@ -18,6 +18,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pangolin/core/accessibility/accessibility_prefs.dart';
 import 'package:pangolin/core/accounts/accounts_client.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/core/apps/mime_apps.dart';
@@ -52,6 +53,13 @@ class SettingsBackends {
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
 
+  /// The accessibility keys in GSettings, shared with the app's
+  /// AccessibilityScope so a change shows at once.
+  final AccessibilityStore? accessibility;
+
+  /// Whether the Orca screen reader is installed.
+  final bool screenReaderInstalled;
+
   /// Restarts the computer through logind (polkit may ask).
   final Future<void> Function()? reboot;
 
@@ -70,6 +78,8 @@ class SettingsBackends {
     this.input,
     this.packageKit,
     this.firewall,
+    this.accessibility,
+    this.screenReaderInstalled = false,
     this.reboot,
     this.read,
   });
@@ -112,6 +122,8 @@ class SettingsBackends {
       ),
       packageKit: PackageKitClient(system, locale: env['LC_ALL'] ?? env['LANG']),
       firewall: FirewalldClient(system),
+      accessibility: GSettingsAccessibilityStore(),
+      screenReaderInstalled: findExecutable('orca', env['PATH'], const SystemProcessRunner().isExecutable) != null,
       reboot: _reboot,
       read: readTextFile,
     );
@@ -138,10 +150,8 @@ class SettingsScope extends InheritedWidget {
   });
 
   static SettingsBackends of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.backends ??
-      SettingsBackends.none;
+      context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.backends ?? SettingsBackends.none;
 
   @override
-  bool updateShouldNotify(SettingsScope oldWidget) =>
-      backends != oldWidget.backends;
+  bool updateShouldNotify(SettingsScope oldWidget) => backends != oldWidget.backends;
 }

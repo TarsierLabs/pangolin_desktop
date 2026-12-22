@@ -17,6 +17,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/components/overlays/welcome_overlay.dart';
+import 'package:pangolin/core/accessibility/accessibility_prefs.dart';
 import 'package:pangolin/core/accounts/accounts_client.dart';
 import 'package:pangolin/greeter/greeter_app.dart';
 import 'package:pangolin/services/app_window.dart';
@@ -28,7 +29,7 @@ import 'package:pangolin/services/session.dart';
 import 'package:pangolin/settings/backends.dart';
 import 'package:pangolin/settings/settings_app.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
-import 'package:zenit_ui/zenit_ui.dart';
+import 'package:pangolin/widgets/branding/tarsier_theme.dart';
 
 import '../../test/greeter/greeter_test.dart' as greeter;
 
@@ -150,10 +151,10 @@ void main() {
         frame(
           MaterialApp(
             debugShowCheckedModeBanner: false,
-            // As the shell (main.dart): zenit theme with the accent.
-            theme: createZenitTheme(
+            // As the shell (main.dart): the Tarsier theme with the accent.
+            theme: tarsierTheme(
               brightness: dark ? Brightness.dark : Brightness.light,
-              primaryColor: TarsierColors.green,
+              accent: TarsierColors.green,
             ),
             home: const Scaffold(
               backgroundColor: Color(0xFF555555),
@@ -174,4 +175,26 @@ void main() {
     );
     await shoot(tester, 'settings');
   });
+
+  for (final (String name, AccessibilityPrefs prefs) in [
+    ('settings-accessibility', AccessibilityPrefs.defaults),
+    ('settings-accessibility-large-contrast', const AccessibilityPrefs(textScale: 2.0, highContrast: true)),
+  ]) {
+    testWidgets(name, (tester) async {
+      size(tester, const Size(1100, 720));
+      final FixedAccessibilityStore store = FixedAccessibilityStore(prefs);
+      const MethodChannel channel = MethodChannel('io.tarsier/window-screenshots');
+      await tester.pumpWidget(
+        frame(
+          SettingsApp(
+            backends: SettingsBackends(accessibility: store, screenReaderInstalled: true),
+            initialPage: SettingsPageId.accessibility,
+            window: AppWindow(channel: channel),
+          ),
+        ),
+      );
+      await shoot(tester, name);
+      await store.close();
+    });
+  }
 }

@@ -22,6 +22,11 @@ firewalld
 flatpak
 foot
 xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+gsettings-desktop-schemas
+dconf-gsettings-backend
+orca
+at-spi2-core
 xdg-user-dirs
 
 # Firmware for common Wi-Fi, GPU and CPU hardware (non-free-firmware)

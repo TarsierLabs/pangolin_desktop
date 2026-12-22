@@ -91,10 +91,18 @@ const String toolkitAccessibilityKey = 'toolkit-accessibility';
 const String highContrastKey = 'high-contrast';
 const String screenReaderKey = 'screen-reader-enabled';
 
+/// [AccessibilityStore.save] without the schemas to save into.
+class AccessibilityUnavailableException implements Exception {
+  const AccessibilityUnavailableException();
+
+  @override
+  String toString() => 'the desktop settings schemas (gsettings-desktop-schemas) are not installed';
+}
+
 /// Reads and writes [AccessibilityPrefs].
 abstract class AccessibilityStore {
   /// False when the schemas are not installed; [load] then returns the
-  /// defaults and [save] does nothing.
+  /// defaults and [save] throws [AccessibilityUnavailableException].
   bool get available;
 
   Future<AccessibilityPrefs> load();
@@ -187,6 +195,7 @@ class GSettingsAccessibilityStore implements AccessibilityStore {
 
   @override
   Future<void> save(AccessibilityPrefs prefs, {AccessibilityPrefs previous = AccessibilityPrefs.defaults}) async {
+    if (!available) throw const AccessibilityUnavailableException();
     final Map<String, DBusValue> interface = {
       if (prefs.textScale != previous.textScale) textScalingKey: DBusDouble(sanitizeTextScale(prefs.textScale)),
       if (prefs.reduceMotion != previous.reduceMotion) enableAnimationsKey: DBusBoolean(!prefs.reduceMotion),
@@ -240,8 +249,11 @@ class FixedAccessibilityStore implements AccessibilityStore {
 
   @override
   Future<void> save(AccessibilityPrefs next, {AccessibilityPrefs previous = AccessibilityPrefs.defaults}) async {
+    if (!available) throw const AccessibilityUnavailableException();
     saved.add(next);
     prefs = next;
+    // As dconf does: every writer's change reaches every reader.
+    _changes.add(null);
   }
 
   @override
