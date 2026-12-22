@@ -107,10 +107,13 @@ class AppLauncher {
 
   /// Builds the full argv (program first) that [launch] will run, without
   /// running it. Throws [LaunchException].
+  /// [arguments] are appended to the expanded `Exec` line as they are,
+  /// one argv entry each (never parsed or expanded).
   Future<List<String>> buildCommand(
     LaunchSpec spec, {
     List<String> files = const [],
     List<Uri> urls = const [],
+    List<String> arguments = const [],
   }) async {
     List<String> argv;
     try {
@@ -134,7 +137,7 @@ class AppLauncher {
         'Could not find the program "${argv.first}" for "${spec.name ?? spec.id}"',
       );
     }
-    argv = [program, ...argv.skip(1)];
+    argv = [program, ...argv.skip(1), ...arguments];
 
     if (spec.terminal) {
       argv = _wrapInTerminal(argv);
@@ -165,8 +168,9 @@ class AppLauncher {
     LaunchSpec spec, {
     List<String> files = const [],
     List<Uri> urls = const [],
+    List<String> arguments = const [],
   }) async {
-    final List<String> argv = await buildCommand(spec, files: files, urls: urls);
+    final List<String> argv = await buildCommand(spec, files: files, urls: urls, arguments: arguments);
 
     String? workingDirectory = spec.workingDirectory;
     if (workingDirectory != null && workingDirectory.isEmpty) {

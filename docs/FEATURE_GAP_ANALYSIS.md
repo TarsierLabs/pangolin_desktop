@@ -71,7 +71,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Disk encryption status | ❌ | UDisks2 (`org.freedesktop.UDisks2`) |
 | System: OS info, kernel, hardware | 🟡 *(S)* | **M5.1 About:** `os-release`, `/proc`, hostnamed (incl. rename). The unused hard-coded dahliaOS version/kernel strings in `globals.dart` were removed; `username` reads the environment instead of running `whoami`. |
 | System: processes, services, logs | ❌ | `/proc`, systemd D-Bus, journald (`sd-journal` / `journalctl --output=json`) |
-| System updates | 🟡 | **M6.1:** Settings › Updates over PackageKit D-Bus: refresh, list (security first), details (CVEs, changelog), install now, or download and install on restart (offline updates), progress, cancel, restart. Background notifications: M6.3. Needs VM verification. |
+| System updates | 🟡 | **M6.1:** Settings › Updates over PackageKit D-Bus: refresh, list (security first), details (CVEs, changelog), install now, or download and install on restart (offline updates), progress, cancel, restart. **M6.3:** background checks in the shell (non-interactive, daily refresh) and one notice per new set of updates, opening Settings › Updates. Needs VM verification. |
 | Date & time: zone, NTP | 🟡 *(S)* | **M5.1:** `org.freedesktop.timedate1` (zone, NTP, manual time; polkit). |
 | Language | 🟡 | Shell UI locale only; system locale via `org.freedesktop.locale1` ❌ |
 

@@ -6,7 +6,93 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
-### M6.2 — Software (branch `feature/m6.2-software`)
+### M6.3 — Update notifications (branch `feature/m6.3-update-notifications`)
+
+This completes M6. All three parts still need verification on Debian 13 +
+labwc.
+
+**Implemented**
+- **Update notifier in the shell** (`lib/core/updates/update_notifier.dart`,
+  `lib/services/update_notifier.dart`):
+  - the first check runs 5 minutes after login, then one every 6 hours,
+    plus one 30 seconds after PackageKit's `UpdatesChanged` signal;
+  - the package lists are refreshed at most once a day. The refresh is
+    **non-interactive**, so a background check never shows a password
+    prompt;
+  - the notice says "Software updates available" or "Security updates
+    available", with the number of updates and of security fixes. Clicking
+    it, or **View Updates**, opens Settings › Updates and closes the
+    notice;
+  - the user is told once per set of updates: only updates not shown
+    before cause a new notice, also across sessions. The state is kept in
+    `$XDG_STATE_HOME/tarsier/update-notifier` and written atomically.
+    Nothing is shown while updates already wait for the next restart;
+  - without PackageKit the notifier stays off. Failures are logged, never
+    shown.
+- **Second launch of a unique app hands over its arguments.**
+  `tarsier-settings --page=updates` with Settings already open now switches
+  the open window to Updates. Before, it only raised the window. This uses
+  a native `arguments` GAction, `tarsier_window_guard_send_arguments`, and
+  `AppWindow.onArguments`.
+- `ApplicationService.startApp(id, arguments:)` and
+  `AppLauncher.launch(..., arguments:)`: arguments are appended to the
+  `Exec` command as they are.
+- `ShellNotification.closeOnAction`.
+- PackageKit `refresh` and `getUpdates` take `interactive`, which sets the
+  hint and the D-Bus interactive-authorization flag.
+
+**Files**
+- New:
+  - `lib/core/updates/update_notifier.dart`, `lib/services/update_notifier.dart`;
+  - tests: `test/core/updates/update_notifier_test.dart`.
+- Modified:
+  - `lib/core/updates/packagekit.dart`, `lib/core/launcher/app_launcher.dart`;
+  - `lib/services/{application,app_window,notifications}.dart`;
+  - `lib/settings/settings_app.dart`, `lib/main.dart`;
+  - `linux/{my_application.cc,window_guard.cc,window_guard.h}`;
+  - tests: `test/core/launcher/app_launcher_test.dart`,
+    `test/settings/settings_app_test.dart`;
+  - `system/README.md`;
+  - docs.
+- Removed: none.
+
+**Dependencies**
+- None new.
+
+**Tests**
+- 456 passed, 4 skipped (the earlier skips). The new tests cover:
+  - the notice texts;
+  - the first check: a non-interactive refresh (hints and flags), one
+    notice, the saved state;
+  - no repeat for the same updates, a refresh again after a day, a new
+    notice for new updates, and the state forgotten once updates are
+    installed;
+  - nothing while an offline update is prepared;
+  - a failed refresh still checks, and is not retried for a day;
+  - no PackageKit;
+  - the schedule (delay, then `UpdatesChanged` without refresh, nothing
+    after stop);
+  - the state file: round trip, broken lines, XDG path;
+  - the notification's actions open Updates and close it;
+  - `pageFromArgs`;
+  - `AppWindow` arguments, and Settings switching page on a second
+    launch;
+  - launcher arguments that are not expanded.
+- `flutter analyze`: 0 errors (the 5 earlier warnings remain).
+  `flutter build web`: OK.
+- Not verified: the native GAction path (CI compiles it) and the
+  notifications on Debian 13.
+
+**Known issues**
+- Flatpak updates are not part of the notice; Software shows them.
+- No setting to turn the notices off or change how often they come.
+
+**Remaining:**
+- The M5–M6 exit checks on Debian 13 + labwc; then M7 (distribution).
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`.
+ `feature/m6.2-software`)
 
 **Implemented**
 - **Software** (`tarsier-software`, `pangolin_desktop --software`, app id

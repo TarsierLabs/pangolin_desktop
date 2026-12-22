@@ -438,6 +438,9 @@ class ShellNotification extends UserNotification {
   final OnNotificationCloseCallback? onClose;
   final OnNotificationActionCallback? onAction;
 
+  /// Whether invoking an action also closes the notification.
+  final bool closeOnAction;
+
   ShellNotification({
     super.id = -1,
     super.appName = "",
@@ -450,6 +453,7 @@ class ShellNotification extends UserNotification {
     super.urgency,
     this.onClose,
     this.onAction,
+    this.closeOnAction = false,
   }) : super(owner: null);
 
   @override
@@ -460,7 +464,7 @@ class ShellNotification extends UserNotification {
   @override
   bool invokeAction(String action) {
     onAction?.call(action);
-    return false;
+    return closeOnAction;
   }
 
   @override
@@ -477,6 +481,7 @@ class ShellNotification extends UserNotification {
     NotificationUrgency? urgency,
     OnNotificationCloseCallback? onClose,
     OnNotificationActionCallback? onAction,
+    bool? closeOnAction,
   }) {
     return ShellNotification(
       id: id ?? this.id,
@@ -490,6 +495,7 @@ class ShellNotification extends UserNotification {
       urgency: urgency ?? this.urgency,
       onClose: onClose ?? this.onClose,
       onAction: onAction ?? this.onAction,
+      closeOnAction: closeOnAction ?? this.closeOnAction,
     );
   }
 }

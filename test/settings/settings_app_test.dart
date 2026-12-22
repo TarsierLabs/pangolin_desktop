@@ -1,8 +1,10 @@
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/services/app_window.dart';
 import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/brightness.dart';
@@ -48,6 +50,22 @@ void main() {
       ServiceManager.registerService(const BrightnessServiceFactory());
       ServiceManager.registerService(const SessionServiceFactory());
       await ServiceManager.startServices();
+    });
+
+    testWidgets('Settings switches to the page of a second launch', (tester) async {
+      const MethodChannel channel = MethodChannel('io.tarsier/window-settings-test');
+      await tester.binding.setSurfaceSize(const Size(1000, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(SettingsApp(backends: SettingsBackends.none, window: AppWindow(channel: channel)));
+      await tester.pump();
+      expect(find.textContaining('need PackageKit'), findsNothing);
+      await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(const MethodCall('arguments', ['--settings', '--page=updates'])),
+        (_) {},
+      );
+      await tester.pump();
+      expect(find.textContaining('need PackageKit'), findsOneWidget);
     });
 
     testWidgets('every page explains what is missing', (tester) async {
@@ -106,8 +124,7 @@ void main() {
         darkModeProperty: const DBusBoolean(false),
         accentColorProperty: const DBusString('blue'),
       });
-    final AppearanceController controller =
-        AppearanceController(ShellAppearanceClient(bus))..start();
+    final AppearanceController controller = AppearanceController(ShellAppearanceClient(bus))..start();
     addTearDown(controller.dispose);
 
     await tester.pumpWidget(
@@ -120,12 +137,13 @@ void main() {
     await tester.tap(find.byTooltip('Teal'));
     await tester.pumpAndSettle();
 
-    expect(bus.log, containsAllInOrder([
-      'set $appearancePath DarkMode=true interactive=false',
-      'set $appearancePath AccentColor=teal interactive=false',
-    ]));
-    expect(controller.appearance,
-        const Appearance(darkMode: true, accentColor: 'teal'));
+    expect(
+        bus.log,
+        containsAllInOrder([
+          'set $appearancePath DarkMode=true interactive=false',
+          'set $appearancePath AccentColor=teal interactive=false',
+        ]));
+    expect(controller.appearance, const Appearance(darkMode: true, accentColor: 'teal'));
   });
 
   test('password rules and output ordering', () {
@@ -172,8 +190,7 @@ void main() {
         accentColorProperty: const DBusString('blue'),
         onlineWallpapersProperty: const DBusBoolean(false),
       });
-    final AppearanceController controller =
-        AppearanceController(ShellAppearanceClient(bus))..start();
+    final AppearanceController controller = AppearanceController(ShellAppearanceClient(bus))..start();
     addTearDown(controller.dispose);
     await tester.pumpWidget(
       MaterialApp(home: Scaffold(body: PrivacyPage(controller: controller))),

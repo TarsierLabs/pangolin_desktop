@@ -111,6 +111,15 @@ void main() {
       expect(argv, ['/usr/bin/gedit']);
     });
 
+    test('extra arguments follow the Exec line unexpanded', () async {
+      final runner = FakeRunner({'/usr/bin/tarsier-settings'});
+      final argv = await launcherWith(runner).buildCommand(
+        const LaunchSpec(id: 'io.tarsier.Settings', exec: 'tarsier-settings'),
+        arguments: ['--page=updates', '%U'],
+      );
+      expect(argv, ['/usr/bin/tarsier-settings', '--page=updates', '%U']);
+    });
+
     test('runs the program directly when systemctl is missing', () async {
       final runner = FakeRunner({'/usr/bin/gedit'});
       final argv = await launcherWith(runner).buildCommand(

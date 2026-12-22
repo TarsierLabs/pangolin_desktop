@@ -28,9 +28,24 @@ class AppWindow {
   /// [close] to let it close.
   VoidCallback? onCloseRequested;
 
+  /// Called with the arguments of a second launch of a unique app (the
+  /// running window was raised instead of a new one opening).
+  void Function(List<String> arguments)? onArguments;
+
   AppWindow({MethodChannel? channel}) : channel = channel ?? _channel {
     this.channel.setMethodCallHandler((call) async {
-      if (call.method == 'closeRequested') onCloseRequested?.call();
+      switch (call.method) {
+        case 'closeRequested':
+          onCloseRequested?.call();
+        case 'arguments':
+          final Object? args = call.arguments;
+          if (args is List) {
+            onArguments?.call([
+              for (final Object? a in args)
+                if (a is String) a,
+            ]);
+          }
+      }
     });
   }
 

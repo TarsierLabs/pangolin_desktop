@@ -287,7 +287,7 @@ M5.1 exit checks, on Debian 13 + labwc with a polkit agent installed:
   report.
 * Without a polkit agent, protected changes fail with "no authentication
   agent".
-## M6 — Software, updates, security services 🔄
+## M6 — Software, updates, security services 🟡 (implemented, needs VM verification)
 
 PackageKit + Flatpak Software Center, System Updater, firewalld UI,
 `tarsier-helper` (polkit) for the few operations without a stock daemon.
@@ -311,8 +311,12 @@ operation without such a daemon is needed.
   install/remove simulated and confirmed first, removal of packages the
   system needs refused; Flatpak per-user installs, Update All, Add Flathub;
   progress and cancel.
-* **M6.3 ⏳:** Update notifications: the shell checks for updates in the
-  background and offers to open Settings › Updates.
+* **M6.3 — Update notifications 🟡 (implemented, needs VM verification).**
+  The shell checks PackageKit 5 minutes after login, every 6 hours and on
+  `UpdatesChanged` (a non-interactive refresh at most daily). It tells the
+  user once per set of updates, and View Updates opens Settings › Updates,
+  also in an open Settings window (a unique app's second launch now hands
+  over its arguments).
 
 M6.1 exit checks, on Debian 13 + labwc:
 * With `packagekit` installed, Settings › Updates lists the same updates as
@@ -336,6 +340,13 @@ M6.2 exit checks, on Debian 13 + labwc:
   and a removal whose plan includes `systemd` is refused.
 * Installing a Flathub app needs no password and it starts from the
   launcher; Update All and Remove work; Cancel stops a download.
+
+M6.3 exit checks, on Debian 13 + labwc:
+* With updates pending, a notice appears about 5 minutes after login,
+  without a password prompt, and not again at the next login.
+  View Updates opens Settings on Updates, also when Settings is already
+  open on another page.
+* After the updates are installed, the next new update causes a notice.
 ## M7 — Distribution ⏳
 
 live-build config (Debian 13), Plymouth theme, greetd + Flutter greeter,

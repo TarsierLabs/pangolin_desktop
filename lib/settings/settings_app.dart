@@ -17,6 +17,7 @@ limitations under the License.
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:logging/logging.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/services/app_window.dart';
 import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/brightness.dart';
@@ -72,8 +73,8 @@ enum SettingsPageId {
   }
 }
 
-/// The first page to show for the process arguments (`--page=<id>`).
-SettingsPageId initialPageFor(List<String> args) {
+/// The page named by `--page=<id>` in [args], if any.
+SettingsPageId? pageFromArgs(List<String> args) {
   for (final String arg in args) {
     if (arg.startsWith('--page=')) {
       final SettingsPageId? page =
@@ -81,8 +82,12 @@ SettingsPageId initialPageFor(List<String> args) {
       if (page != null) return page;
     }
   }
-  return SettingsPageId.network;
+  return null;
 }
+
+/// The first page to show for the process arguments (`--page=<id>`).
+SettingsPageId initialPageFor(List<String> args) =>
+    pageFromArgs(args) ?? SettingsPageId.network;
 
 /// Entry point of Tarsier Settings (`pangolin_desktop --settings`).
 /// A separate process from the shell, with only the services it needs; it
@@ -104,6 +109,7 @@ void runSettings(List<String> args) {
       child: SettingsApp(
         backends: SettingsBackends.forPlatform(),
         initialPage: initialPageFor(args),
+        window: AppWindow(),
       ),
     ),
   );
@@ -113,9 +119,14 @@ class SettingsApp extends StatefulWidget {
   final SettingsBackends backends;
   final SettingsPageId initialPage;
 
+  /// The native window; a second `tarsier-settings --page=<id>` switches
+  /// to that page through it.
+  final AppWindow? window;
+
   const SettingsApp({
     required this.backends,
     this.initialPage = SettingsPageId.network,
+    this.window,
     super.key,
   });
 
@@ -129,7 +140,17 @@ class _SettingsAppState extends State<SettingsApp> {
   late SettingsPageId _page = widget.initialPage;
 
   @override
+  void initState() {
+    super.initState();
+    widget.window?.onArguments = (args) {
+      final SettingsPageId? page = pageFromArgs(args);
+      if (page != null && mounted) _select(page);
+    };
+  }
+
+  @override
   void dispose() {
+    widget.window?.dispose();
     _appearance.dispose();
     super.dispose();
   }

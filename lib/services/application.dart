@@ -38,7 +38,9 @@ abstract class ApplicationService extends ListenableService {
 
   List<DesktopEntry> listApplications();
 
-  FutureOr<void> startApp(String name);
+  /// Starts the app with desktop-file id [name]; [arguments] follow its
+  /// `Exec` command (e.g. `--page=updates` for Settings).
+  FutureOr<void> startApp(String name, {List<String> arguments = const []});
   DesktopEntry? getApp(String name);
 }
 
@@ -55,7 +57,7 @@ class _LinuxApplicationService extends ApplicationService {
       currentDesktops(Platform.environment['XDG_CURRENT_DESKTOP']);
 
   @override
-  Future<void> startApp(String name) async {
+  Future<void> startApp(String name, {List<String> arguments = const []}) async {
     final DesktopEntry? app = getApp(name);
 
     if (app == null) {
@@ -87,13 +89,13 @@ class _LinuxApplicationService extends ApplicationService {
     try {
       final int pid;
       if (Platform.isLinux) {
-        pid = await _launcher.launch(spec);
+        pid = await _launcher.launch(spec, arguments: arguments);
       } else {
         // Development hosts: no $PATH/systemd semantics; run the parsed argv.
         final List<String> argv = parseDesktopExec(exec);
         pid = await const SystemProcessRunner().startDetached(
           argv.first,
-          argv.sublist(1),
+          [...argv.sublist(1), ...arguments],
           workingDirectory: spec.workingDirectory,
         );
       }
@@ -277,7 +279,7 @@ class _BuiltInApplicationService extends ApplicationService {
   List<_BuiltinDesktopEntry> listApplications() => entries;
 
   @override
-  void startApp(String name) {
+  void startApp(String name, {List<String> arguments = const []}) {
     final _BuiltinDesktopEntry? app = getApp(name);
 
     if (app == null) {

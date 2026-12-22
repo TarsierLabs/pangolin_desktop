@@ -78,6 +78,14 @@ silently: turning it on is a user action, authorized by polkit.
 Both daemons ask polkit for every change, through the session's polkit
 agent (`tarsier-polkit-agent`). No Tarsier helper runs as root.
 
+### Update notifications
+
+The shell looks for updates through PackageKit 5 minutes after login and
+every 6 hours, refreshing the package lists at most once a day without
+ever asking for a password. New updates cause one notice; **View Updates**
+opens `tarsier-settings --page=updates`. What was announced is kept in
+`~/.local/state/tarsier/update-notifier`; delete it to be told again.
+
 ### Software
 
 Software (`tarsier-software`) searches Debian packages through PackageKit

@@ -357,13 +357,20 @@ class PackageKitClient {
   /// example after the apt timers refreshed the cache).
   Stream<void> get updatesChanged => _daemon.signal(daemonInterface, 'UpdatesChanged').map((_) {});
 
-  /// Downloads fresh package lists from the software sources.
-  Future<void> refresh({bool force = false, TransactionProgressCallback? progress, PackageKitCancel? cancel}) =>
-      _run('RefreshCache', [DBusBoolean(force)], progress: progress, cancel: cancel);
+  /// Downloads fresh package lists from the software sources. A background
+  /// check passes [interactive] false: polkit then never asks for a
+  /// password, and the refresh fails instead if it would need one.
+  Future<void> refresh({
+    bool force = false,
+    bool interactive = true,
+    TransactionProgressCallback? progress,
+    PackageKitCancel? cancel,
+  }) =>
+      _run('RefreshCache', [DBusBoolean(force)], progress: progress, cancel: cancel, interactive: interactive);
 
   /// The available updates, most urgent first.
-  Future<List<PackageUpdate>> getUpdates() async {
-    final List<_Signal> signals = await _run('GetUpdates', [const DBusUint64(filterNone)]);
+  Future<List<PackageUpdate>> getUpdates({bool interactive = true}) async {
+    final List<_Signal> signals = await _run('GetUpdates', [const DBusUint64(filterNone)], interactive: interactive);
     final Map<String, PackageUpdate> byId = {};
     for (final _Signal s in signals) {
       if (s.name != 'Package') continue;
@@ -545,6 +552,7 @@ class PackageKitClient {
     List<DBusValue> args, {
     TransactionProgressCallback? progress,
     PackageKitCancel? cancel,
+    bool interactive = true,
   }) async {
     if (cancel?.requested ?? false) throw const PackageKitCancelled();
     final List<DBusValue> created = await _daemon.call(daemonInterface, 'CreateTransaction');
@@ -604,13 +612,13 @@ class PackageKitClient {
     try {
       await tx.call(transactionInterface, 'SetHints', [
         DBusArray.string([
-          'interactive=true',
+          'interactive=$interactive',
           if (locale != null && locale!.isNotEmpty) 'locale=$locale',
         ]),
       ]);
       cancel?._tx = tx;
       if (cancel?.requested ?? false) throw const PackageKitCancelled();
-      await tx.call(transactionInterface, method, args, true);
+      await tx.call(transactionInterface, method, args, interactive);
       final int exit = await finished.future;
       if (exit == exitCancelled) throw const PackageKitCancelled();
       if (exit != exitSuccess) {

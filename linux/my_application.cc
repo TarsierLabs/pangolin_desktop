@@ -132,6 +132,17 @@ static void activate_app(MyApplication* self, const AppInfo* info) {
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
+// The "arguments" action: a second launch of a unique app passes its
+// arguments to the running window (Dart decides what they mean).
+static void arguments_activated(GSimpleAction* action, GVariant* parameter,
+                                gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (self->app_window == nullptr || parameter == nullptr) return;
+  const gchar** args = g_variant_get_strv(parameter, nullptr);
+  tarsier_window_guard_send_arguments(self->app_window, args);
+  g_free(args);
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
@@ -220,6 +231,14 @@ static gboolean my_application_local_command_line(GApplication* application, gch
   }
 
   g_application_activate(application);
+  if (g_application_get_is_remote(application) &&
+      app_info(self->mode) != nullptr) {
+    // Unique app already running: it raised its window; hand over the
+    // arguments too.
+    g_action_group_activate_action(
+        G_ACTION_GROUP(application), "arguments",
+        g_variant_new_strv(self->dart_entrypoint_arguments, -1));
+  }
   *exit_status = 0;
 
   return TRUE;
@@ -244,7 +263,12 @@ static void my_application_class_init(MyApplicationClass* klass) {
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+static void my_application_init(MyApplication* self) {
+  g_autoptr(GSimpleAction) action =
+      g_simple_action_new("arguments", G_VARIANT_TYPE_STRING_ARRAY);
+  g_signal_connect(action, "activate", G_CALLBACK(arguments_activated), self);
+  g_action_map_add_action(G_ACTION_MAP(self), G_ACTION(action));
+}
 
 MyApplication* my_application_new(MyApplicationMode mode) {
   // The shell is never unique (each session runs its own); unique apps

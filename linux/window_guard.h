@@ -17,4 +17,15 @@
  */
 void tarsier_window_guard_register(GtkWindow* window, FlView* view);
 
+/**
+ * tarsier_window_guard_send_arguments:
+ * @window: a window passed to tarsier_window_guard_register().
+ * @args: (array zero-terminated=1): command-line arguments.
+ *
+ * Calls `arguments` in Dart with @args as a list of strings: the arguments
+ * of a second launch of a unique app (e.g. Settings' `--page=updates`).
+ * Does nothing for a window without the channel.
+ */
+void tarsier_window_guard_send_arguments(GtkWindow* window,
+                                         const gchar* const* args);
 #endif  // FLUTTER_WINDOW_GUARD_H_

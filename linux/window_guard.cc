@@ -89,3 +89,16 @@ void tarsier_window_guard_register(GtkWindow* window, FlView* view) {
   g_object_set_data_full(G_OBJECT(window), "tarsier-window-guard", self,
                          window_guard_free);
 }
+
+void tarsier_window_guard_send_arguments(GtkWindow* window,
+                                         const gchar* const* args) {
+  WindowGuard* self = static_cast<WindowGuard*>(
+      g_object_get_data(G_OBJECT(window), "tarsier-window-guard"));
+  if (self == nullptr) return;
+  g_autoptr(FlValue) list = fl_value_new_list();
+  for (const gchar* const* a = args; a != nullptr && *a != nullptr; a++) {
+    fl_value_append_take(list, fl_value_new_string(*a));
+  }
+  fl_method_channel_invoke_method(self->channel, "arguments", list, nullptr,
+                                  nullptr, nullptr);
+}

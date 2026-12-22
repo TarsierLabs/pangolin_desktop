@@ -41,6 +41,7 @@ import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/shell_dbus.dart';
 import 'package:pangolin/services/shell_surface.dart';
 import 'package:pangolin/services/tray.dart';
+import 'package:pangolin/services/update_notifier.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/settings/settings_app.dart';
@@ -110,6 +111,7 @@ Future<void> main(List<String> args) async {
         ServiceEntry<ShellSurfaceService>.critical(ShellSurfaceServiceFactory()),
         ServiceEntry<WindowListService>.critical(WindowListServiceFactory()),
         ServiceEntry<ShellDBusService>(ShellDBusServiceFactory()),
+        ServiceEntry<UpdateNotifierService>(UpdateNotifierServiceFactory()),
       ],
       builder: (context, loaded, child) {
         if (!loaded) {
