@@ -41,12 +41,19 @@ Exit: CI green on `ubuntu-latest`.
 Exit: unit tests green. **Linux verification:** each power action on a
 Debian 13 VM, observed in `journalctl` and `busctl monitor org.freedesktop.login1`.
 
-## M3 — Make quick settings real ⏳
+## M3 — Make quick settings real 🔄 (code + unit tests done; Linux VM verification pending)
 
 NetworkManager (Wi-Fi list, connect with secrets over D-Bus, connectivity),
 PipeWire volume/mute, BlueZ power and device list, brightness via logind,
 DND (suppress popups, keep history), HTTPS-only opt-in wallpapers,
 notification caps. Remove or disable every control that still has no backend.
+
+Done: all of the above except the wallpaper opt-in setting (needs the
+Settings app, M5). Exit: on a Debian 13 VM/laptop, check each tile against
+`busctl monitor org.freedesktop.NetworkManager`, `busctl monitor org.bluez`,
+`wpctl status` and `/sys/class/backlight/*/brightness`; connect to a
+WPA2 and a WPA3 network and confirm with `ps -ef` that no PSK appears in
+any process's argv.
 
 ## M4 — Compositor integration ⏳ (largest architectural change)
 

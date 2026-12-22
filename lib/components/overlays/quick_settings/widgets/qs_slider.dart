@@ -54,13 +54,6 @@ class QsSlider extends StatelessWidget {
             //height: 6,
           ),
         ),
-        const QuickActionButton(
-          leading: Icon(
-            Icons.chevron_right,
-            size: 20,
-          ),
-          margin: EdgeInsets.zero,
-        ),
       ],
     );
   }

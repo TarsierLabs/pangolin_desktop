@@ -77,7 +77,7 @@ class ActionManager {
     try {
       await SessionService.current.logout();
     } catch (e) {
-      _reportFailure("sign out", e);
+      reportFailure("sign out", e);
     }
   }
 
@@ -86,11 +86,12 @@ class ActionManager {
     try {
       await SessionService.current.perform(action);
     } catch (e) {
-      _reportFailure(verb, e);
+      reportFailure(verb, e);
     }
   }
 
-  static void _reportFailure(String verb, Object error) {
+  /// Logs [error] and shows the user a "Could not [verb]" notification.
+  static void reportFailure(String verb, Object error) {
     _log.warning("Could not $verb", error);
     final String reason = error is DBusMethodResponseException
         ? (error.errorName == "org.freedesktop.DBus.Error.AccessDenied" ||

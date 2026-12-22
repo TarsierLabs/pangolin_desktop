@@ -105,12 +105,8 @@ Future<List<Wallpaper>?> getWallpapers() async {
 Future<BingImageOfTheDay?> getBingWallpaper() async {
   final response = await get(
     Uri.parse(
-      'http://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US',
+      'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US',
     ),
-    headers: {
-      "Access-Control-Allow-Origin": "true",
-      "Access-Control-Allow-Methods": "POST, GET, OPTIONS, PUT, DELETE, HEAD",
-    },
   );
 
   if (response.statusCode == 200) {

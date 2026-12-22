@@ -72,8 +72,8 @@ abstract interface class LogindTransport {
   /// Calls a Manager power method with its `interactive` flag.
   Future<void> callManagerInteractive(String method, {required bool interactive});
 
-  /// Calls a no-argument method on the caller's own Session object.
-  Future<void> callOwnSession(String method);
+  /// Calls a method on the caller's own Session object.
+  Future<void> callOwnSession(String method, [List<DBusValue> args = const []]);
 
   Future<void> close();
 }
@@ -87,6 +87,9 @@ class SessionController {
   final LogindTransport _transport;
 
   SessionController(this._transport);
+
+  /// The underlying transport, shared with e.g. the backlight control.
+  LogindTransport get transport => _transport;
 
   /// Asks logind which power actions this user may perform.
   Future<Map<PowerAction, Capability>> queryCapabilities() async {
@@ -173,11 +176,14 @@ class DBusLogindTransport implements LogindTransport {
   }
 
   @override
-  Future<void> callOwnSession(String method) async {
+  Future<void> callOwnSession(
+    String method, [
+    List<DBusValue> args = const [],
+  ]) async {
     await _session.callMethod(
       _sessionInterface,
       method,
-      const [],
+      args,
       replySignature: DBusSignature.empty,
     );
   }

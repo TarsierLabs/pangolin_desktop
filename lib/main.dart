@@ -21,9 +21,13 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import "package:intl/locale.dart" as intl;
 import 'package:pangolin/components/shell/desktop.dart';
 import 'package:pangolin/services/application.dart';
+import 'package:pangolin/services/audio.dart';
+import 'package:pangolin/services/bluetooth.dart';
+import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/services/date_time.dart';
 import 'package:pangolin/services/icon.dart';
 import 'package:pangolin/services/langpacks.dart';
+import 'package:pangolin/services/network.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/power.dart';
 import 'package:pangolin/services/search.dart';
@@ -57,6 +61,10 @@ Future<void> main() async {
         ServiceEntry<NotificationService>(NotificationServiceFactory()),
         ServiceEntry<PowerService>(PowerServiceFactory()),
         ServiceEntry<SessionService>(SessionServiceFactory()),
+        ServiceEntry<NetworkService>(NetworkServiceFactory()),
+        ServiceEntry<BluetoothService>(BluetoothServiceFactory()),
+        ServiceEntry<AudioService>(AudioServiceFactory()),
+        ServiceEntry<BrightnessService>(BrightnessServiceFactory()),
         ServiceEntry<CustomizationService>.critical(
           CustomizationServiceFactory(),
         ),

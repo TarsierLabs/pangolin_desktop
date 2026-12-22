@@ -42,6 +42,9 @@ class _NotificationQueueState extends State<NotificationQueue>
         shell.currentlyShownOverlays.contains(NotificationsOverlay.overlayId);
 
     if (showingShelf) return;
+    // Do Not Disturb: the notification is still stored in the shelf, it just
+    // doesn't pop up (critical notifications always do).
+    if (!service.shouldPopUp(notification)) return;
 
     final AnimationController controller = _newController();
     final PausableTimer timer = _newTimer(notification.id);
@@ -54,7 +57,9 @@ class _NotificationQueueState extends State<NotificationQueue>
 
     setState(() {});
     controller.forward();
-    timer.start();
+    // Per the notification spec, critical notifications stay until the user
+    // dismisses them.
+    if (notification.urgency != NotificationUrgency.critical) timer.start();
 
     // kinda ugly but it seems to work so it's fine?
     if (incomingNotifications.length > 5) {

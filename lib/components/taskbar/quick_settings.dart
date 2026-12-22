@@ -18,11 +18,15 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/quick_settings/quick_settings_overlay.dart';
 import 'package:pangolin/components/taskbar/taskbar_element.dart';
+import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/date_time.dart';
+import 'package:pangolin/services/network.dart';
+import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/power.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/widgets/battery_indicator.dart';
 import 'package:pangolin/widgets/separated_flex.dart';
+import 'package:pangolin/widgets/status/system_status.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
 class QuickSettingsButton extends StatelessWidget
@@ -93,9 +97,29 @@ class QuickSettingsButton extends StatelessWidget
     CustomizationService service,
   ) {
     return [
-      if (service.enableWifi) const Icon(Icons.wifi),
-      if (service.enableBluetooth) const Icon(Icons.bluetooth),
-      const Icon(Icons.settings_ethernet),
+      ListenableServiceBuilder<NetworkService>(
+        builder: (context, _) {
+          final IconData? icon =
+              networkStatusIcon(NetworkService.current.state);
+          return icon == null
+              ? const SizedBox.shrink()
+              : Icon(icon, color: foregroundColor);
+        },
+      ),
+      ListenableServiceBuilder<BluetoothService>(
+        builder: (context, _) {
+          final IconData? icon =
+              bluetoothStatusIcon(BluetoothService.current.state);
+          return icon == null
+              ? const SizedBox.shrink()
+              : Icon(icon, color: foregroundColor);
+        },
+      ),
+      ListenableServiceBuilder<NotificationService>(
+        builder: (context, _) => NotificationService.current.doNotDisturb
+            ? Icon(Icons.do_not_disturb_on_rounded, color: foregroundColor)
+            : const SizedBox.shrink(),
+      ),
       if (PowerService.current.hasBattery)
         PowerServiceBuilder(
           builder: (context, child, percentage, charging, powerSaver) {

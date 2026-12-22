@@ -24,10 +24,10 @@ Legend:
 | App search | ✅ *(cr)* | Name/comment/keywords substring. |
 | App launch | 💥 | `Exec` split on spaces; field codes `%i %c %k` passed literally; child not detached. **Fixed in M2.** |
 | Uninstall shortcut | ❌ | |
-| Notification server | 🟡 | `replaces_id` and action equality bugs (**fixed in M2**). `expire_timeout` honoured only by UI queue. DND ❌. |
+| Notification server | 🟡 | `replaces_id` and action equality bugs (**fixed in M2**). `expire_timeout` honoured only by UI queue. DND, urgency (critical stays until dismissed) and history caps **added in M3**. |
 | Notification centre UI | ✅ | |
 | System tray (SNI) | 🟡 | Item eviction bug (**fixed in M2**). |
-| Quick settings | 💥 | Most toggles and sliders are simulated (see audit §5). |
+| Quick settings | 🟡 | **M3:** Wi-Fi (NetworkManager), Bluetooth power (BlueZ), airplane mode, DND, volume/mute (WirePlumber), brightness (logind). Tiles hide when their backend is missing; dead shortcuts and the fake auto-brightness were removed. Needs Linux VM verification. |
 | Lock screen | ❌ 🏗 | Needs `ext-session-lock-v1` compositor protocol. |
 | Login screen | ❌ 🏗 | Needs a greeter (greetd). |
 | Keyboard shortcuts | ❌ 🏗 | Global shortcuts must be grabbed by the compositor. |
@@ -56,9 +56,9 @@ unless noted.
 | Dock / panel customisation | ❌ | Tarsier settings schema |
 | Display: resolution, refresh, scale, rotation, primary, multi-monitor | ❌ 🏗 | `wlr-output-management-unstable-v1` via compositor |
 | Night light | ❌ | `wlr-gamma-control` or compositor built-in |
-| Network: Ethernet, Wi-Fi, saved, VPN, proxy, DNS | 💥 | NetworkManager D-Bus (replace `nmcli` scraping) |
-| Bluetooth | 💥 (simulated toggle) | BlueZ D-Bus `org.bluez` |
-| Sound: devices, volume, mic, per-app, profiles | 💥 (simulated) | PipeWire via `wpctl`/libpipewire, or PulseAudio-compat D-Bus |
+| Network: Ethernet, Wi-Fi, saved, VPN, proxy, DNS | 🟡 | Quick settings: Wi-Fi on/off, scan, connect (open/WPA2/WPA3, saved profiles) over NetworkManager D-Bus (M3). Enterprise, hidden SSIDs, VPN, proxy, DNS ❌ (Settings, M5). |
+| Bluetooth | 🟡 | Adapter power and paired/connected device list over BlueZ D-Bus (M3). Pairing, connect/disconnect ❌ (M5). |
+| Sound: devices, volume, mic, per-app, profiles | 🟡 | Default-sink volume and mute via `wpctl` (M3). Device choice, mic, per-app, live change events ❌. |
 | Power: battery | ✅ *(cr)* | UPower |
 | Power: profiles | ✅ *(cr)* | power-profiles-daemon |
 | Power: screen timeout, auto-suspend, lid | ❌ | logind `HandleLidSwitch` (polkit), `ext-idle-notify-v1` |

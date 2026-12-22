@@ -35,6 +35,49 @@ abstract class NotificationService extends ListenableService {
 
   void pushNotification(ShellNotification notification);
   void closeNotification(int id, NotificationCloseReason reason);
+
+  bool _doNotDisturb = false;
+
+  /// When on, only critical notifications pop up; all of them still go to
+  /// the notification centre. Kept for the session only (not persisted yet).
+  bool get doNotDisturb => _doNotDisturb;
+  set doNotDisturb(bool value) {
+    if (value == _doNotDisturb) return;
+    _doNotDisturb = value;
+    notifyListeners();
+  }
+
+  /// Whether [notification] should be shown as a popup right now.
+  bool shouldPopUp(UserNotification notification) =>
+      !_doNotDisturb || notification.urgency == NotificationUrgency.critical;
+}
+
+/// Limits for notifications kept in the notification centre.
+const int maxNotifications = 200;
+const int maxNotificationsPerApp = 50;
+
+/// Ids to drop, oldest first, so that at most [maxPerApp] notifications per
+/// app and [maxTotal] overall remain. [notifications] is in arrival order.
+List<int> notificationsToEvict(
+  List<UserNotification> notifications, {
+  int maxTotal = maxNotifications,
+  int maxPerApp = maxNotificationsPerApp,
+}) {
+  final Set<int> evict = {};
+  final Map<String, int> perApp = {};
+  for (final UserNotification n in notifications.reversed) {
+    final int count = perApp[n.appName] = (perApp[n.appName] ?? 0) + 1;
+    if (count > maxPerApp) evict.add(n.id);
+  }
+  final List<UserNotification> kept =
+      notifications.where((n) => !evict.contains(n.id)).toList();
+  for (int i = 0; i < kept.length - maxTotal; i++) {
+    evict.add(kept[i].id);
+  }
+  return [
+    for (final UserNotification n in notifications)
+      if (evict.contains(n.id)) n.id,
+  ];
 }
 
 class _DbusNotificationService extends NotificationService
@@ -86,6 +129,11 @@ class _DbusNotificationService extends NotificationService
     _notifications.add(notification);
     notifyListeners();
     _sendEvent(ShowNotificationEvent(id: notification.id));
+
+    // Bound memory use against apps that spam notifications (S-08).
+    for (final int id in notificationsToEvict(_notifications)) {
+      closeNotification(id, NotificationCloseReason.expired);
+    }
   }
 
   bool replaceNotification(int replaces, UserNotification notification) {
@@ -206,6 +254,7 @@ class _DBusNotificationBackend extends NotificationsBase
       actions: _parseReceivedActions(actions),
       expireTimeout: timeout,
       image: _getImage(hints),
+      urgency: NotificationUrgency.fromHint(hints['urgency']),
     );
 
     if (id == replaces) {
@@ -298,6 +347,7 @@ class UserNotification {
   final List<NotificationAction> actions;
   final int expireTimeout;
   final DBusImage? image;
+  final NotificationUrgency urgency;
 
   const UserNotification({
     required this.owner,
@@ -309,6 +359,7 @@ class UserNotification {
     required this.actions,
     required this.expireTimeout,
     required this.image,
+    this.urgency = NotificationUrgency.normal,
   });
 
   void sendClose(NotificationCloseReason reason) {
@@ -338,6 +389,7 @@ class UserNotification {
     List<NotificationAction>? actions,
     int? expireTimeout,
     DBusImage? image,
+    NotificationUrgency? urgency,
   }) {
     return UserNotification(
       owner: owner ?? this.owner,
@@ -349,7 +401,31 @@ class UserNotification {
       actions: actions ?? this.actions,
       expireTimeout: expireTimeout ?? this.expireTimeout,
       image: image ?? this.image,
+      urgency: urgency ?? this.urgency,
     );
+  }
+}
+
+/// Urgency levels from the Desktop Notifications Specification
+/// (`urgency` hint, a byte: 0 low, 1 normal, 2 critical).
+enum NotificationUrgency {
+  low,
+  normal,
+  critical;
+
+  static NotificationUrgency fromHint(DBusValue? hint) {
+    int? code;
+    if (hint is DBusByte) code = hint.value;
+    if (hint is DBusUint32) code = hint.value;
+    if (hint is DBusInt32) code = hint.value;
+    switch (code) {
+      case 0:
+        return NotificationUrgency.low;
+      case 2:
+        return NotificationUrgency.critical;
+      default:
+        return NotificationUrgency.normal;
+    }
   }
 }
 
@@ -371,6 +447,7 @@ class ShellNotification extends UserNotification {
     super.actions = const [],
     super.expireTimeout = -1,
     super.image,
+    super.urgency,
     this.onClose,
     this.onAction,
   }) : super(owner: null);
@@ -397,6 +474,7 @@ class ShellNotification extends UserNotification {
     List<NotificationAction>? actions,
     int? expireTimeout,
     DBusImage? image,
+    NotificationUrgency? urgency,
     OnNotificationCloseCallback? onClose,
     OnNotificationActionCallback? onAction,
   }) {
@@ -409,6 +487,7 @@ class ShellNotification extends UserNotification {
       actions: actions ?? this.actions,
       expireTimeout: expireTimeout ?? this.expireTimeout,
       image: image ?? this.image,
+      urgency: urgency ?? this.urgency,
       onClose: onClose ?? this.onClose,
       onAction: onAction ?? this.onAction,
     );
