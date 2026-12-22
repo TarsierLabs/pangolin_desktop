@@ -1,0 +1,105 @@
+# Tarsier Desktop — Feature Gap Analysis
+
+Legend:
+**✅ Implemented** · **🟡 Partial** · **❌ Missing** · **💥 Broken** ·
+**🏗 Needs architectural change**.
+
+"Implemented" means the code path reaches a real system API. A status marked
+*(cr)* is from code reading only and has **not** been run on Linux. See
+`ARCHITECTURE_AUDIT.md` for the evidence behind each row.
+
+## 1. Desktop shell
+
+| Feature | Status | Notes |
+|---|---|---|
+| Wallpaper (local asset / URL) | ✅ *(cr)* | Slideshow ❌. Online sources leak to GitHub/Bing. |
+| Desktop icons, file shortcuts, drag & drop | ❌ | |
+| Desktop context menu / refresh | ❌ | |
+| Desktop widgets | ❌ | |
+| Multiple workspaces | ❌ 🏗 | "New desktop" button is dead. Needs compositor `ext-workspace-v1`. |
+| Taskbar / dock | 🟡 🏗 | Pinning works (preference). Running indicators only see in-process windows. |
+| Dock position, auto-hide | ❌ | Fixed bottom, 48 px. |
+| Top panel | ❌ | Single bottom taskbar. |
+| Application launcher | ✅ *(cr)* | Lists `.desktop` apps, sorted. Categories, favourites, recents ❌. |
+| App search | ✅ *(cr)* | Name/comment/keywords substring. |
+| App launch | 💥 | `Exec` split on spaces; field codes `%i %c %k` passed literally; child not detached. **Fixed in M2.** |
+| Uninstall shortcut | ❌ | |
+| Notification server | 🟡 | `replaces_id` and action equality bugs (**fixed in M2**). `expire_timeout` honoured only by UI queue. DND ❌. |
+| Notification centre UI | ✅ | |
+| System tray (SNI) | 🟡 | Item eviction bug (**fixed in M2**). |
+| Quick settings | 💥 | Most toggles and sliders are simulated (see audit §5). |
+| Lock screen | ❌ 🏗 | Needs `ext-session-lock-v1` compositor protocol. |
+| Login screen | ❌ 🏗 | Needs a greeter (greetd). |
+| Keyboard shortcuts | ❌ 🏗 | Global shortcuts must be grabbed by the compositor. |
+| Multi-monitor | ❌ 🏗 | One GTK window. |
+| Alt+Tab / overview | 🟡 🏗 | Overview UI exists; no real windows to show. |
+
+## 2. Window management
+
+| Feature | Status |
+|---|---|
+| Drag, resize, min/max/restore, close, snap, fullscreen | 🟡 🏗 Implemented for in-process Flutter windows only (`utopia_wm`). No effect on real apps. |
+| Focus management | 🟡 🏗 Same. |
+| Move window between monitors | ❌ 🏗 |
+| Workspaces | ❌ 🏗 |
+
+## 3. System settings (Tarsier Settings)
+
+No settings application exists in this repository. Every row is **❌**
+unless noted.
+
+| Category | Status | Backend to use |
+|---|---|---|
+| Appearance: accent, dark mode | 🟡 | Preference + quick-settings theme page; not applied to GTK/Qt apps. |
+| Appearance: wallpaper | 🟡 | Picker exists, tile tap dead. |
+| Appearance: icons, fonts, cursors, animations | ❌ | `org.gnome.desktop.interface` GSettings, `xdg-desktop-portal` Settings |
+| Dock / panel customisation | ❌ | Tarsier settings schema |
+| Display: resolution, refresh, scale, rotation, primary, multi-monitor | ❌ 🏗 | `wlr-output-management-unstable-v1` via compositor |
+| Night light | ❌ | `wlr-gamma-control` or compositor built-in |
+| Network: Ethernet, Wi-Fi, saved, VPN, proxy, DNS | 💥 | NetworkManager D-Bus (replace `nmcli` scraping) |
+| Bluetooth | 💥 (simulated toggle) | BlueZ D-Bus `org.bluez` |
+| Sound: devices, volume, mic, per-app, profiles | 💥 (simulated) | PipeWire via `wpctl`/libpipewire, or PulseAudio-compat D-Bus |
+| Power: battery | ✅ *(cr)* | UPower |
+| Power: profiles | ✅ *(cr)* | power-profiles-daemon |
+| Power: screen timeout, auto-suspend, lid | ❌ | logind `HandleLidSwitch` (polkit), `ext-idle-notify-v1` |
+| Users: create/delete/password/admin | ❌ | `org.freedesktop.Accounts` (accountsservice) + polkit |
+| Privacy & Security: firewall | ❌ | firewalld D-Bus |
+| Privacy & Security: app permissions | ❌ | Flatpak permission store / portals |
+| Disk encryption status | ❌ | UDisks2 (`org.freedesktop.UDisks2`) |
+| System: OS info, kernel, hardware | 🟡 | Hard-coded dahliaOS strings; `uname` sync calls. Use `/etc/os-release`, `/proc`, `hostnamed`. |
+| System: processes, services, logs | ❌ | `/proc`, systemd D-Bus, journald (`sd-journal` / `journalctl --output=json`) |
+| System updates | ❌ | PackageKit D-Bus |
+| Date & time: zone, NTP | ❌ | `org.freedesktop.timedate1` |
+| Language | 🟡 | Shell UI locale only; system locale via `org.freedesktop.locale1` ❌ |
+
+## 4. Built-in applications
+
+All 20 requested applications are **❌ Missing** from this repository.
+dahliaOS ships some of them (settings, files, terminal, calculator, notes)
+in separate upstream repos. Each must be evaluated for reuse (licence,
+quality, build health) in M5 before Tarsier writes its own.
+
+## 5. Session, boot and OS
+
+| Feature | Status |
+|---|---|
+| Session startup (`.desktop` session file, systemd user units) | ❌ |
+| Shell crash recovery | ❌ |
+| Power off / reboot | 💥 Calls binaries directly; fails silently without root. **Fixed in M2** (logind). |
+| Suspend / hibernate | ❌ (empty stub). **Fixed in M2** (logind). |
+| Lock | ❌ (empty stub). **M2** asks logind to lock; the lock UI itself needs the compositor (🏗). |
+| Logout | ❌ (empty stub). **Fixed in M2** (logind `TerminateSession`). |
+| Boot splash (Plymouth theme) | ❌ |
+| Greeter | ❌ |
+| Distribution build, ISO, installer, recovery, updates | ❌ |
+
+## 6. Cross-cutting
+
+| Concern | Status |
+|---|---|
+| Automated tests | ❌ → started in M1 |
+| Release-mode logging | 💥 (logs only in debug) |
+| Crash reporting | ❌ |
+| Reproducible dependency resolution | 🟡 git deps vendored on `feature/initial`; `pubspec.lock` still git-ignored |
+| Tarsier branding | ❌ (all dahliaOS/Pangolin) |
+| Changelog | ❌ → started in M1 |

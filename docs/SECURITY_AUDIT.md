@@ -1,0 +1,40 @@
+# Tarsier Desktop — Security Audit (Phase 1)
+
+Scope: the Flutter shell in `lib/` on branch `feature/initial`. The vendored
+code in `packages/` was **not** reviewed line by line. It needs a separate
+dependency review (finding S-10). Severity uses: Critical / High / Medium /
+Low.
+
+| ID | Severity | Finding | Location | Status |
+|---|---|---|---|---|
+| S-01 | **High** | Wi-Fi password passed as a command-line argument to `nmcli`. On Linux, argv is world-readable via `/proc/<pid>/cmdline` and `ps`, so any local user or process can read the PSK while the command runs. | `lib/services/network_manager.dart` (`networkTile`) | Open → M3 (NetworkManager D-Bus `AddAndActivateConnection`; secrets never in argv) |
+| S-02 | **High** | After every Wi-Fi connect, the shell `curl`s `https://packages.dahliaos.io/validation.get`. This sends a beacon to a third-party server the user doesn't control and identifies the device as a dahliaOS/Pangolin install. The result also drives UI ("no internet") from an external server's response. | same | **Fixed in M2.** Beacon removed; connectivity comes from NetworkManager's own `Connectivity` property in M3. |
+| S-03 | Medium | `.desktop` `Exec` is split on spaces and run directly. Quoted arguments are mangled, and unknown field codes are passed through. This isn't shell injection (no shell is involved), but argument confusion can turn a quoted path into several arguments, for example `--option=value` coming from a file name. | `lib/services/application.dart` | **Fixed in M2.** Spec-compliant parser (quoting, escapes, field codes, `%%`); file/URL codes dropped unless the caller supplies them; launched without a shell. |
+| S-04 | Medium | Power off and reboot call the `poweroff`/`reboot` binaries. This bypasses logind inhibitors (unsaved work, ongoing updates), can't work without privileges unless binaries are setuid or wrapped, and failures are silent. | `lib/utils/action_manager/action_manager.dart` | **Fixed in M2.** logind D-Bus `PowerOff`/`Reboot`/`Suspend` with `interactive=true` so polkit decides; errors surfaced to the user. |
+| S-05 | Medium | Wallpaper fetch from Bing over **plain HTTP** (`http://www.bing.com/...`). A MITM can serve an arbitrary image to the image decoders. | `lib/utils/data/globals.dart` | Open → M3 (HTTPS only; online sources opt-in) |
+| S-06 | Medium | Online wallpaper sources (GitHub API, Bing) are contacted without consent. Privacy leak. | same | Open → M3 (off by default, setting in Appearance) |
+| S-07 | Medium | Release builds log nothing (`if (kDebugMode)` wraps all handling). There is no audit trail and no crash diagnostics. | `lib/utils/other/logging.dart` | **Fixed in M2.** Release logs at INFO+ to stderr, which journald captures once the shell runs as a systemd user unit. |
+| S-08 | Low | The notification server accepts unlimited notifications from any session-bus peer. A misbehaving app can grow shell memory without bound. | `lib/services/notifications.dart` | Open → M3 (cap per app and total; drop oldest) |
+| S-09 | Low | The tray watcher evicts an existing item when **either** name **or** path matches. Any client can unregister another app's tray icon by registering the same object path. | `lib/services/tray.dart` | **Fixed in M2** (match on name **and** path). |
+| S-10 | Medium | ~1,000 vendored third-party files in `packages/` have no recorded origin, commit or licence. Upstream security fixes aren't tracked. | `packages/` | Open → M1 follow-up (`packages/VENDORED.md` + periodic diff against upstream) |
+| S-11 | Low | `NotificationAction ==` returns `true` for **any** non-`NotificationAction` object. This is a correctness bug in action de-duplication, with no direct security impact. | `lib/services/notifications.dart` | **Fixed in M2** |
+
+## Policies adopted for all future work
+
+1. **No privileged Flutter.** The shell and apps run as the session user. The
+   only privileged component is `tarsier-helper`. It is D-Bus-activated, each
+   method has its own polkit action ID (`io.tarsier.*`), and arguments are
+   typed and validated. There is no "run command" method, ever.
+2. **No secrets in argv or environment.** Secrets travel over D-Bus to
+   NetworkManager/accountsservice, or through a pipe on stdin.
+3. **No shell.** `Process.start(..., runInShell: false)` always.
+   Arguments come from structured data, never from string concatenation.
+4. **No silent network calls.** Every outbound request is user-initiated or
+   behind an opt-in setting, and is HTTPS only.
+5. **Prefer stock, polkit-aware daemons** (NetworkManager, accountsservice,
+   UDisks2, PackageKit, timedated, firewalld) over new privileged code.
+6. **D-Bus names we own** (`org.freedesktop.Notifications`,
+   `org.kde.StatusNotifierWatcher`, later `io.tarsier.Shell`) are on the
+   **session** bus only.
+7. Dependency review: new dependencies are recorded in `CHANGELOG.md` with
+   their purpose and maintainer. Vendored code records its upstream commit.

@@ -1,0 +1,104 @@
+# Tarsier Desktop — Implementation Roadmap
+
+Each milestone must leave the tree building (`flutter analyze lib` clean,
+`flutter test` green, `flutter build linux` green in CI). It is reported in
+`CHANGELOG.md` with files, dependencies, tests run and known issues. A
+milestone is **Done** only when its exit criteria have been verified on the
+stated environment. "Verified on Windows" is not "verified on Linux".
+
+Legend: ✅ done · 🔄 in progress · ⏳ planned.
+
+## Phase 1 — Audit & architecture ✅
+
+* `docs/ARCHITECTURE_AUDIT.md`, `FEATURE_GAP_ANALYSIS.md`,
+  `SYSTEM_ARCHITECTURE.md`, `SECURITY_AUDIT.md`, this file.
+
+## M1 — Build hygiene & test harness 🔄
+
+* Exclude `packages/**` from root analysis.
+* Stop ignoring `/test` and `pubspec.lock`. Commit the lock file.
+* `test/` with the first unit tests, plus a `make test` target.
+* CI: run `flutter test` and `flutter analyze lib` on every PR.
+* `CHANGELOG.md`.
+* Follow-up: `packages/VENDORED.md` (origin, commit, licence per package).
+
+Exit: CI green on `ubuntu-latest`.
+
+## M2 — Tarsier Core foundation 🔄
+
+* `lib/core/process/`: injectable `ProcessRunner`. No shell, ever.
+* `lib/core/launcher/`: XDG `Exec` parser (quoting, escapes, all field
+  codes) and a detached launcher that prefers `systemd-run --user --scope`
+  (each app gets its own cgroup, so it survives a shell restart and its
+  resources are visible to the Task Manager).
+* `lib/core/session/`: logind client covering power off, reboot, suspend,
+  hibernate (when `CanHibernate` says yes), lock and log out. Capability
+  queries drive which buttons are shown, so no dead buttons.
+* Fix the notification `replaces_id` and action-equality bugs, tray
+  eviction (S-09), the third-party connectivity beacon (S-02) and
+  release-mode logging (S-07).
+
+Exit: unit tests green. **Linux verification:** each power action on a
+Debian 13 VM, observed in `journalctl` and `busctl monitor org.freedesktop.login1`.
+
+## M3 — Make quick settings real ⏳
+
+NetworkManager (Wi-Fi list, connect with secrets over D-Bus, connectivity),
+PipeWire volume/mute, BlueZ power and device list, brightness via logind,
+DND (suppress popups, keep history), HTTPS-only opt-in wallpapers,
+notification caps. Remove or disable every control that still has no backend.
+
+## M4 — Compositor integration ⏳ (largest architectural change)
+
+1. `system/configuration/labwc/` (rc.xml, autostart, Tarsier theme).
+2. GTK runner on gtk-layer-shell: panel, dock and background surfaces.
+3. Native `tarsier_wayland` plugin for foreign-toplevel. Taskbar, overview
+   and Alt+Tab get real windows.
+4. `tarsier-session.target` + `tarsier-shell.service` (restart on failure).
+5. Lock screen on `ext-session-lock-v1`. Idle via `ext-idle-notify-v1`.
+6. Multi-monitor: one panel per output. Display settings via
+   `wlr-output-management`.
+
+Migration: `utopia_wm` stays in use for overlays. The window-related UI is
+switched over component by component behind a `TARSIER_BACKEND=labwc|inprocess`
+flag, so development on non-Linux hosts keeps working.
+
+## M5 — Tarsier Settings & core apps ⏳
+
+Settings first (Appearance, Display, Network, Bluetooth, Sound, Power,
+Users, Date & Time, System, Privacy). Then Files, Terminal, Task Manager /
+System Monitor, Text Editor. Evaluate dahliaOS's existing apps for reuse
+before writing new ones.
+
+## M6 — Software, updates, security services ⏳
+
+PackageKit + Flatpak Software Center, System Updater, firewalld UI,
+`tarsier-helper` (polkit) for the few operations without a stock daemon.
+
+## M7 — Distribution ⏳
+
+live-build config (Debian 13), Plymouth theme, greetd + Flutter greeter,
+Calamares branding, BIOS + UEFI + Secure Boot (shim), live/rescue ISO,
+APT repository and release signing, versioning scheme `YYYY.MM`.
+
+## M8 — Production hardening ⏳
+
+Hardware matrix (Intel/AMD/NVIDIA GPU, Wi-Fi chipsets, laptops for
+suspend/lid), performance budget, fuzzing of D-Bus inputs, security review of
+`packages/`, accessibility, documentation, release.
+
+## Performance targets (to be measured in M4 on reference hardware)
+
+Proposed starting budgets: shell cold start < 2 s on a 4-core / 8 GB / SSD
+machine; idle shell CPU < 1 % with no animation; shell RSS < 250 MB;
+panel/dock interaction at 60 fps with software rendering disabled. They will
+be revised once baselines exist.
+
+## Branding
+
+Rebranding (`pangolin` → `tarsier` package name, application ID
+`io.tarsier.Shell`, OS strings, logo, wallpapers) is spread across M2–M7.
+It lands in visible pieces as each touched area is rewritten. A single
+mass rename would conflict with every open change. Upstream Apache-2.0
+copyright headers are kept on every file derived from Pangolin, and a
+`NOTICE` file credits the dahliaOS authors.
