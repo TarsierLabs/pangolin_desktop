@@ -44,9 +44,14 @@ abstract class ShellService extends ListenableService {
 
   List<String> get currentlyShownOverlays;
 
+  /// False before the shell is registered (safe to call any time).
+  bool get anyOverlayShown;
+
   void dismissEverything();
 
   void showInformativeDialog(String title, String message);
+
+  void showWallpaperPicker();
 }
 
 class _ShellServiceImpl extends ShellService {
@@ -136,6 +141,13 @@ class _ShellServiceImpl extends ShellService {
     }
     return shownIds;
   }
+
+  @override
+  bool get anyOverlayShown =>
+      state != null && overlays.any((o) => o._controller.showing);
+
+  @override
+  void showWallpaperPicker() => state?.showWallpaperPicker();
 
   @override
   void dismissEverything() {

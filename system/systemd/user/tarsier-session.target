@@ -1,0 +1,10 @@
+[Unit]
+Description=Tarsier desktop session
+Documentation=file:///usr/share/doc/tarsier/README.md
+# Started by labwc's autostart, stopped by its shutdown script. Binding to
+# graphical-session.target lets XDG autostart and other session services
+# (portals, polkit agents) start and stop with Tarsier.
+BindsTo=graphical-session.target
+Wants=graphical-session-pre.target
+After=graphical-session-pre.target
+Wants=tarsier-shell.service tarsier-wallpaper.service

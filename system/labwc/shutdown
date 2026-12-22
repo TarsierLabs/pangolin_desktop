@@ -1,0 +1,2 @@
+# Run by labwc before it exits: stop the session's services cleanly.
+systemctl --user stop tarsier-session.target

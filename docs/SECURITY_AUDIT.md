@@ -18,6 +18,7 @@ Low.
 | S-09 | Low | The tray watcher evicts an existing item when **either** name **or** path matches. Any client can unregister another app's tray icon by registering the same object path. | `lib/services/tray.dart` | **Fixed in M2** (match on name **and** path). |
 | S-10 | Medium | ~1,000 vendored third-party files in `packages/` have no recorded origin, commit or licence. Upstream security fixes aren't tracked. | `packages/` | Open → M1 follow-up (`packages/VENDORED.md` + periodic diff against upstream) |
 | S-11 | Low | `NotificationAction ==` returns `true` for **any** non-`NotificationAction` object. This is a correctness bug in action de-duplication, with no direct security impact. | `lib/services/notifications.dart` | **Fixed in M2** |
+| S-12 | Info | New in M4.1: the shell exports `io.tarsier.Shell` on the session bus (for keybinds). Any process of the same user can open the launcher, power menu, etc. | `lib/services/shell_dbus.dart`, `system/bin/tarsierctl` | **By design, constrained:** only a fixed list of action names is accepted (unknown names → `UnknownAction`). No command execution, no arbitrary state. Arguments are type-checked, and `tarsierctl` rejects any name with characters other than `a-z`. The name is taken with `DoNotQueue` and never stolen from another instance. The power overlay still asks before acting, and logind/polkit decides. |
 
 ## Policies adopted for all future work
 

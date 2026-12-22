@@ -55,16 +55,39 @@ Settings app, M5). Exit: on a Debian 13 VM/laptop, check each tile against
 WPA2 and a WPA3 network and confirm with `ps -ef` that no PSK appears in
 any process's argv.
 
-## M4 — Compositor integration ⏳ (largest architectural change)
+## M4 — Compositor integration 🔄 (largest architectural change)
 
-1. `system/configuration/labwc/` (rc.xml, autostart, Tarsier theme).
-2. GTK runner on gtk-layer-shell: panel, dock and background surfaces.
+Split into sub-milestones, each on its own branch:
+
+* **M4.1 — Session & layer-shell** 🔄 (code + unit tests done; Linux
+  verification pending) — items 1, 2 and 4 below, plus the
+  `io.tarsier.Shell` D-Bus interface, `tarsierctl` and swaybg wallpaper sync.
+* **M4.2 — Real windows** ⏳ — item 3.
+* **M4.3 — Lock, idle, multi-monitor** ⏳ — items 5 and 6.
+
+1. `system/labwc/` (rc.xml, menu, autostart/shutdown, environment) and the
+   Tarsier labwc theme. ✅ code
+2. GTK runner on gtk-layer-shell: one transparent top-layer surface with a
+   dynamic input region, plus an exclusive-zone reserver (see
+   SYSTEM_ARCHITECTURE §3). ✅ code
 3. Native `tarsier_wayland` plugin for foreign-toplevel. Taskbar, overview
    and Alt+Tab get real windows.
-4. `tarsier-session.target` + `tarsier-shell.service` (restart on failure).
+4. `tarsier-session.target` + `tarsier-shell.service` (restart on failure)
+   + `tarsier-wallpaper.service`, session entry, `make install-session`.
+   ✅ code
 5. Lock screen on `ext-session-lock-v1`. Idle via `ext-idle-notify-v1`.
 6. Multi-monitor: one panel per output. Display settings via
    `wlr-output-management`.
+
+M4.1 exit, on Debian 13 with labwc ≥ 0.8:
+* The session starts from the display manager.
+* The taskbar reserves space and maximised windows stop above it.
+* Clicks on the desktop area reach the windows below.
+* Opening the launcher with Super grabs the keyboard; Esc or a click
+  outside releases it.
+* `systemctl --user kill tarsier-shell` restarts the shell while the apps
+  keep running.
+* Picking a wallpaper updates swaybg.
 
 Migration: `utopia_wm` stays in use for overlays. The window-related UI is
 switched over component by component behind a `TARSIER_BACKEND=labwc|inprocess`

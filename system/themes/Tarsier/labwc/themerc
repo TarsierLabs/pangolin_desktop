@@ -1,0 +1,25 @@
+# Tarsier window decorations for labwc. Colours follow the shell's dark
+# surface palette so app windows and shell surfaces match.
+border.width: 1
+padding.height: 6
+titlebar.height: 30
+
+window.active.border.color: #3a3b41
+window.inactive.border.color: #2a2b30
+window.active.title.bg.color: #2a2b30
+window.inactive.title.bg.color: #222328
+window.active.label.text.color: #f2f2f5
+window.inactive.label.text.color: #8e8f96
+window.label.text.justify: center
+window.active.button.unpressed.image.color: #f2f2f5
+window.inactive.button.unpressed.image.color: #8e8f96
+
+menu.items.bg.color: #2a2b30
+menu.items.text.color: #f2f2f5
+menu.items.active.bg.color: #3d6fe0
+menu.items.active.text.color: #ffffff
+menu.separator.color: #3a3b41
+
+osd.bg.color: #2a2b30
+osd.border.color: #3a3b41
+osd.label.text.color: #f2f2f5

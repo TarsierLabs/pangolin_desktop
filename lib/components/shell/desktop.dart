@@ -28,6 +28,7 @@ import 'package:pangolin/components/overlays/tray_overlay.dart';
 import 'package:pangolin/components/overlays/welcome_overlay.dart';
 import 'package:pangolin/components/shell/shell.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/services/shell_surface.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/wm/layout.dart';
 import 'package:pangolin/utils/wm/wm.dart';
@@ -98,7 +99,9 @@ class _DesktopState extends State<Desktop> {
     return SizedBox.expand(
       child: Stack(
         children: [
-          const WallpaperLayer(),
+          // Under the compositor, app windows and swaybg's wallpaper are
+          // below this transparent surface.
+          if (!ShellSurfaceService.current.isLayerShell) const WallpaperLayer(),
           Positioned.fill(
             child: WindowHierarchy(
               controller: WindowManagerService.current.controller,

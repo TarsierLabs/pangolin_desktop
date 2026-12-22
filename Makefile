@@ -1,4 +1,10 @@
-.PHONY: all test run_unit clean format lint run_web run build
+.PHONY: all test run_unit clean format lint run_web run build check-session install-session
+
+PREFIX ?= /usr
+DESTDIR ?=
+BUNDLE ?= build/linux/x64/release/bundle
+SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl \
+	system/libexec/tarsier-wallpaper system/labwc/autostart system/labwc/shutdown
 
 all: lint test build
 
@@ -37,6 +43,32 @@ ifdef target
 else
 	@echo "no target found"
 endif
+
+check-session: ## Syntax-checks the session scripts and XML configuration
+	@for f in $(SESSION_SCRIPTS); do sh -n $$f || exit 1; done
+	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml
+	@if command -v desktop-file-validate >/dev/null; then \
+		desktop-file-validate system/session/tarsier.desktop; fi
+	@echo "Session files OK"
+
+# Installs the Linux bundle and the Tarsier session (labwc config, systemd
+# user units, scripts). Build first: flutter build linux --release
+install-session: check-session
+	@test -x $(BUNDLE)/pangolin_desktop || { echo "Build the Linux bundle first"; exit 1; }
+	install -d $(DESTDIR)$(PREFIX)/lib/tarsier/shell
+	cp -a $(BUNDLE)/. $(DESTDIR)$(PREFIX)/lib/tarsier/shell/
+	install -Dm755 system/session/tarsier-session $(DESTDIR)$(PREFIX)/bin/tarsier-session
+	install -Dm755 system/bin/tarsierctl $(DESTDIR)$(PREFIX)/bin/tarsierctl
+	install -Dm755 system/libexec/tarsier-wallpaper $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-wallpaper
+	install -Dm644 system/session/tarsier.desktop $(DESTDIR)$(PREFIX)/share/wayland-sessions/tarsier.desktop
+	install -d $(DESTDIR)$(PREFIX)/share/tarsier/labwc
+	install -m644 system/labwc/rc.xml system/labwc/menu.xml system/labwc/environment \
+		system/labwc/autostart system/labwc/shutdown $(DESTDIR)$(PREFIX)/share/tarsier/labwc/
+	install -Dm644 system/themes/Tarsier/labwc/themerc $(DESTDIR)$(PREFIX)/share/themes/Tarsier/labwc/themerc
+	install -d $(DESTDIR)$(PREFIX)/lib/systemd/user
+	install -m644 system/systemd/user/tarsier-session.target system/systemd/user/tarsier-shell.service \
+		system/systemd/user/tarsier-wallpaper.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
+	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
 
 build: clean
 ifdef target

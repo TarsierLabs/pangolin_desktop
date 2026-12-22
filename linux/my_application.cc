@@ -6,6 +6,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "shell_surface.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -20,6 +21,24 @@ static void my_application_activate(GApplication* application) {
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
+  // Under the Tarsier session the shell is a layer surface on the
+  // compositor (see shell_surface.cc), not a decorated window.
+  const gboolean layer_shell = tarsier_shell_surface_init_window(window);
+  if (layer_shell) {
+    gtk_widget_show(GTK_WIDGET(window));
+    g_autoptr(FlDartProject) project = fl_dart_project_new();
+    fl_dart_project_set_dart_entrypoint_arguments(
+        project, self->dart_entrypoint_arguments);
+    FlView* view = fl_view_new(project);
+    gtk_widget_show(GTK_WIDGET(view));
+    gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+    tarsier_shell_surface_register(window, view, TRUE);
+    fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+    gtk_widget_grab_focus(GTK_WIDGET(view));
+    return;
+  }
+
+  // Development mode: a normal window on any desktop.
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
   // desktop).
@@ -57,6 +76,7 @@ static void my_application_activate(GApplication* application) {
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
+  tarsier_shell_surface_register(window, view, FALSE);
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));

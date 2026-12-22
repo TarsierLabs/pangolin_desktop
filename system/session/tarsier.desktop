@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Tarsier
+Comment=Tarsier desktop on the labwc Wayland compositor
+Exec=tarsier-session
+TryExec=labwc
+DesktopNames=Tarsier;wlroots

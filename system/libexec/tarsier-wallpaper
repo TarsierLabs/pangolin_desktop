@@ -1,0 +1,19 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Draws the wallpaper on the compositor's background layer. The shell points
+# $XDG_STATE_HOME/tarsier/wallpaper at the user's choice and restarts
+# tarsier-wallpaper.service.
+set -eu
+
+state="${XDG_STATE_HOME:-$HOME/.local/state}/tarsier/wallpaper"
+default=/usr/share/backgrounds/tarsier/default.jpg
+
+if [ -r "$state" ]; then
+	exec swaybg --mode fill --image "$state"
+fi
+if [ -r "$default" ]; then
+	exec swaybg --mode fill --image "$default"
+fi
+exec swaybg --color '#1e1f24'

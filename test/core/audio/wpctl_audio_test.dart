@@ -2,39 +2,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/core/audio/wpctl_audio.dart';
-import 'package:pangolin/core/process/process_runner.dart';
 
-class FakeRunner implements ProcessRunner {
-  final Set<String> executables;
-  final List<List<String>> calls = [];
-  ProcessResult Function(List<String> args) respond;
-
-  FakeRunner({
-    this.executables = const {'/usr/bin/wpctl'},
-    ProcessResult Function(List<String> args)? respond,
-  }) : respond = respond ?? ((_) => ProcessResult(1, 0, '', ''));
-
-  @override
-  bool isExecutable(String path) => executables.contains(path);
-
-  @override
-  Future<ProcessResult> run(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-  }) async {
-    calls.add([executable, ...arguments]);
-    return respond(arguments);
-  }
-
-  @override
-  Future<int> startDetached(
-    String executable,
-    List<String> arguments, {
-    String? workingDirectory,
-  }) async =>
-      throw UnimplementedError();
-}
+import '../fakes/fake_runner.dart';
 
 const Map<String, String> env = {'PATH': '/usr/local/bin:/usr/bin'};
 

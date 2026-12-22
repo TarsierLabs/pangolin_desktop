@@ -25,6 +25,10 @@ jobs:
       - name: Unit and widget tests
         run: flutter test
       - name: Set up build environment
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev
-      - name: Build Linux bundle
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libgtk-layer-shell-dev liblzma-dev libstdc++-12-dev libxml2-utils
+      - name: Check session files
+        run: make check-session
+      - name: Build Linux bundle (with layer-shell)
+        env:
+          TARSIER_REQUIRE_LAYER_SHELL: "1"
         run: flutter build linux --release

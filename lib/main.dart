@@ -33,9 +33,12 @@ import 'package:pangolin/services/power.dart';
 import 'package:pangolin/services/search.dart';
 import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/services/shell_dbus.dart';
+import 'package:pangolin/services/shell_surface.dart';
 import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:yatl_flutter/yatl_flutter.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -69,6 +72,8 @@ Future<void> main() async {
           CustomizationServiceFactory(),
         ),
         ServiceEntry<DateTimeService>.critical(DateTimeServiceFactory()),
+        ServiceEntry<ShellSurfaceService>(ShellSurfaceServiceFactory()),
+        ServiceEntry<ShellDBusService>(ShellDBusServiceFactory()),
       ],
       builder: (context, loaded, child) {
         if (!loaded) return const ColoredBox(color: Colors.black);
@@ -121,6 +126,8 @@ class Pangolin extends StatelessWidget {
             context.localizationsDelegate,
           ],
           debugShowCheckedModeBanner: false,
+          // Dialogs make the layer surface take all input while open.
+          navigatorObservers: [ShellModalityObserver()],
         );
       },
       child: const Desktop(),

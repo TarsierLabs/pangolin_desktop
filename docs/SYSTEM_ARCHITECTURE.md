@@ -90,9 +90,26 @@ Alternatives considered:
 
 How the shell maps onto labwc:
 
-* The GTK runner uses **gtk-layer-shell** to create surfaces: the panel
-  (`top`, exclusive zone), dock (`bottom`), desktop/wallpaper (`background`)
-  and overlays (`overlay`, on demand).
+* The GTK runner uses **gtk-layer-shell** (`linux/shell_surface.cc`,
+  enabled by `TARSIER_BACKEND=labwc`). **[Revised in M4.1]** The plan was
+  one surface per role (panel/dock/background/overlay). The Flutter GTK
+  embedder renders one `FlView` per engine, and running several engines
+  would duplicate every service. So the shell is **one transparent
+  surface** on the `top` layer, anchored to all edges:
+  * The **input region** follows the UI. With nothing modal open, only the
+    taskbar and notification pop-ups take pointer input (widgets wrapped
+    in `InputRegion`). While an overlay, dialog or menu is open, the whole
+    surface does, so clicking outside dismisses it.
+  * **Keyboard interactivity** is `exclusive` while something modal is
+    open and `none` otherwise, so typing reaches the focused app.
+  * A second, empty, input-less surface on the `bottom` layer holds the
+    taskbar's **exclusive zone** (the spec ignores exclusive zones on
+    surfaces anchored to all four edges).
+  * The **wallpaper** is drawn by `swaybg` on the `background` layer
+    (`tarsier-wallpaper.service`); the shell keeps its input symlink
+    pointing at the user's choice.
+  * Policy lives in Dart (`lib/core/shell_surface/`) and the native side
+    only applies it, so it is unit-tested.
 * A small native plugin (`linux/plugins/tarsier_wayland/`, C) binds
   `zwlr_foreign_toplevel_manager_v1`. It streams toplevel add/remove,
   title, app_id, state (activated/minimised/maximised/fullscreen) and output
@@ -101,10 +118,12 @@ How the shell maps onto labwc:
   `utopia_wm` as the source of truth for the taskbar, overview and Alt+Tab.
 * Workspaces come from `ext-workspace-v1`. Snapping, edge tiling, focus
   and decorations come from the labwc config Tarsier ships
-  (`system/configuration/labwc/`).
+  (`system/labwc/`).
 * Global shortcuts are labwc keybinds that call `tarsierctl <action>`,
-  which sends a D-Bus message to the shell. This keeps working while the shell
-  is restarting.
+  which calls the shell's `io.tarsier.Shell` D-Bus interface. That interface
+  accepts only a fixed list of action names: no commands, no arbitrary
+  state. Window shortcuts (snap, maximise, Alt-Tab) are handled by labwc
+  itself, so they keep working while the shell is restarting.
 * `utopia_wm` stays for in-shell surfaces (overlay stacking and animations).
 
 ## 4. Session, boot and recovery

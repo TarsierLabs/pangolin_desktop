@@ -1,5 +1,6 @@
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/core/shell_surface/shell_surface.dart';
 import 'package:uuid/uuid.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -32,6 +33,7 @@ class _ContextMenuState extends State<ContextMenu> {
 
   @override
   void dispose() {
+    ShellModality.instance.leave(this);
     _MenuControllerRegistry.instance.unregister(controllerId);
     super.dispose();
   }
@@ -47,8 +49,15 @@ class _ContextMenuState extends State<ContextMenu> {
       onLongPress: () => _MenuControllerRegistry.instance
           .open(controllerId, position: lastPosition),
       child: MenuAnchor(
-        onOpen: widget.onOpen,
-        onClose: widget.onClose,
+        // An open menu must take input outside the taskbar's input region.
+        onOpen: () {
+          ShellModality.instance.enter(this);
+          widget.onOpen?.call();
+        },
+        onClose: () {
+          ShellModality.instance.leave(this);
+          widget.onClose?.call();
+        },
         style: MenuStyle(
           backgroundColor: MaterialStatePropertyAll<Color>(
             Theme.of(context).colorScheme.background,

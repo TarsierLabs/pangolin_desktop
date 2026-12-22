@@ -7,7 +7,7 @@ project(runner LANGUAGES CXX)
 set(BINARY_NAME "pangolin_desktop")
 # The unique GTK application identifier for this application. See:
 # https://wiki.gnome.org/HowDoI/ChooseApplicationID
-set(APPLICATION_ID "com.example.pangolin_desktop")
+set(APPLICATION_ID "io.tarsier.Shell")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
@@ -54,6 +54,25 @@ add_subdirectory(${FLUTTER_MANAGED_DIR})
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(GTK REQUIRED IMPORTED_TARGET gtk+-3.0)
 
+# gtk-layer-shell lets the shell run as the panel/overlay surface of a
+# wlroots compositor (TARSIER_BACKEND=labwc). Optional for development
+# builds; distribution builds pass -DTARSIER_REQUIRE_LAYER_SHELL=ON.
+option(TARSIER_REQUIRE_LAYER_SHELL "Fail if gtk-layer-shell is missing" OFF)
+# `flutter build linux` cannot pass -D options; accept the environment too.
+if(DEFINED ENV{TARSIER_REQUIRE_LAYER_SHELL})
+  set(TARSIER_REQUIRE_LAYER_SHELL ON)
+endif()
+if(TARSIER_REQUIRE_LAYER_SHELL)
+  pkg_check_modules(GTK_LAYER_SHELL REQUIRED IMPORTED_TARGET gtk-layer-shell-0>=0.6)
+else()
+  pkg_check_modules(GTK_LAYER_SHELL IMPORTED_TARGET gtk-layer-shell-0>=0.6)
+endif()
+if(GTK_LAYER_SHELL_FOUND)
+  message(STATUS "Tarsier: building with gtk-layer-shell ${GTK_LAYER_SHELL_VERSION}")
+else()
+  message(STATUS "Tarsier: gtk-layer-shell not found; window backend only")
+endif()
+
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 
 # Define the application target. To change its name, change BINARY_NAME above,
@@ -63,6 +82,7 @@ add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
 add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
+  "shell_surface.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 
@@ -73,6 +93,10 @@ apply_standard_settings(${BINARY_NAME})
 # Add dependency libraries. Add any application-specific dependencies here.
 target_link_libraries(${BINARY_NAME} PRIVATE flutter)
 target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK)
+if(GTK_LAYER_SHELL_FOUND)
+  target_compile_definitions(${BINARY_NAME} PRIVATE HAVE_GTK_LAYER_SHELL)
+  target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::GTK_LAYER_SHELL)
+endif()
 
 # Run the Flutter tool portions of the build. This must not be removed.
 add_dependencies(${BINARY_NAME} flutter_assemble)

@@ -16,6 +16,7 @@ limitations under the License.
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/desktop/wallpaper_picker.dart';
 import 'package:pangolin/components/overlays/notifications/queue.dart';
 import 'package:pangolin/components/taskbar/app_list.dart';
 import 'package:pangolin/components/taskbar/launcher.dart';
@@ -28,6 +29,7 @@ import 'package:pangolin/components/taskbar/taskbar.dart';
 import 'package:pangolin/components/taskbar/tray.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/wm/wm.dart';
+import 'package:pangolin/widgets/shell/input_region.dart';
 
 class Shell extends StatefulWidget {
   final List<ShellOverlay> overlays;
@@ -72,6 +74,14 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     );
   }
 
+  void showWallpaperPicker() {
+    showDialog(
+      barrierColor: Colors.transparent,
+      context: context,
+      builder: (context) => const WallpaperPicker(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SizedBox.expand(
@@ -108,7 +118,7 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
             width: 420,
             right: WindowHierarchy.of(context).wmInsets.right + 8,
             bottom: WindowHierarchy.of(context).wmInsets.bottom + 8,
-            child: const NotificationQueue(),
+            child: const InputRegion(child: NotificationQueue()),
           ),
         ],
       ),

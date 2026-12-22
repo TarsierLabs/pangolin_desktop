@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Desktop right-click menu. Window menus use labwc's default client-menu. -->
+<openbox_menu>
+  <menu id="root-menu" label="">
+    <item label="Change wallpaper…">
+      <action name="Execute" command="tarsierctl wallpaper" />
+    </item>
+    <item label="Open terminal">
+      <action name="Execute" command="x-terminal-emulator" />
+    </item>
+    <separator />
+    <item label="Power…">
+      <action name="Execute" command="tarsierctl show power" />
+    </item>
+  </menu>
+</openbox_menu>

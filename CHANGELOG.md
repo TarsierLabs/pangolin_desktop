@@ -6,6 +6,125 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M4.1 — Tarsier session on labwc, shell as a layer surface (branch `feature/m4-compositor`)
+
+**Implemented**
+- **Native runner** (`linux/shell_surface.cc`). With `TARSIER_BACKEND=labwc`
+  and a layer-shell compositor, the shell becomes one transparent
+  gtk-layer-shell surface on the top layer. Otherwise it stays a normal
+  window: development on any desktop is unchanged, and it logs why. The
+  `io.tarsier/shell_surface` method channel provides:
+  - `getInfo`;
+  - `setInputRegion` (null or rectangles; validated, rounded outwards);
+  - `setKeyboardMode` (`none` / `on_demand` / `exclusive`);
+  - `setExclusiveZone`, applied through an empty bottom-layer surface,
+    because the spec ignores exclusive zones on surfaces anchored to all
+    four edges.
+
+  The application ID is now `io.tarsier.Shell`.
+- **Build:** CMake detects `gtk-layer-shell-0 >= 0.6`. It is optional for
+  development; `TARSIER_REQUIRE_LAYER_SHELL=1` (env or `-D`) makes it
+  mandatory. CI installs it and builds with it required, then runs
+  `make check-session`.
+- **Dart side** (`lib/core/shell_surface/`, `lib/services/shell_surface.dart`):
+  - After each frame the service computes a policy and sends it only when
+    it changes:
+    - while an overlay, dialog (`ShellModalityObserver`) or context menu
+      is open: full input region and exclusive keyboard;
+    - otherwise: only the `InputRegion` widgets (the taskbar and the
+      notification pop-ups) take input, and the keyboard stays with apps.
+  - The taskbar height is reserved on the output.
+  - In this mode the desktop draws no wallpaper.
+- **Wallpaper sync** (`lib/core/wallpaper/wallpaper_sync.dart`). It
+  resolves the chosen wallpaper to a local file: an asset in the bundle, a
+  local file, or an HTTPS download. Downloads are cached, capped at 50 MB,
+  and written atomically; plain HTTP is refused. It then repoints
+  `$XDG_STATE_HOME/tarsier/wallpaper` atomically and restarts
+  `tarsier-wallpaper.service` (swaybg).
+- **`io.tarsier.Shell` D-Bus interface** (`lib/services/shell_dbus.dart`):
+  `ToggleOverlay(s)`, `ShowOverlay(s)`, `DismissAll`,
+  `ShowWallpaperPicker`, `ListActions`, with introspection. It accepts only
+  whitelisted action names (S-12).
+- **Session** (`system/`):
+  - `tarsier.desktop` (Wayland session) and `tarsier-session`, which sets
+    the environment and runs `labwc --config-dir`.
+  - labwc `rc.xml`:
+    - Super opens the launcher; Super+S/A/N/Tab/Esc control the other
+      shell surfaces.
+    - Super+arrows snap and maximise; Super+Enter opens a terminal.
+    - Media keys use `wpctl`.
+    - Touchpad tap and natural scrolling are on.
+  - `menu.xml`: desktop right-click with Change wallpaper, Terminal and
+    Power.
+  - `autostart` and `shutdown`, which start and stop
+    `tarsier-session.target`.
+  - `environment` (Wayland-first toolkits) and the Tarsier `themerc`.
+  - systemd user units:
+    - `tarsier-session.target` (bound to `graphical-session.target`);
+    - `tarsier-shell.service` (`Restart=on-failure`, 5 starts / 60 s);
+    - `tarsier-wallpaper.service`.
+  - `tarsierctl` (gdbus client, input checked) and `tarsier-wallpaper`
+    (swaybg with the user's file, a future default image, or a solid
+    colour).
+  - `make install-session` / `make check-session` and `system/README.md`.
+    `.gitattributes` keeps Linux files LF.
+
+**Files created:** `linux/shell_surface.h`, `linux/shell_surface.cc`,
+`lib/core/shell_surface/shell_surface.dart`,
+`lib/core/wallpaper/wallpaper_sync.dart`, `lib/services/shell_surface.dart`,
+`lib/services/shell_dbus.dart`, `lib/widgets/shell/input_region.dart`,
+`system/**` (14 files), `.gitattributes`,
+`test/core/shell_surface/shell_surface_test.dart`,
+`test/core/wallpaper/wallpaper_sync_test.dart`,
+`test/services/shell_dbus_test.dart`, `test/core/fakes/fake_runner.dart`.
+**Files modified:** `linux/my_application.cc`, `linux/CMakeLists.txt`,
+`.github/workflows/dart.yml`, `Makefile`, `lib/main.dart`,
+`lib/services/shell.dart` (`anyOverlayShown`, `showWallpaperPicker`),
+`lib/components/shell/shell.dart`, `lib/components/shell/desktop.dart`,
+`lib/components/taskbar/taskbar.dart`, `lib/widgets/context_menu.dart`,
+`test/core/audio/wpctl_audio_test.dart`, docs.
+**Dependencies introduced:**
+- Build: `libgtk-layer-shell-dev` (optional; required for distribution
+  builds).
+- Runtime, in the Tarsier session only: `labwc`, `swaybg`,
+  `libgtk-layer-shell0`, `gdbus` (`libglib2.0-bin`).
+- No new Dart packages.
+
+**Tests performed (Windows 11, Flutter 3.47.5):** `flutter test`: 112
+pass, 1 skipped (symlink replacement; Windows needs extra privileges, CI on
+Linux runs it). New tests cover:
+- the input/keyboard policy (modal, regions, clipping, equality);
+- the channel wire format against a mock native side, and the fallback
+  when there is none;
+- the modality counter and dialog observer;
+- `InputRegion` bounds;
+- the D-Bus object (whitelist, bad args, unknown methods and interfaces,
+  introspection);
+- wallpaper resolution, caching, HTTPS-only, unit restart and the symlink.
+
+`flutter analyze lib test`: 0 errors, no new warnings.
+`flutter build web --release`: passes.
+
+**Not tested — needs Linux:**
+- Compiling `shell_surface.cc` (CI does it with layer-shell required).
+- Everything at runtime under labwc: layer placement, transparency, input
+  region and keyboard handover, exclusive zone, systemd units, keybinds,
+  the root menu, swaybg restarts.
+- The exit checklist is in the roadmap (M4.1).
+
+**Known issues**
+- The taskbar still lists only in-process windows, and the overview shows
+  nothing for real apps until foreign-toplevel lands (M4.2). Alt-Tab works
+  through labwc's own switcher.
+- One output only: the surface goes to the compositor's default output.
+  Multi-monitor and lock screen are M4.3. There is no screen locker yet,
+  so no Super+L.
+- If the shell exceeds its restart limit, no fallback panel starts.
+- Brightness keys aren't bound (no backend-independent CLI); the
+  quick-settings slider works.
+- No default Tarsier wallpaper image (branding, M7); swaybg shows a solid
+  colour until the user picks one.
+
 ### M3 — Real quick settings (branch `feature/m3-quick-settings`)
 
 **Implemented**

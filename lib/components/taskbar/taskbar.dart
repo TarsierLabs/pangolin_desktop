@@ -17,6 +17,7 @@ limitations under the License.
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/widgets/separated_flex.dart';
+import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:pangolin/widgets/surface/surface_layer.dart';
 
 class Taskbar extends StatefulWidget {
@@ -46,7 +47,8 @@ class _TaskbarState extends State<Taskbar>
       right: 0,
       bottom: 0,
       height: 48,
-      child: SurfaceLayer(
+      child: InputRegion(
+        child: SurfaceLayer(
         padding: const EdgeInsets.symmetric(horizontal: 4.0),
         child: SizedBox.expand(
           child: Material(
@@ -89,6 +91,7 @@ class _TaskbarState extends State<Taskbar>
               ],
             ),
           ),
+        ),
         ),
       ),
     );

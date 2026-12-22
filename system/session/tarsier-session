@@ -1,0 +1,27 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts a Tarsier session: the labwc compositor with Tarsier's
+# configuration. labwc's autostart then starts tarsier-session.target, which
+# runs the shell and the wallpaper as systemd user services.
+set -eu
+
+export XDG_CURRENT_DESKTOP=Tarsier:wlroots
+export XDG_SESSION_DESKTOP=tarsier
+export XDG_SESSION_TYPE=wayland
+export TARSIER_BACKEND=labwc
+
+config=/usr/share/tarsier/labwc
+# A user may override the whole configuration directory (copy it first:
+# labwc reads only one directory).
+user_config="${XDG_CONFIG_HOME:-$HOME/.config}/tarsier/labwc"
+if [ -f "$user_config/rc.xml" ]; then
+	config=$user_config
+fi
+
+# Units left failed by a previous session would refuse to start.
+systemctl --user reset-failed tarsier-session.target tarsier-shell.service \
+	tarsier-wallpaper.service 2>/dev/null || true
+
+exec labwc --config-dir "$config"

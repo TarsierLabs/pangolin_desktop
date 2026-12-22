@@ -1,0 +1,7 @@
+# Tarsier session start-up, run by labwc once the compositor is ready.
+# Make the Wayland environment visible to systemd user services and D-Bus
+# activated programs, then start the session's services.
+dbus-update-activation-environment --systemd \
+	WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP \
+	TARSIER_BACKEND LABWC_PID
+systemctl --user start tarsier-session.target
