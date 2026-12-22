@@ -30,6 +30,7 @@ import 'package:pangolin/settings/pages/bluetooth_page.dart';
 import 'package:pangolin/settings/pages/datetime_page.dart';
 import 'package:pangolin/settings/pages/default_apps_page.dart';
 import 'package:pangolin/settings/pages/display_page.dart';
+import 'package:pangolin/settings/pages/input_page.dart';
 import 'package:pangolin/settings/pages/network_page.dart';
 import 'package:pangolin/settings/pages/power_page.dart';
 import 'package:pangolin/settings/pages/privacy_page.dart';
@@ -44,6 +45,7 @@ enum SettingsPageId {
   bluetooth('bluetooth', 'Bluetooth', Icons.bluetooth_rounded),
   sound('sound', 'Sound', Icons.volume_up_rounded),
   display('display', 'Display', Icons.brightness_6_rounded),
+  input('input', 'Keyboard & Mouse', Icons.keyboard_rounded),
   appearance('appearance', 'Appearance', Icons.palette_rounded),
   power('power', 'Power & Lock', Icons.power_settings_new_rounded),
   privacy('privacy', 'Privacy', Icons.privacy_tip_outlined),
@@ -183,6 +185,7 @@ class _SettingsAppState extends State<SettingsApp> {
         SettingsPageId.bluetooth => const BluetoothPage(),
         SettingsPageId.sound => const SoundPage(),
         SettingsPageId.display => const DisplayPage(),
+        SettingsPageId.input => const InputPage(),
         SettingsPageId.appearance => AppearancePage(controller: _appearance),
         SettingsPageId.power => const PowerPage(),
         SettingsPageId.privacy => PrivacyPage(controller: _appearance),

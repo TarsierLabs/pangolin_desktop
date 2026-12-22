@@ -23,7 +23,18 @@ import 'package:pangolin/core/dbus/bus.dart';
 import 'package:pangolin/core/network/network_manager_client.dart';
 
 export 'package:pangolin/core/network/network_manager_client.dart'
-    show ConnectResult, Connectivity, NetworkState, WifiNetwork, WifiSecurity, validateWifiPassword;
+    show
+        ConnectResult,
+        Connectivity,
+        EapMethod,
+        EnterpriseCredentials,
+        NetworkState,
+        Phase2Auth,
+        WifiNetwork,
+        WifiSecurity,
+        validateEnterprise,
+        validateSsid,
+        validateWifiPassword;
 
 class NetworkServiceFactory extends ServiceFactory<NetworkService> {
   const NetworkServiceFactory();
@@ -51,6 +62,13 @@ abstract class NetworkService extends ListenableService {
   Future<void> setWwanEnabled(bool enabled);
   Future<bool> hasSavedConnection(String ssid);
   Future<ConnectResult> connect(WifiNetwork network, {String? password});
+  Future<ConnectResult> connectEnterprise(WifiNetwork network, EnterpriseCredentials credentials);
+  Future<ConnectResult> connectHidden(
+    String ssid,
+    WifiSecurity security, {
+    String? password,
+    EnterpriseCredentials? enterprise,
+  });
 }
 
 class NetworkManagerService extends NetworkService {
@@ -141,6 +159,38 @@ class NetworkManagerService extends NetworkService {
     await refresh();
     return result;
   }
+
+  @override
+  Future<ConnectResult> connectEnterprise(
+    WifiNetwork network,
+    EnterpriseCredentials credentials,
+  ) async {
+    final String? wifi = _state.wifiDevicePath;
+    if (wifi == null) return ConnectResult.failed;
+    final ConnectResult result = await _client.connectEnterprise(wifi, network, credentials);
+    await refresh();
+    return result;
+  }
+
+  @override
+  Future<ConnectResult> connectHidden(
+    String ssid,
+    WifiSecurity security, {
+    String? password,
+    EnterpriseCredentials? enterprise,
+  }) async {
+    final String? wifi = _state.wifiDevicePath;
+    if (wifi == null) return ConnectResult.failed;
+    final ConnectResult result = await _client.connectHidden(
+      wifi,
+      ssid,
+      security,
+      password: password,
+      enterprise: enterprise,
+    );
+    await refresh();
+    return result;
+  }
 }
 
 class UnavailableNetworkService extends NetworkService {
@@ -171,5 +221,21 @@ class UnavailableNetworkService extends NetworkService {
 
   @override
   Future<ConnectResult> connect(WifiNetwork network, {String? password}) async =>
+      ConnectResult.failed;
+
+  @override
+  Future<ConnectResult> connectEnterprise(
+    WifiNetwork network,
+    EnterpriseCredentials credentials,
+  ) async =>
+      ConnectResult.failed;
+
+  @override
+  Future<ConnectResult> connectHidden(
+    String ssid,
+    WifiSecurity security, {
+    String? password,
+    EnterpriseCredentials? enterprise,
+  }) async =>
       ConnectResult.failed;
 }

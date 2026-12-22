@@ -1,0 +1,137 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Builds the labwc configuration directory for this session and prints its
+# path:
+#   - a complete user override ($XDG_CONFIG_HOME/tarsier/labwc/rc.xml) is
+#     used as it is;
+#   - otherwise the system configuration is copied to
+#     $XDG_RUNTIME_DIR/tarsier/labwc with the input settings from
+#     $XDG_CONFIG_HOME/tarsier/input.conf applied.
+#
+# With --reconfigure, labwc is then told to reload (labwc --reconfigure).
+#
+# input.conf is data and is never sourced. Each `key=value` line is checked
+# against a strict pattern; a bad line is ignored and the default kept, so
+# nothing from the file can reach the XML or the environment unvalidated.
+set -eu
+
+reconfigure=no
+case "${1:-}" in
+	--reconfigure) reconfigure=yes ;;
+	'') ;;
+	*) echo "usage: tarsier-labwc-config [--reconfigure]" >&2; exit 2 ;;
+esac
+
+system="${TARSIER_LABWC_SYSTEM:-/usr/share/tarsier/labwc}"
+config_home="${XDG_CONFIG_HOME:-$HOME/.config}"
+user_config="$config_home/tarsier/labwc"
+conf="$config_home/tarsier/input.conf"
+
+finish() {
+	echo "$1"
+	if [ "$reconfigure" = yes ]; then
+		if [ -z "${LABWC_PID:-}" ]; then
+			echo "tarsier-labwc-config: not in a labwc session (LABWC_PID unset)" >&2
+			exit 1
+		fi
+		labwc --reconfigure
+	fi
+	exit 0
+}
+
+if [ -f "$user_config/rc.xml" ]; then
+	finish "$user_config"
+fi
+
+: "${XDG_RUNTIME_DIR:?XDG_RUNTIME_DIR is not set}"
+out="$XDG_RUNTIME_DIR/tarsier/labwc"
+
+# value KEY PATTERN DEFAULT: the last line `KEY=VALUE` whose VALUE matches
+# the extended regular expression PATTERN in full, else DEFAULT.
+value() {
+	found=""
+	if [ -r "$conf" ]; then
+		found=$(tr -d '\r' <"$conf" | sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\(.*[^[:space:]]\)[[:space:]]*\$/\1/p" |
+			grep -Ex -e "$2" | tail -n 1) || true
+	fi
+	if [ -n "$found" ]; then echo "$found"; else echo "$3"; fi
+}
+
+yesno='yes|no'
+speed='-?(0(\.[0-9]{1,2})?|1(\.0{1,2})?)'
+# XKB names: lower-case letters, digits, '_' and '-'; comma lists for
+# several layouts. Options also use ':' and '+' (e.g. caps:escape).
+xkb_list='[a-z][a-z0-9_-]{0,31}(,[a-z][a-z0-9_-]{0,31}){0,3}'
+xkb_variants='[a-z0-9_-]{0,32}(,[a-z0-9_-]{0,32}){0,3}'
+xkb_options='[a-z0-9_]+:[a-z0-9_+-]+(,[a-z0-9_]+:[a-z0-9_+-]+){0,15}'
+
+repeat_rate=$(value repeat_rate '([1-9]|[1-9][0-9]|100)' 25)
+repeat_delay=$(value repeat_delay '([1-9][0-9]{2}|1[0-9]{3}|2000)' 600)
+layout=$(value layout "$xkb_list" '')
+variant=$(value variant "$xkb_variants" '')
+options=$(value options "$xkb_options" '')
+left_handed=$(value left_handed "$yesno" no)
+touchpad_natural_scroll=$(value touchpad_natural_scroll "$yesno" yes)
+touchpad_tap=$(value touchpad_tap "$yesno" yes)
+touchpad_disable_while_typing=$(value touchpad_disable_while_typing "$yesno" yes)
+touchpad_pointer_speed=$(value touchpad_pointer_speed "$speed" 0)
+mouse_natural_scroll=$(value mouse_natural_scroll "$yesno" no)
+mouse_pointer_speed=$(value mouse_pointer_speed "$speed" 0)
+
+# A variant only makes sense with a layout.
+if [ -z "$layout" ]; then variant=""; fi
+if [ "$repeat_delay" -lt 150 ]; then repeat_delay=150; fi
+
+mkdir -p "$XDG_RUNTIME_DIR/tarsier"
+tmp=$(mktemp -d "$XDG_RUNTIME_DIR/tarsier/labwc.XXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+
+cp -R "$system/." "$tmp/"
+
+cat >"$tmp/.keyboard" <<EOF
+    <repeatRate>$repeat_rate</repeatRate>
+    <repeatDelay>$repeat_delay</repeatDelay>
+EOF
+cat >"$tmp/.libinput" <<EOF
+    <device category="touchpad">
+      <naturalScroll>$touchpad_natural_scroll</naturalScroll>
+      <tap>$touchpad_tap</tap>
+      <disableWhileTyping>$touchpad_disable_while_typing</disableWhileTyping>
+      <pointerSpeed>$touchpad_pointer_speed</pointerSpeed>
+      <leftHanded>$left_handed</leftHanded>
+    </device>
+    <device category="non-touch">
+      <naturalScroll>$mouse_natural_scroll</naturalScroll>
+      <pointerSpeed>$mouse_pointer_speed</pointerSpeed>
+      <leftHanded>$left_handed</leftHanded>
+    </device>
+EOF
+
+# Replace what is between the begin/end markers of the system rc.xml.
+awk -v kb="$tmp/.keyboard" -v li="$tmp/.libinput" '
+	/<!-- tarsier:keyboard-begin -->/ { print; while ((getline l < kb) > 0) print l; skip = 1; next }
+	/<!-- tarsier:libinput-begin -->/ { print; while ((getline l < li) > 0) print l; skip = 1; next }
+	/<!-- tarsier:(keyboard|libinput)-end -->/ { skip = 0; print; next }
+	!skip { print }
+' "$system/rc.xml" >"$tmp/rc.xml"
+rm -f "$tmp/.keyboard" "$tmp/.libinput"
+
+grep -v '^[[:space:]]*XKB_DEFAULT_\(LAYOUT\|VARIANT\|OPTIONS\)=' "$system/environment" >"$tmp/environment" || true
+{
+	[ -z "$layout" ] || echo "XKB_DEFAULT_LAYOUT=$layout"
+	[ -z "$variant" ] || echo "XKB_DEFAULT_VARIANT=$variant"
+	[ -z "$options" ] || echo "XKB_DEFAULT_OPTIONS=$options"
+} >>"$tmp/environment"
+
+# Swap the new directory in; labwc reads it again on --reconfigure.
+if [ -d "$out" ]; then
+	rm -rf "$out.old"
+	mv "$out" "$out.old"
+fi
+mv "$tmp" "$out"
+trap - EXIT
+rm -rf "$out.old"
+
+finish "$out"

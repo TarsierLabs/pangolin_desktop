@@ -350,6 +350,13 @@ static void sync_panels(ShellSurface* self, GdkMonitor* removed) {
   if (changed) notify_panels(self);
 }
 
+// Lets the shell re-apply the saved display layout, also in single-panel
+// mode where the panels may not change.
+static void notify_outputs(ShellSurface* self) {
+  fl_method_channel_invoke_method(self->channel, "outputsChanged", nullptr,
+                                  nullptr, nullptr, nullptr);
+}
+
 static gboolean sync_cb(gpointer data) {
   ShellSurface* self = static_cast<ShellSurface*>(data);
   self->sync_source = 0;
@@ -360,7 +367,9 @@ static gboolean sync_cb(gpointer data) {
 static void on_monitor_added(GdkDisplay* display,
                              GdkMonitor* monitor,
                              gpointer data) {
-  sync_panels(static_cast<ShellSurface*>(data), nullptr);
+  ShellSurface* self = static_cast<ShellSurface*>(data);
+  sync_panels(self, nullptr);
+  notify_outputs(self);
 }
 
 static void on_monitor_removed(GdkDisplay* display,
@@ -369,6 +378,7 @@ static void on_monitor_removed(GdkDisplay* display,
   ShellSurface* self = static_cast<ShellSurface*>(data);
   if (self->primary.monitor == monitor) self->primary.monitor = nullptr;
   sync_panels(self, monitor);
+  notify_outputs(self);
 }
 
 static gboolean panel_owns(Panel* panel, GtkWidget* widget) {

@@ -108,6 +108,10 @@ abstract interface class ShellSurfaceChannel {
   /// New panel lists as outputs come and go.
   Stream<List<ShellPanel>> get panelChanges;
 
+  /// Fires whenever a monitor is added or removed, also when the panels
+  /// stay the same (single-panel mode).
+  Stream<void> get outputChanges;
+
   /// Space reserved at the bottom of the output so maximised windows don't
   /// go under the taskbar.
   Future<void> setExclusiveZone(double size);
@@ -118,23 +122,37 @@ class MethodChannelShellSurface implements ShellSurfaceChannel {
       MethodChannel('io.tarsier/shell_surface');
   static final StreamController<List<ShellPanel>> _panels =
       StreamController<List<ShellPanel>>.broadcast();
+  static final StreamController<void> _outputs = StreamController<void>.broadcast();
   static bool _listening = false;
 
   const MethodChannelShellSurface();
 
-  @override
-  Stream<List<ShellPanel>> get panelChanges {
-    if (!_listening) {
-      _listening = true;
-      _channel.setMethodCallHandler((call) async {
-        if (call.method == 'panelsChanged') {
+  static void _listen() {
+    if (_listening) return;
+    _listening = true;
+    _channel.setMethodCallHandler((call) async {
+      switch (call.method) {
+        case 'panelsChanged':
           _panels.add(ShellPanel.listFromWire(call.arguments));
           return;
-        }
-        throw MissingPluginException('Unknown method ${call.method}');
-      });
-    }
+        case 'outputsChanged':
+          _outputs.add(null);
+          return;
+      }
+      throw MissingPluginException('Unknown method ${call.method}');
+    });
+  }
+
+  @override
+  Stream<List<ShellPanel>> get panelChanges {
+    _listen();
     return _panels.stream;
+  }
+
+  @override
+  Stream<void> get outputChanges {
+    _listen();
+    return _outputs.stream;
   }
 
   @override

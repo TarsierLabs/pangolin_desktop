@@ -44,6 +44,13 @@
   <windowSwitcher show="yes" preview="yes" outlines="yes" />
 
   <keyboard>
+    <!-- Repeat settings come from Settings > Keyboard & Mouse: the block
+         between the markers is rewritten by tarsier-labwc-config. -->
+    <!-- tarsier:keyboard-begin -->
+    <repeatRate>25</repeatRate>
+    <repeatDelay>600</repeatDelay>
+    <!-- tarsier:keyboard-end -->
+
     <!-- labwc's default bindings (Alt-Tab, Alt-F4 close, ...), then ours. -->
     <default />
 
@@ -108,10 +115,20 @@
   </mouse>
 
   <libinput>
+    <!-- Rewritten by tarsier-labwc-config from Settings > Keyboard & Mouse. -->
+    <!-- tarsier:libinput-begin -->
     <device category="touchpad">
       <naturalScroll>yes</naturalScroll>
       <tap>yes</tap>
       <disableWhileTyping>yes</disableWhileTyping>
+      <pointerSpeed>0</pointerSpeed>
+      <leftHanded>no</leftHanded>
     </device>
+    <device category="non-touch">
+      <naturalScroll>no</naturalScroll>
+      <pointerSpeed>0</pointerSpeed>
+      <leftHanded>no</leftHanded>
+    </device>
+    <!-- tarsier:libinput-end -->
   </libinput>
 </labwc_config>

@@ -12,12 +12,13 @@ export XDG_SESSION_DESKTOP=tarsier
 export XDG_SESSION_TYPE=wayland
 export TARSIER_BACKEND=labwc
 
-config=/usr/share/tarsier/labwc
-# A user may override the whole configuration directory (copy it first:
-# labwc reads only one directory).
-user_config="${XDG_CONFIG_HOME:-$HOME/.config}/tarsier/labwc"
-if [ -f "$user_config/rc.xml" ]; then
-	config=$user_config
+# The system configuration with the user's input settings applied, or a
+# complete user override ($XDG_CONFIG_HOME/tarsier/labwc, used as it is).
+# If generating fails, start with the plain system configuration rather
+# than not at all.
+if ! config=$(/usr/lib/tarsier/tarsier-labwc-config); then
+	echo "tarsier-session: using the default labwc configuration" >&2
+	config=/usr/share/tarsier/labwc
 fi
 
 # Units left failed by a previous session would refuse to start.

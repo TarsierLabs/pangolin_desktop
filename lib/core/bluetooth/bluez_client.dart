@@ -27,12 +27,20 @@ class BluetoothDevice {
   /// `audio-headset`.
   final String? icon;
 
+  /// `AA:BB:CC:DD:EE:FF`.
+  final String? address;
+
+  /// Signal strength in dBm while discovering; null when not seen.
+  final int? rssi;
+
   const BluetoothDevice({
     required this.path,
     required this.name,
     required this.connected,
     required this.paired,
     this.icon,
+    this.address,
+    this.rssi,
   });
 }
 
@@ -42,15 +50,23 @@ class BluetoothState {
   final String? adapterPath;
   final bool powered;
 
+  /// The adapter is scanning for devices.
+  final bool discovering;
+
   /// Paired or connected devices of the adapter (not scan results),
   /// connected ones first.
   final List<BluetoothDevice> devices;
+
+  /// Unpaired devices that announced a name, strongest signal first.
+  final List<BluetoothDevice> nearby;
 
   const BluetoothState({
     required this.available,
     this.adapterPath,
     this.powered = false,
+    this.discovering = false,
     this.devices = const [],
+    this.nearby = const [],
   });
 
   static const BluetoothState unavailable = BluetoothState(available: false);
@@ -81,6 +97,7 @@ BluetoothState parseBluezObjects(ManagedObjects objects) {
       adapters.firstWhere(isPowered, orElse: () => adapters.first);
 
   final List<BluetoothDevice> devices = [];
+  final List<BluetoothDevice> nearby = [];
   for (final MapEntry<String, Map<String, Map<String, DBusValue>>> entry
       in objects.entries) {
     final Map<String, DBusValue>? props = entry.value[_deviceInterface];
@@ -89,32 +106,44 @@ BluetoothState parseBluezObjects(ManagedObjects objects) {
 
     final bool paired = props['Paired']?.asBoolean() ?? false;
     final bool connected = props['Connected']?.asBoolean() ?? false;
-    if (!paired && !connected) continue;
-
-    devices.add(
-      BluetoothDevice(
-        path: entry.key,
-        name: props['Alias']?.asString() ??
-            props['Name']?.asString() ??
-            props['Address']?.asString() ??
-            entry.key,
-        connected: connected,
-        paired: paired,
-        icon: props['Icon']?.asString(),
-      ),
+    final DBusValue? rssi = props['RSSI'];
+    final BluetoothDevice device = BluetoothDevice(
+      path: entry.key,
+      name: props['Alias']?.asString() ??
+          props['Name']?.asString() ??
+          props['Address']?.asString() ??
+          entry.key,
+      connected: connected,
+      paired: paired,
+      icon: props['Icon']?.asString(),
+      address: props['Address']?.asString(),
+      rssi: rssi is DBusInt16 ? rssi.value : null,
     );
+
+    if (paired || connected) {
+      devices.add(device);
+    } else if (props['Name'] != null) {
+      // Without a Name, the alias is only the address: not worth listing.
+      nearby.add(device);
+    }
   }
 
   devices.sort((a, b) {
     if (a.connected != b.connected) return a.connected ? -1 : 1;
     return a.name.toLowerCase().compareTo(b.name.toLowerCase());
   });
+  nearby.sort((a, b) {
+    final int byRssi = (b.rssi ?? -1000).compareTo(a.rssi ?? -1000);
+    return byRssi != 0 ? byRssi : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+  });
 
   return BluetoothState(
     available: true,
     adapterPath: adapter,
     powered: isPowered(adapter),
+    discovering: objects[adapter]![_adapterInterface]!['Discovering']?.asBoolean() ?? false,
     devices: devices,
+    nearby: nearby,
   );
 }
 
@@ -148,6 +177,46 @@ class BluezClient {
 
   Future<void> disconnect(String devicePath) =>
       _bus.object(service, devicePath).call(_deviceInterface, 'Disconnect');
+
+  /// Starts scanning; devices appear in [read]'s `nearby` list.
+  Future<void> startDiscovery(String adapterPath) =>
+      _bus.object(service, adapterPath).call(_adapterInterface, 'StartDiscovery');
+
+  Future<void> stopDiscovery(String adapterPath) =>
+      _bus.object(service, adapterPath).call(_adapterInterface, 'StopDiscovery');
+
+  /// Pairs with the device. BlueZ asks the registered agent for PIN codes,
+  /// passkeys or confirmation while this runs; it fails with
+  /// `org.bluez.Error.AuthenticationFailed`, `AuthenticationCanceled` or
+  /// `AuthenticationRejected` when the user or the device says no.
+  Future<void> pair(String devicePath) =>
+      _bus.object(service, devicePath).call(_deviceInterface, 'Pair');
+
+  /// Stops a [pair] in progress.
+  Future<void> cancelPairing(String devicePath) =>
+      _bus.object(service, devicePath).call(_deviceInterface, 'CancelPairing');
+
+  /// A trusted device may connect its profiles without asking again.
+  Future<void> setTrusted(String devicePath, bool trusted) =>
+      _bus.object(service, devicePath).setProperty(
+            _deviceInterface,
+            'Trusted',
+            DBusBoolean(trusted),
+          );
+
+  /// The device's display name for agent prompts.
+  Future<String> deviceName(String devicePath) async {
+    try {
+      final Map<String, DBusValue> props =
+          await _bus.object(service, devicePath).getAllProperties(_deviceInterface);
+      return props['Alias']?.asString() ??
+          props['Name']?.asString() ??
+          props['Address']?.asString() ??
+          devicePath;
+    } on DBusMethodResponseException {
+      return devicePath;
+    }
+  }
 
   /// Unpairs and forgets the device (`Adapter1.RemoveDevice`).
   Future<void> remove(String adapterPath, String devicePath) =>

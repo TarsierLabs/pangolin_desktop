@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/network.dart';
 import 'package:pangolin/settings/widgets.dart';
+import 'package:pangolin/settings/wifi_connect_dialog.dart';
 import 'package:pangolin/widgets/status/system_status.dart';
 import 'package:pangolin/widgets/wifi_password_dialog.dart';
 
@@ -142,12 +143,19 @@ class _NetworkPageState extends State<NetworkPage> {
             title: Text('Searching for networks…'),
           ),
         for (final WifiNetwork network in state.networks) _networkTile(network),
+        const Divider(height: 1),
+        ListTile(
+          leading: const Icon(Icons.add_rounded),
+          title: const Text('Connect to a hidden network…'),
+          enabled: _connecting == null,
+          onTap: _connectHidden,
+        ),
       ],
     ];
   }
 
   Widget _networkTile(WifiNetwork network) {
-    final bool supported = network.security.quickConnectSupported;
+    final bool supported = network.security.settingsSupported;
     return ListTile(
       leading: Icon(wifiStrengthIcon(network.strength)),
       title: Text(network.ssid, overflow: TextOverflow.ellipsis),
@@ -168,7 +176,7 @@ class _NetworkPageState extends State<NetworkPage> {
       WifiSecurity.open => 'Open',
       WifiSecurity.wpaPersonal => 'WPA/WPA2',
       WifiSecurity.sae => 'WPA3',
-      WifiSecurity.enterprise => 'Enterprise (802.1X) — not supported yet',
+      WifiSecurity.enterprise => 'Enterprise (802.1X)',
       WifiSecurity.wep => 'WEP — not supported (insecure)',
     };
   }
@@ -190,9 +198,21 @@ class _NetworkPageState extends State<NetworkPage> {
       );
 
   Future<void> _connect(WifiNetwork network) async {
-    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
     String? password;
     final bool saved = await _net.hasSavedConnection(network.ssid);
+    if (!saved && network.security == WifiSecurity.enterprise) {
+      if (!mounted) return;
+      final WifiConnectRequest? request = await showDialog<WifiConnectRequest>(
+        context: context,
+        builder: (_) => WifiConnectDialog(network: network),
+      );
+      if (request == null || !mounted) return;
+      return await _run(
+        network.ssid,
+        () => _net.connectEnterprise(network, request.enterprise!),
+        failedHint: 'Check your user name, password and the server domain.',
+      );
+    }
     if (!saved && network.security.needsPassword) {
       if (!mounted) return;
       password = await showDialog<String>(
@@ -202,22 +222,55 @@ class _NetworkPageState extends State<NetworkPage> {
       if (password == null) return;
     }
     if (!mounted) return;
-    setState(() => _connecting = network.ssid);
+    await _run(
+      network.ssid,
+      () => _net.connect(network, password: password),
+      failedHint: saved || password == null ? null : 'Check the password.',
+    );
+  }
+
+  Future<void> _connectHidden() async {
+    final WifiConnectRequest? request = await showDialog<WifiConnectRequest>(
+      context: context,
+      builder: (_) => const WifiConnectDialog(),
+    );
+    if (request == null || !mounted) return;
+    await _run(
+      request.ssid,
+      () => _net.connectHidden(
+        request.ssid,
+        request.security,
+        password: request.password,
+        enterprise: request.enterprise,
+      ),
+      failedHint: request.security == WifiSecurity.open
+          ? 'Check the network name.'
+          : 'Check the network name and your login details.',
+    );
+  }
+
+  Future<void> _run(
+    String ssid,
+    Future<ConnectResult> Function() connect, {
+    String? failedHint,
+  }) async {
+    final ScaffoldMessengerState? messenger = ScaffoldMessenger.maybeOf(context);
+    setState(() => _connecting = ssid);
     ConnectResult result = ConnectResult.failed;
     final bool ok = await runSettingsAction(
       context,
-      'connect to ${network.ssid}',
-      () async => result = await _net.connect(network, password: password),
+      'connect to $ssid',
+      () async => result = await connect(),
     );
     if (!mounted) return;
     setState(() => _connecting = null);
     if (!ok) return;
     final String message = switch (result) {
-      ConnectResult.connected => 'Connected to ${network.ssid}',
-      ConnectResult.failed => saved || password == null
-          ? 'Could not connect to ${network.ssid}'
-          : 'Could not connect to ${network.ssid}. Check the password.',
-      ConnectResult.timedOut => 'Connecting to ${network.ssid} timed out',
+      ConnectResult.connected => 'Connected to $ssid',
+      ConnectResult.failed => failedHint == null
+          ? 'Could not connect to $ssid'
+          : 'Could not connect to $ssid. $failedHint',
+      ConnectResult.timedOut => 'Connecting to $ssid timed out',
     };
     messenger?.showSnackBar(SnackBar(content: Text(message)));
   }

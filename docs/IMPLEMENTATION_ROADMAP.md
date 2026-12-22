@@ -169,13 +169,38 @@ before writing new ones.
     and system wallpapers only, until allowed.
   * Default apps: `mimeapps.list` for the web browser, email, files, text,
     PDF, images, music and video.
-* **M5.3 ⏳:**
-  * keyboard (layout, repeat), mouse and touchpad: needs a design for
-    writing labwc's config, which is a single directory;
-  * Bluetooth pairing (`Agent1`);
-  * Wi-Fi Enterprise and hidden networks;
-  * the display layout reapplied on hotplug.
+* **M5.3 — input, pairing, Wi-Fi 🟡 (implemented, needs VM verification).**
+  * Keyboard & Mouse: layout and variant, Caps Lock, Compose, repeat;
+    touchpad and mouse. Applied by `tarsier-labwc-config`, which builds a
+    per-session labwc directory from the system one plus the validated
+    `input.conf`.
+  * Bluetooth pairing: Settings is BlueZ's `Agent1` while the Bluetooth
+    page is open.
+  * Wi-Fi Enterprise (PEAP/TTLS, server domain required) and hidden
+    networks.
+  * The display layout is re-applied when monitors are plugged in or out.
 * **M5.4 ⏳:** core apps.
+
+M5.3 exit checks, on Debian 13 + labwc:
+* Changing the repeat rate or tap-to-click takes effect without logging
+  out. A new layout works in a text field (or at the next login, if labwc
+  does not reload `XKB_DEFAULT_*`).
+* With `~/.config/tarsier/labwc/rc.xml` present, the page says its settings
+  have no effect, and labwc uses that directory.
+* Pairing works for each method:
+  * a phone (numeric comparison);
+  * a keyboard (passkey shown on screen);
+  * headphones (just works).
+
+  Each then connects. Cancelling on the device closes the prompt.
+* `busctl call` on the agent's path from another process gets
+  `AccessDenied`.
+* An eduroam-style PEAP network connects with the right domain. A wrong
+  domain fails and leaves no saved profile (`nmcli c`).
+* A hidden network connects, and `nmcli -f 802-11-wireless.hidden c show
+  <ssid>` says `yes`.
+* With a saved two-monitor layout, unplugging and replugging the external
+  monitor restores it.
 
 M5.2 exit checks, on Debian 13 + labwc:
 * Changing resolution or scale applies at once. Not confirming reverts

@@ -47,7 +47,8 @@ enum WifiSecurity {
   /// WPA3 Personal only.
   sae,
 
-  /// 802.1X / Enterprise: needs certificates/identity → full Settings app.
+  /// 802.1X / Enterprise: needs an identity and server validation → only
+  /// the Settings app can set it up.
   enterprise,
 
   /// WEP: obsolete and insecure; not offered.
@@ -55,6 +56,9 @@ enum WifiSecurity {
 
   bool get needsPassword => this == wpaPersonal || this == sae;
   bool get quickConnectSupported => this != enterprise && this != wep;
+
+  /// Can be set up from the Settings app.
+  bool get settingsSupported => this != wep;
 }
 
 /// One SSID as shown to the user (several access points may share it).
@@ -237,9 +241,159 @@ Map<String, Map<String, DBusValue>> buildWifiSettings(
         },
       };
     case WifiSecurity.enterprise:
+      throw UnsupportedError('Enterprise networks need EnterpriseCredentials; '
+          'use buildEnterpriseSettings');
     case WifiSecurity.wep:
-      throw UnsupportedError('$security cannot be configured from quick settings');
+      throw UnsupportedError('WEP is insecure and not supported');
   }
+}
+
+/// Outer EAP method for WPA/WPA2/WPA3 Enterprise. Only tunnelled,
+/// password-based methods are offered; certificate (EAP-TLS) logins are not
+/// configurable here.
+enum EapMethod {
+  peap('peap', 'PEAP'),
+  ttls('ttls', 'TTLS');
+
+  final String nmName;
+  final String label;
+  const EapMethod(this.nmName, this.label);
+
+  /// Inner methods that are valid inside this tunnel.
+  List<Phase2Auth> get phase2Methods => switch (this) {
+        EapMethod.peap => const [Phase2Auth.mschapv2],
+        EapMethod.ttls => const [Phase2Auth.mschapv2, Phase2Auth.pap],
+      };
+}
+
+/// Inner (phase 2) authentication inside the TLS tunnel.
+enum Phase2Auth {
+  mschapv2('mschapv2', 'MSCHAPv2'),
+  pap('pap', 'PAP');
+
+  final String nmName;
+  final String label;
+  const Phase2Auth(this.nmName, this.label);
+}
+
+/// Login details for an 802.1X network.
+///
+/// The server certificate is always validated against the system CA store,
+/// and [domainSuffixMatch] is mandatory, so that a rogue access point with
+/// any CA-signed certificate cannot collect the password. There is
+/// deliberately no "do not validate" option.
+class EnterpriseCredentials {
+  final EapMethod method;
+  final Phase2Auth phase2;
+  final String identity;
+  final String password;
+
+  /// Outer identity sent before the tunnel is up; null sends [identity].
+  final String? anonymousIdentity;
+
+  /// e.g. `radius.example.org`: the server certificate's name must end in it.
+  final String domainSuffixMatch;
+
+  const EnterpriseCredentials({
+    required this.method,
+    required this.phase2,
+    required this.identity,
+    required this.password,
+    required this.domainSuffixMatch,
+    this.anonymousIdentity,
+  });
+}
+
+final RegExp _domainPattern = RegExp(
+  r'^(?=.{1,253}$)([A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)(\.[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?)*$',
+);
+
+/// Returns a user-facing problem with [c], or null if it is acceptable.
+String? validateEnterprise(EnterpriseCredentials c) {
+  if (!c.method.phase2Methods.contains(c.phase2)) {
+    return '${c.phase2.label} cannot be used with ${c.method.label}.';
+  }
+  if (c.identity.trim().isEmpty) return 'Enter your user name.';
+  if (c.identity.contains(RegExp(r'[\x00-\x1F]'))) {
+    return 'The user name contains unsupported characters.';
+  }
+  final String? anonymous = c.anonymousIdentity;
+  if (anonymous != null && anonymous.contains(RegExp(r'[\x00-\x1F]'))) {
+    return 'The anonymous identity contains unsupported characters.';
+  }
+  if (c.password.isEmpty) return 'Enter your password.';
+  if (c.domainSuffixMatch.isEmpty) {
+    return 'Enter the authentication server domain. Your organisation can '
+        'tell you what it is.';
+  }
+  if (!_domainPattern.hasMatch(c.domainSuffixMatch)) {
+    return 'Enter a domain name such as radius.example.org.';
+  }
+  return null;
+}
+
+/// `802-11-wireless-security` and `802-1x` settings for [c]. Throws an
+/// [ArgumentError] when [validateEnterprise] would reject [c].
+Map<String, Map<String, DBusValue>> buildEnterpriseSettings(EnterpriseCredentials c) {
+  final String? problem = validateEnterprise(c);
+  if (problem != null) throw ArgumentError(problem);
+  final String? anonymous = c.anonymousIdentity?.trim();
+  return {
+    '802-11-wireless-security': {'key-mgmt': const DBusString('wpa-eap')},
+    '802-1x': {
+      'eap': DBusArray.string([c.method.nmName]),
+      'identity': DBusString(c.identity.trim()),
+      'password': DBusString(c.password),
+      'phase2-auth': DBusString(c.phase2.nmName),
+      if (anonymous != null && anonymous.isNotEmpty)
+        'anonymous-identity': DBusString(anonymous),
+      'system-ca-certs': const DBusBoolean(true),
+      'domain-suffix-match': DBusString(c.domainSuffixMatch),
+    },
+  };
+}
+
+/// Returns a user-facing problem with a typed-in [ssid], or null. SSIDs are
+/// 1–32 bytes; they are sent as UTF-8.
+String? validateSsid(String ssid) {
+  if (ssid.isEmpty) return 'Enter the network name.';
+  if (utf8.encode(ssid).length > 32) return 'Network names are at most 32 bytes long.';
+  if (ssid.contains(RegExp(r'[\x00-\x1F]'))) {
+    return 'The network name contains unsupported characters.';
+  }
+  return null;
+}
+
+/// Full settings for a network that does not broadcast its name. With no
+/// access point to copy from, NetworkManager needs the SSID, and `hidden`
+/// makes it probe for the network directly.
+Map<String, Map<String, DBusValue>> buildHiddenWifiSettings(
+  String ssid,
+  WifiSecurity security, {
+  String? password,
+  EnterpriseCredentials? enterprise,
+}) {
+  final String? problem = validateSsid(ssid);
+  if (problem != null) throw ArgumentError(problem);
+  final Map<String, Map<String, DBusValue>> securitySettings;
+  if (security == WifiSecurity.enterprise) {
+    if (enterprise == null) throw ArgumentError.notNull('enterprise');
+    securitySettings = buildEnterpriseSettings(enterprise);
+  } else {
+    securitySettings = buildWifiSettings(security, password);
+  }
+  return {
+    'connection': {
+      'id': DBusString(ssid),
+      'type': const DBusString('802-11-wireless'),
+    },
+    '802-11-wireless': {
+      'ssid': DBusArray.byte(utf8.encode(ssid)),
+      'mode': const DBusString('infrastructure'),
+      'hidden': const DBusBoolean(true),
+    },
+    ...securitySettings,
+  };
 }
 
 DBusDict _settingsToDBus(Map<String, Map<String, DBusValue>> settings) => DBusDict(
@@ -409,27 +563,70 @@ class NetworkManagerClient {
   }) async {
     final String? saved = password == null ? await findSavedConnection(network.ssid) : null;
 
-    String? createdProfile;
-    final String activePath;
     if (saved != null) {
       final List<DBusValue> result = await manager.call(_nm, 'ActivateConnection', [
         DBusObjectPath(saved),
         DBusObjectPath(wifiDevicePath),
         DBusObjectPath(network.accessPointPath),
       ]);
-      activePath = result.first.asObjectPath().value;
-    } else {
-      final List<DBusValue> result = await manager.call(_nm, 'AddAndActivateConnection', [
-        _settingsToDBus(buildWifiSettings(network.security, password)),
-        DBusObjectPath(wifiDevicePath),
-        DBusObjectPath(network.accessPointPath),
-      ]);
-      createdProfile = result[0].asObjectPath().value;
-      activePath = result[1].asObjectPath().value;
+      return await waitForActivation(result.first.asObjectPath().value, timeout);
     }
+    return await _addAndActivate(
+      buildWifiSettings(network.security, password),
+      wifiDevicePath,
+      network.accessPointPath,
+      timeout,
+    );
+  }
+
+  /// Creates a profile for the visible Enterprise [network] and connects.
+  /// Like [connect], the profile is removed again if it does not connect.
+  Future<ConnectResult> connectEnterprise(
+    String wifiDevicePath,
+    WifiNetwork network,
+    EnterpriseCredentials credentials, {
+    Duration timeout = const Duration(seconds: 60),
+  }) =>
+      _addAndActivate(
+        buildEnterpriseSettings(credentials),
+        wifiDevicePath,
+        network.accessPointPath,
+        timeout,
+      );
+
+  /// Creates a profile for a hidden network called [ssid] and connects.
+  Future<ConnectResult> connectHidden(
+    String wifiDevicePath,
+    String ssid,
+    WifiSecurity security, {
+    String? password,
+    EnterpriseCredentials? enterprise,
+    Duration timeout = const Duration(seconds: 60),
+  }) =>
+      _addAndActivate(
+        buildHiddenWifiSettings(ssid, security, password: password, enterprise: enterprise),
+        wifiDevicePath,
+        // No access point to copy from: NM picks one that answers a probe.
+        '/',
+        timeout,
+      );
+
+  Future<ConnectResult> _addAndActivate(
+    Map<String, Map<String, DBusValue>> settings,
+    String wifiDevicePath,
+    String specificObject,
+    Duration timeout,
+  ) async {
+    final List<DBusValue> result = await manager.call(_nm, 'AddAndActivateConnection', [
+      _settingsToDBus(settings),
+      DBusObjectPath(wifiDevicePath),
+      DBusObjectPath(specificObject),
+    ]);
+    final String createdProfile = result[0].asObjectPath().value;
+    final String activePath = result[1].asObjectPath().value;
 
     final ConnectResult outcome = await waitForActivation(activePath, timeout);
-    if (outcome != ConnectResult.connected && createdProfile != null) {
+    if (outcome != ConnectResult.connected) {
       try {
         await object(createdProfile).call(_connection, 'Delete');
       } on DBusMethodResponseException {

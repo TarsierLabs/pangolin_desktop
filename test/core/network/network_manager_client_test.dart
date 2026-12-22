@@ -139,6 +139,116 @@ void main() {
     test('rejects missing password and unsupported types', () {
       expect(() => buildWifiSettings(WifiSecurity.wpaPersonal, null), throwsArgumentError);
       expect(() => buildWifiSettings(WifiSecurity.enterprise, 'x'), throwsUnsupportedError);
+      expect(() => buildWifiSettings(WifiSecurity.wep, 'x'), throwsUnsupportedError);
+    });
+  });
+
+  group('enterprise', () {
+    const EnterpriseCredentials good = EnterpriseCredentials(
+      method: EapMethod.peap,
+      phase2: Phase2Auth.mschapv2,
+      identity: ' alice ',
+      password: 'pw',
+      domainSuffixMatch: 'radius.example.org',
+    );
+
+    EnterpriseCredentials variant({
+      EapMethod method = EapMethod.peap,
+      Phase2Auth phase2 = Phase2Auth.mschapv2,
+      String identity = 'alice',
+      String password = 'pw',
+      String domain = 'radius.example.org',
+      String? anonymous,
+    }) =>
+        EnterpriseCredentials(
+          method: method,
+          phase2: phase2,
+          identity: identity,
+          password: password,
+          domainSuffixMatch: domain,
+          anonymousIdentity: anonymous,
+        );
+
+    test('validation requires identity, password and a server domain', () {
+      expect(validateEnterprise(good), isNull);
+      expect(validateEnterprise(variant(identity: '  ')), isNotNull);
+      expect(validateEnterprise(variant(password: '')), isNotNull);
+      expect(validateEnterprise(variant(domain: '')), isNotNull);
+      expect(validateEnterprise(variant(domain: 'bad domain')), isNotNull);
+      expect(validateEnterprise(variant(domain: '-x.org')), isNotNull);
+      expect(validateEnterprise(variant(domain: 'example.org')), isNull);
+      expect(validateEnterprise(variant(identity: 'a\nb')), isNotNull);
+      expect(validateEnterprise(variant(anonymous: 'x\u0000')), isNotNull);
+    });
+
+    test('PAP is only allowed inside TTLS', () {
+      expect(validateEnterprise(variant(phase2: Phase2Auth.pap)), isNotNull);
+      expect(validateEnterprise(variant(method: EapMethod.ttls, phase2: Phase2Auth.pap)), isNull);
+    });
+
+    test('settings always validate the server certificate', () {
+      final settings = buildEnterpriseSettings(good);
+      expect(settings['802-11-wireless-security'], {'key-mgmt': const DBusString('wpa-eap')});
+      final eap = settings['802-1x']!;
+      expect(eap['eap'], DBusArray.string(['peap']));
+      expect(eap['identity'], const DBusString('alice'));
+      expect(eap['password'], const DBusString('pw'));
+      expect(eap['phase2-auth'], const DBusString('mschapv2'));
+      expect(eap['system-ca-certs'], const DBusBoolean(true));
+      expect(eap['domain-suffix-match'], const DBusString('radius.example.org'));
+      expect(eap.containsKey('anonymous-identity'), isFalse);
+
+      final ttls = buildEnterpriseSettings(
+        variant(method: EapMethod.ttls, phase2: Phase2Auth.pap, anonymous: 'anon@example.org'),
+      )['802-1x']!;
+      expect(ttls['eap'], DBusArray.string(['ttls']));
+      expect(ttls['anonymous-identity'], const DBusString('anon@example.org'));
+    });
+
+    test('invalid credentials are refused before anything is sent', () {
+      expect(() => buildEnterpriseSettings(variant(domain: '')), throwsArgumentError);
+    });
+  });
+
+  group('hidden networks', () {
+    test('validateSsid', () {
+      expect(validateSsid(''), isNotNull);
+      expect(validateSsid('x' * 32), isNull);
+      expect(validateSsid('x' * 33), isNotNull);
+      expect(validateSsid('ü' * 16), isNull, reason: '32 bytes');
+      expect(validateSsid('ü' * 17), isNotNull, reason: '34 bytes');
+      expect(validateSsid('a\tb'), isNotNull);
+    });
+
+    test('settings carry the SSID bytes and the hidden flag', () {
+      final settings = buildHiddenWifiSettings('Lab', WifiSecurity.sae, password: 'pw');
+      expect(settings['connection']!['type'], const DBusString('802-11-wireless'));
+      expect(settings['connection']!['id'], const DBusString('Lab'));
+      expect(settings['802-11-wireless']!['ssid'], DBusArray.byte(utf8.encode('Lab')));
+      expect(settings['802-11-wireless']!['hidden'], const DBusBoolean(true));
+      expect(settings['802-11-wireless-security']!['key-mgmt'], const DBusString('sae'));
+    });
+
+    test('open, enterprise and invalid input', () {
+      expect(
+        buildHiddenWifiSettings('Lab', WifiSecurity.open).containsKey('802-11-wireless-security'),
+        isFalse,
+      );
+      final eap = buildHiddenWifiSettings(
+        'Lab',
+        WifiSecurity.enterprise,
+        enterprise: const EnterpriseCredentials(
+          method: EapMethod.ttls,
+          phase2: Phase2Auth.mschapv2,
+          identity: 'bob',
+          password: 'pw',
+          domainSuffixMatch: 'example.org',
+        ),
+      );
+      expect(eap['802-1x']!['eap'], DBusArray.string(['ttls']));
+      expect(() => buildHiddenWifiSettings('', WifiSecurity.open), throwsArgumentError);
+      expect(() => buildHiddenWifiSettings('Lab', WifiSecurity.enterprise), throwsArgumentError);
+      expect(() => buildHiddenWifiSettings('Lab', WifiSecurity.wep, password: 'x'), throwsUnsupportedError);
     });
   });
 
@@ -264,6 +374,49 @@ void main() {
       expect(await client.findSavedConnection('Cafe'), '/settings/1');
       expect(await client.connect(wifiDev, cafeWpa), ConnectResult.connected);
       expect(bus.log, isNot(contains(contains('AddAndActivateConnection'))));
+    });
+
+    test('hidden network: full settings, no access point', () async {
+      activateLater('/active/9', 2);
+      final result = await NetworkManagerClient(bus)
+          .connectHidden(wifiDev, 'Lab', WifiSecurity.wpaPersonal, password: 'secret123');
+
+      expect(result, ConnectResult.connected);
+      final Map<dynamic, dynamic> settings = addArgs[0].toNative() as Map;
+      expect((settings['802-11-wireless'] as Map)['hidden'], isTrue);
+      expect(
+        utf8.decode(((settings['802-11-wireless'] as Map)['ssid'] as Iterable).cast<int>().toList()),
+        'Lab',
+      );
+      expect(addArgs[2], DBusObjectPath('/'));
+    });
+
+    test('enterprise: failed login removes the profile', () async {
+      activateLater('/active/9', 4);
+      const network = WifiNetwork(
+        ssid: 'Corp',
+        strength: 70,
+        security: WifiSecurity.enterprise,
+        active: false,
+        accessPointPath: '/ap/7',
+      );
+      final result = await NetworkManagerClient(bus).connectEnterprise(
+        wifiDev,
+        network,
+        const EnterpriseCredentials(
+          method: EapMethod.peap,
+          phase2: Phase2Auth.mschapv2,
+          identity: 'alice',
+          password: 'wrong',
+          domainSuffixMatch: 'corp.example',
+        ),
+      );
+
+      expect(result, ConnectResult.failed);
+      final Map<dynamic, dynamic> settings = addArgs[0].toNative() as Map;
+      expect((settings['802-1x'] as Map)['domain-suffix-match'], 'corp.example');
+      expect(addArgs[2], DBusObjectPath('/ap/7'));
+      expect(bus.log, contains('call /settings/9 Delete'));
     });
 
     test('active connection object vanishing means failure', () async {

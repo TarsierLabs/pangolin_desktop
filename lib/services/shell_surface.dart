@@ -21,6 +21,8 @@ import 'dart:ui';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:http/http.dart' as http;
+import 'package:pangolin/core/display/hotplug.dart';
+import 'package:pangolin/core/display/outputs.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/shell_surface/shell_surface.dart';
 import 'package:pangolin/core/wallpaper/wallpaper_sync.dart';
@@ -28,6 +30,7 @@ import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:path/path.dart' as p;
+import 'package:xdg_directories/xdg_directories.dart' as xdg;
 
 export 'package:pangolin/core/shell_surface/shell_surface.dart'
     show ShellBackend, ShellPanel;
@@ -84,6 +87,7 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
 
   WallpaperSync? _wallpaper;
   String? _syncedWallpaper;
+  OutputHotplugWatcher? _hotplug;
 
   ShellSurfaceServiceImpl(ShellSurfaceChannel channel) : _channel = channel;
 
@@ -117,6 +121,7 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
     _setPanels(await channel.panels());
     await channel.setExclusiveZone(taskbarHeight);
     _active = true;
+    unawaited(_watchHotplug(channel));
     if (!_callbackAdded) {
       SchedulerBinding.instance.addPersistentFrameCallback(_onFrame);
       _callbackAdded = true;
@@ -133,11 +138,47 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
     });
   }
 
+  /// Re-applies the saved display layout (tarsier-outputs) when monitors
+  /// are connected or disconnected. Needs wlr-randr to tell outputs apart.
+  Future<void> _watchHotplug(ShellSurfaceChannel channel) async {
+    const ProcessRunner runner = SystemProcessRunner();
+    final OutputManager outputs = OutputManager(
+      runner: runner,
+      configDir: p.join(xdg.configHome.path, 'tarsier'),
+      pathEnv: Platform.environment['PATH'],
+    );
+    if (!outputs.available || !runner.isExecutable(outputsScript)) {
+      logger.info('Display hotplug: wlr-randr or tarsier-outputs missing; '
+          'the saved layout is only applied at login');
+      return;
+    }
+    final OutputHotplugWatcher watcher = OutputHotplugWatcher(
+      events: channel.outputChanges,
+      connectedOutputs: () => connectedOutputNames(outputs),
+      reapply: () async {
+        logger.info('Outputs changed; re-applying the saved display layout');
+        try {
+          await runOutputsScript(runner);
+        } catch (e) {
+          logger.warning('Could not re-apply the display layout', e);
+        }
+      },
+    );
+    await watcher.start();
+    if (_active) {
+      _hotplug = watcher;
+    } else {
+      await watcher.stop();
+    }
+  }
+
   @override
   void stop() {
     _active = false;
     unawaited(_panelSub?.cancel());
     _panelSub = null;
+    unawaited(_hotplug?.stop());
+    _hotplug = null;
     if (_wallpaper != null) {
       CustomizationService.current.removeListener(_syncWallpaper);
     }

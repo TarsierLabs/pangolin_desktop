@@ -27,7 +27,8 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `bin/tarsier-settings` | `/usr/bin/` | Starts Tarsier Settings (`--page=<id>` optional) |
 | `applications/io.tarsier.Settings.desktop` | `/usr/share/applications/` | Settings launcher entry |
 | `libexec/tarsier-polkit-agent` | `/usr/lib/tarsier/` | Runs the installed polkit authentication agent |
-| `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login |
+| `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login and on hotplug |
+| `libexec/tarsier-labwc-config` | `/usr/lib/tarsier/` | Builds the session's labwc directory with the input settings (`input.conf`) |
 | `libexec/tarsier-wallpaper` | `/usr/lib/tarsier/` | Starts swaybg with the user's wallpaper |
 | `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings |
 | `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
@@ -42,7 +43,7 @@ Debian 13 / Ubuntu 24.04 packages:
 
 ```sh
 sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
-    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice
+    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice xkb-data
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
     libgtk-layer-shell-dev libwayland-dev libxml2-utils
@@ -84,7 +85,40 @@ its own wallpaper) by leaving `TARSIER_BACKEND` unset.
 
 User overrides: copy `/usr/share/tarsier/labwc` to
 `~/.config/tarsier/labwc` and edit. labwc reads only one configuration
-directory.
+directory, so with an override (`rc.xml` present) the Keyboard & Mouse
+settings no longer apply.
+
+## Keyboard, mouse and touchpad
+
+Settings › Keyboard & Mouse writes `~/.config/tarsier/input.conf`.
+`tarsier-labwc-config` turns it into the labwc directory for the session:
+
+1. it copies `/usr/share/tarsier/labwc` to `$XDG_RUNTIME_DIR/tarsier/labwc`;
+2. it rewrites the `rc.xml` blocks between the `<!-- tarsier:keyboard-* -->`
+   and `<!-- tarsier:libinput-* -->` markers;
+3. it appends `XKB_DEFAULT_LAYOUT/VARIANT/OPTIONS` to `environment`.
+
+`tarsier-session` starts labwc on that directory. Settings runs the script
+with `--reconfigure` to apply changes. The file is parsed, never sourced, and
+a line whose value does not match its pattern is ignored:
+
+```
+repeat_rate=25            # 1-100 per second
+repeat_delay=600          # 150-2000 ms
+layout=us,de              # XKB layouts, up to 4
+variant=,nodeadkeys       # one per layout
+options=caps:escape,compose:ralt
+left_handed=no
+touchpad_natural_scroll=yes
+touchpad_tap=yes
+touchpad_disable_while_typing=yes
+touchpad_pointer_speed=0  # -1 to 1
+mouse_natural_scroll=no
+mouse_pointer_speed=0
+```
+
+To pair Bluetooth devices, open Settings › Bluetooth. Settings is BlueZ's
+pairing agent only while that page is open.
 
 ## Locking and idle
 
@@ -116,8 +150,9 @@ be confirmed within 15 seconds or it is undone. Confirmed layouts are saved
 to `~/.config/tarsier/outputs.conf` and applied by `tarsier-outputs` from
 the autostart, before the shell starts. The file is parsed, not sourced:
 a line with any invalid field is ignored, disconnected outputs are skipped,
-and a layout with every display off is never applied. Delete the file to
-go back to the compositor's defaults.
+and a layout with every display off is never applied. The shell runs
+`tarsier-outputs` again when the set of connected monitors changes. Delete
+the file to go back to the compositor's defaults.
 
 ## Outputs
 

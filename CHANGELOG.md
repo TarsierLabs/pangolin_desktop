@@ -6,6 +6,185 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M5.3 — Input, Bluetooth pairing, Wi-Fi Enterprise/hidden, display hotplug (branch `feature/m5.3-settings`)
+
+**Implemented**
+- **Keyboard & Mouse page** (`lib/core/input/input_config.dart`).
+  - Keyboard: layout (searchable list from xkb-data's `evdev.lst`) and
+    variant, what Caps Lock does, a Compose key, and repeat delay and rate.
+  - Touchpad: tap to click, natural scrolling, disable while typing,
+    pointer speed.
+  - Mouse: left-handed buttons (touchpads too), natural scrolling, pointer
+    speed.
+  - Settings are saved to `~/.config/tarsier/input.conf` and applied at
+    once.
+- **How labwc's configuration is written** (the design M5.2 deferred). labwc
+  reads a single directory, so the new `tarsier-labwc-config` builds one per
+  session:
+  - it copies `/usr/share/tarsier/labwc` to `$XDG_RUNTIME_DIR/tarsier/labwc`;
+  - in `rc.xml` it rewrites only the blocks between the
+    `<!-- tarsier:keyboard-* -->` and `<!-- tarsier:libinput-* -->`
+    markers;
+  - it appends `XKB_DEFAULT_LAYOUT/VARIANT/OPTIONS` to `environment`.
+
+  `tarsier-session` starts labwc on that directory and falls back to the
+  system one if generating fails. Settings runs the fixed path
+  `/usr/lib/tarsier/tarsier-labwc-config --reconfigure` to apply changes.
+
+  A complete user override (`~/.config/tarsier/labwc/rc.xml`) is still used
+  as it is. The page then says its settings have no effect.
+- **`input.conf` is data.** The script never sources it. Every value must
+  match a strict pattern, and a bad line is ignored, so nothing reaches the
+  XML or the environment unvalidated. The Dart side applies the same
+  patterns and refuses to write anything the script would drop.
+- **Bluetooth pairing** (`lib/core/bluetooth/pairing_agent.dart`).
+  - While the Bluetooth page is open, Settings is BlueZ's `org.bluez.Agent1`
+    (`KeyboardDisplay`, also the default agent) and scans for devices.
+  - Nearby devices that announce a name are listed, strongest signal first,
+    each with a Pair button.
+  - Pairing runs `Pair`, then sets `Trusted`, then connects. A device that
+    pairs but does not connect is reported as paired.
+  - Prompts: PIN entry, 6-digit passkey entry, "do both screens show this
+    code?", just-works confirmation, service authorization, and showing a
+    PIN or passkey (with digits typed so far) for keyboards.
+  - BlueZ's `Cancel`, or a newer request, closes the open prompt.
+  - The agent answers only calls from the current owner of `org.bluez`.
+    Other system-bus clients get `AccessDenied`.
+  - Pair and the agent share one bus connection, so BlueZ sends Pair's
+    prompts to this agent.
+- **Wi-Fi Enterprise (802.1X)** on the Network page.
+  - Methods: PEAP/MSCHAPv2 and TTLS/MSCHAPv2 or PAP, with user name,
+    password and an optional anonymous identity.
+  - The server certificate is always checked against the system CAs
+    (`system-ca-certs`).
+  - A server domain (`domain-suffix-match`) is required. There is no "skip
+    validation" option.
+  - Like other new profiles, one that fails to connect is deleted.
+- **Hidden networks:** "Connect to a hidden network…" takes the SSID
+  (≤ 32 bytes) and security (WPA/WPA2, WPA3, Enterprise or open). It creates
+  a `hidden` profile without an access point.
+- **Display hotplug.** The shell re-applies the saved layout
+  (`tarsier-outputs`) when monitors are connected or disconnected. The
+  native side now sends `outputsChanged` on every monitor change, including
+  in single-panel mode.
+  - Events are debounced (1.5 s).
+  - The layout is applied only when the set of connected outputs (from
+    wlr-randr) changes. The events that applying causes therefore do not
+    loop.
+  - It needs wlr-randr and `tarsier-outputs`; without them it logs and does
+    nothing.
+
+**Files**
+- New:
+  - `lib/core/input/input_config.dart`;
+  - `lib/core/bluetooth/pairing_agent.dart`;
+  - `lib/core/display/hotplug.dart`;
+  - `lib/settings/pages/input_page.dart`;
+  - `lib/settings/{wifi_connect_dialog,bluetooth_pairing_ui}.dart`;
+  - `system/libexec/tarsier-labwc-config`;
+  - tests: `test/core/input/input_config_test.dart`,
+    `test/core/bluetooth/pairing_agent_test.dart`,
+    `test/core/display/hotplug_test.dart`,
+    `test/settings/wifi_connect_dialog_test.dart`.
+- Modified:
+  - `lib/core/network/network_manager_client.dart`,
+    `lib/core/bluetooth/bluez_client.dart`,
+    `lib/core/shell_surface/shell_surface.dart`;
+  - `lib/services/{network,bluetooth,shell_surface}.dart`;
+  - `lib/settings/{settings_app,backends}.dart`,
+    `lib/settings/pages/{network,bluetooth}_page.dart`;
+  - `linux/shell_surface.cc`;
+  - `system/labwc/{rc.xml,environment}`,
+    `system/session/tarsier-session`, `system/README.md`, `Makefile`;
+  - `test/core/network/network_manager_client_test.dart`,
+    `test/core/bluetooth/bluez_client_test.dart`;
+  - docs.
+
+**Dependencies**
+- None new in Dart.
+- Runtime: `xkb-data` (layout list; already a dependency of labwc via
+  libxkbcommon) and `bluez`.
+
+**Tests**
+- 277 passed, 1 skipped (Windows symlink). The new tests cover:
+  - Enterprise settings: always `system-ca-certs`, `domain-suffix-match`
+    required, PAP only inside TTLS, control characters refused, nothing
+    built from invalid input;
+  - hidden settings: SSID bytes, `hidden`, specific object `/`, and the
+    32-byte limit with multi-byte characters;
+  - connect paths: an Enterprise failure deletes the profile;
+  - the agent:
+    - only bluetoothd may call it;
+    - arguments are type-checked;
+    - PIN, passkey and confirmation replies, and `Rejected` for a refusal
+      or an invalid reply;
+    - `Cancel` and a newer request end the open one with `Canceled`;
+    - display calls return at once;
+  - BlueZ: nearby devices (unnamed hidden, sorted by RSSI), `Discovering`,
+    and the discovery/pair/trust calls;
+  - `input.conf`:
+    - defaults equal the script's;
+    - a format/parse round trip;
+    - injection lines ignored;
+    - a delay clamped like the script;
+    - `validate` refusing what the script drops;
+    - `==` never throwing;
+  - `evdev.lst` parsing; the store running the fixed generator path, and
+    reporting a missing or failing generator;
+  - hotplug: a burst gives one apply, replugging applies again, the events
+    applying causes do not loop, a failing query skips the check;
+  - widgets: the hidden-network and Enterprise dialogs validate before
+    popping, `--page=input`.
+- `tarsier-labwc-config` with Git's sh and a stub `labwc`:
+  - valid values reach `rc.xml` and `environment`;
+  - lines with `</repeatRate>`, `;rm -rf /`, `maybe` or an out-of-range
+    rate are ignored;
+  - defaults apply without a file;
+  - a user override is used as it is;
+  - `--reconfigure` without `LABWC_PID` exits 1, and a bad argument
+    exits 2;
+  - no temporary directory is left behind;
+  - the generated `rc.xml` is well-formed XML.
+- `sh -n` passes for all session scripts. `flutter analyze`: 0 errors (the
+  5 earlier warnings remain). `flutter build web`: OK.
+- Not verified:
+  - the native change, which only CI's `-Werror` Linux build compiles;
+  - anything against the real labwc, BlueZ, NetworkManager/wpa_supplicant
+    or a RADIUS server on Debian 13.
+
+**Known issues**
+- Input:
+  - only the first layout can be chosen in Settings (extra layouts already
+    in `input.conf` are kept);
+  - layout switching (`grp:`) is not offered;
+  - whether labwc re-reads `XKB_DEFAULT_*` on `--reconfigure` must be
+    confirmed on the VM; if not, a layout change applies at next login;
+  - per-device settings (several mice) are not supported.
+- Bluetooth:
+  - Settings is the agent only while its Bluetooth page is open. A device
+    that starts pairing at another time gets no prompt and the request
+    fails; start pairing from Settings instead;
+  - `RequestDefaultAgent` replaces another default agent (e.g. blueman's)
+    until Settings closes the page.
+- Wi-Fi:
+  - no EAP-TLS (certificates), no custom CA file;
+  - an Enterprise profile is saved with its password in NetworkManager's
+    system connection (root-only file), like other profiles;
+  - hidden WEP is not offered.
+- Display hotplug:
+  - the layout is still keyed by connector name;
+  - the first layout after login comes from autostart, and the shell only
+    reacts to later changes.
+
+**Remaining:**
+- M5.4: core apps.
+- Run the M5.1–M5.3 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`.
+- Install the runtime packages:
+  `sudo apt install wlr-randr accountsservice polkit-gnome bluez xkb-data`.
+
 ### M5.2 — Display, Users, Privacy, Default Apps (branch `feature/m5.2-settings`)
 
 Scope change: keyboard/mouse/touchpad, Bluetooth pairing and Wi-Fi

@@ -57,6 +57,60 @@ void main() {
     expect(state.powered, isFalse);
   });
 
+  test('nearby: unpaired named devices, strongest first; nameless ones hidden', () {
+    Map<String, Map<String, DBusValue>> seen(String name, int? rssi, {bool named = true}) => {
+          'org.bluez.Device1': {
+            'Adapter': DBusObjectPath('/org/bluez/hci0'),
+            'Alias': DBusString(name),
+            if (named) 'Name': DBusString(name),
+            'Address': const DBusString('AA:BB:CC:DD:EE:FF'),
+            'Paired': const DBusBoolean(false),
+            'Connected': const DBusBoolean(false),
+            if (rssi != null) 'RSSI': DBusInt16(rssi),
+          },
+        };
+    final BluetoothState state = parseBluezObjects({
+      '/org/bluez/hci0': {
+        'org.bluez.Adapter1': {
+          'Powered': const DBusBoolean(true),
+          'Discovering': const DBusBoolean(true),
+        },
+      },
+      '/org/bluez/hci0/dev_1': seen('Far speaker', -90),
+      '/org/bluez/hci0/dev_2': seen('Near phone', -40),
+      '/org/bluez/hci0/dev_3': seen('AA-BB-CC-DD-EE-FF', -30, named: false),
+      '/org/bluez/hci0/dev_4': seen('No signal', null),
+      '/org/bluez/hci0/dev_5': device('/org/bluez/hci0', 'Paired one'),
+    });
+
+    expect(state.discovering, isTrue);
+    expect(state.nearby.map((d) => d.name), ['Near phone', 'Far speaker', 'No signal']);
+    expect(state.nearby.first.rssi, -40);
+    expect(state.nearby.first.address, 'AA:BB:CC:DD:EE:FF');
+    expect(state.devices.map((d) => d.name), ['Paired one']);
+  });
+
+  test('discovery, pairing and trust calls', () async {
+    final bus = FakeBus()
+      ..setProps('/org/bluez/hci0/dev_1', 'org.bluez.Device1', {
+        'Alias': const DBusString('Keyboard'),
+      });
+    final client = BluezClient(bus);
+
+    await client.startDiscovery('/org/bluez/hci0');
+    await client.pair('/org/bluez/hci0/dev_1');
+    await client.setTrusted('/org/bluez/hci0/dev_1', true);
+    await client.stopDiscovery('/org/bluez/hci0');
+    expect(bus.log, [
+      'call /org/bluez/hci0 StartDiscovery',
+      'call /org/bluez/hci0/dev_1 Pair',
+      'set /org/bluez/hci0/dev_1 Trusted=true interactive=false',
+      'call /org/bluez/hci0 StopDiscovery',
+    ]);
+    expect(await client.deviceName('/org/bluez/hci0/dev_1'), 'Keyboard');
+    expect(await client.deviceName('/org/bluez/hci0/dev_9'), '/org/bluez/hci0/dev_9');
+  });
+
   test('BluezClient reads managed objects and powers the adapter', () async {
     final bus = FakeBus()..managed = {'/org/bluez/hci0': adapter(powered: false)};
     final client = BluezClient(bus);

@@ -5,7 +5,7 @@ DESTDIR ?=
 BUNDLE ?= build/linux/x64/release/bundle
 SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/bin/tarsier-settings \
 	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
-	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs \
+	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs system/libexec/tarsier-labwc-config \
 	system/labwc/autostart system/labwc/shutdown
 
 all: lint test build
@@ -68,6 +68,7 @@ install-session: check-session
 	install -Dm755 system/libexec/tarsier-lock $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-lock
 	install -Dm755 system/libexec/tarsier-polkit-agent $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-polkit-agent
 	install -Dm755 system/libexec/tarsier-outputs $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-outputs
+	install -Dm755 system/libexec/tarsier-labwc-config $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-labwc-config
 	install -Dm644 system/swaylock/config $(DESTDIR)$(PREFIX)/share/tarsier/swaylock/config
 	install -Dm644 system/session/tarsier.desktop $(DESTDIR)$(PREFIX)/share/wayland-sessions/tarsier.desktop
 	install -d $(DESTDIR)$(PREFIX)/share/tarsier/labwc

@@ -23,6 +23,7 @@ import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/core/apps/mime_apps.dart';
 import 'package:pangolin/core/dbus/bus.dart';
 import 'package:pangolin/core/display/outputs.dart';
+import 'package:pangolin/core/input/input_config.dart';
 import 'package:pangolin/core/launcher/show_in.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/session/idle_config.dart';
@@ -44,6 +45,7 @@ class SettingsBackends {
   final AccountsClient? accounts;
   final MimeAppsStore? mimeApps;
   final OutputManager? outputs;
+  final InputConfigStore? input;
 
   /// Reads `/proc/self/status` (for this process's uid).
   final TextFileReader? read;
@@ -57,6 +59,7 @@ class SettingsBackends {
     this.accounts,
     this.mimeApps,
     this.outputs,
+    this.input,
     this.read,
   });
 
@@ -90,6 +93,11 @@ class SettingsBackends {
         runner: const SystemProcessRunner(),
         configDir: configDir,
         pathEnv: env['PATH'],
+      ),
+      input: InputConfigStore(
+        configDir: configDir,
+        runner: const SystemProcessRunner(),
+        read: readTextFile,
       ),
       read: readTextFile,
     );
