@@ -362,10 +362,14 @@ APT repository and release signing, versioning scheme `YYYY.MM`.
   package in a Debian 13 container, runs lintian, installs it and removes
   it. Settings › About lists the open-source licences; `NOTICE` credits
   the dahliaOS authors.
-* **M7.2 — Live ISO (planned).** live-build configuration for Debian 13
-  with the package from M7.1, BIOS + UEFI boot with Debian's signed shim
-  and GRUB (Secure Boot), a Plymouth theme, and greetd as the login
-  manager.
+* **M7.2 — Live ISO 🟡 (implemented, needs CI and VM verification).**
+  `distro/live` (live-build, Debian 13, amd64) with the M7.1 packages:
+  BIOS (isolinux) and UEFI boot through Debian's signed shim and GRUB
+  (Secure Boot), the Tarsier Plymouth theme (`plymouth-theme-tarsier`),
+  and greetd with the **Tarsier greeter**. The greeter is a Flutter login
+  screen (`--greeter`) that speaks greetd's IPC and runs in cage as
+  `_greetd`. `distro/build-iso` builds the image; the "Live ISO" CI
+  workflow builds it and checks its boot files and contents.
 * **M7.3 — Installer and APT repository (planned).** Calamares with
   Tarsier branding, a signed APT repository for `tarsier-desktop`
   updates, signed release tags.
@@ -378,6 +382,20 @@ M7.1 exit checks:
 * On a Debian 13 VM, installing the package and logging in to **Tarsier**
   from the display manager starts the same session as `make
   install-session`.
+
+M7.2 exit checks:
+* CI's "Live ISO" workflow builds the ISO; `bootx64.efi` is shim signed by
+  Microsoft's UEFI CA, and the image has the shell, greeter, theme and
+  greetd enabled.
+* The ISO boots in VirtualBox (BIOS and EFI) and in QEMU/OVMF with Secure
+  Boot on; the Tarsier splash shows; the live user reaches the Tarsier
+  desktop without a password.
+* After logging out, the greeter shows the live user. A wrong password
+  says so and asks again; `live` logs in. Picking another installed
+  Wayland session starts it. Restart and Shut Down work.
+* On an installed Debian 13 with `/usr/share/tarsier/greetd/config.toml`
+  copied to `/etc/greetd/`, the greeter lists the accounts and logs them
+  in.
 
 ## M8 — Production hardening ⏳
 

@@ -29,7 +29,9 @@ On Debian 13, with the Flutter SDK on PATH:
    "Unreleased" notes under the version.
 2. `tool/tarsier-version --release` must print the version. It refuses a
    `~dev` snapshot and an `UNRELEASED` entry.
-3. `make deb`, then `lintian ../tarsier-desktop_*.deb`.
+3. `make deb`, then `lintian ../tarsier-desktop_*.deb ../plymouth-theme-tarsier_*.deb`,
+   then build the ISO (`distro/README.md`) and publish it with its
+   `SHA256SUMS`.
 4. Install the package on a clean Debian 13 VM and run the exit checks in
    `docs/IMPLEMENTATION_ROADMAP.md`.
 5. Tag the commit `v2027.01` and push the tag.
@@ -37,5 +39,5 @@ On Debian 13, with the Flutter SDK on PATH:
 After the release, start the next snapshot with
 `dch -v 2027.02~dev1 -D UNRELEASED`.
 
-Signed tags, the signed APT repository and the ISO come in later parts of
-M7 (see the roadmap).
+Signed tags, signed checksums and the signed APT repository come in M7.3
+(see the roadmap).

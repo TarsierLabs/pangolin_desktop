@@ -6,6 +6,98 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M7.2 — Live ISO, login screen and boot splash (branch `feature/m7.2-live-iso`)
+
+The ISO build is checked in CI only; booting it needs a VM.
+
+**Implemented**
+- **Tarsier greeter** (`pangolin_desktop --greeter`), a Flutter login
+  screen for greetd:
+  - `lib/core/greetd/greetd.dart`: the greetd IPC protocol (length-prefixed
+    JSON over `GREETD_SOCK`), with frame reassembly, a 64 KB message limit
+    and `create_session` / `post_auth_message_response` / `start_session` /
+    `cancel_session`;
+  - `lib/core/greetd/login_sessions.dart`: Wayland sessions from
+    `/usr/local/share/wayland-sessions` and `/usr/share/wayland-sessions`
+    (Hidden entries respected, Exec parsed into an argv list, Tarsier
+    first);
+  - `lib/greeter/`: the user list from accountsservice (or a user name
+    field). PAM's prompts are shown as asked (secret or visible); info
+    and error messages are shown and acknowledged. A wrong password asks
+    again for the same user. Then the session choice, Restart and Shut
+    Down through logind, and a clock. Once greetd accepts the session,
+    the greeter exits so greetd can start it;
+  - native: a `--greeter` mode (`io.tarsier.Greeter`, full screen) in the
+    app table;
+  - `system/libexec/tarsier-greeter` runs it in cage;
+    `system/greetd/config.toml` (installed to `/usr/share/tarsier/greetd/`)
+    configures greetd for it, as `_greetd`.
+- **Boot splash** `plymouth-theme-tarsier` (new binary package, arch all):
+  a Plymouth script theme with the name, a progress bar, password and
+  question prompts for encrypted disks, and boot messages.
+  `make install-plymouth`.
+- **Live ISO** (`distro/`): a live-build configuration for Debian 13,
+  amd64:
+  - BIOS boot through isolinux, UEFI boot through Debian's signed shim and
+    GRUB (Secure Boot);
+  - `quiet splash` with the Tarsier theme;
+  - greetd enabled; the live user is logged in once, and the greeter
+    appears after logging out;
+  - the session services, common firmware and Firefox.
+  `distro/build-iso DEB_DIR [OUT_DIR]` builds it and writes `SHA256SUMS`.
+- **CI:**
+  - the package job is now the reusable workflow `package.yml`. It builds,
+    lints, installs and removes both packages, and checks the greeter
+    files and that the theme is listed;
+  - a new workflow, **Live ISO** (`iso.yml`), runs when `distro/`,
+    `debian/` or `system/` change, or on demand. It builds the ISO in a
+    privileged Debian 13 container and checks:
+    - that `bootx64.efi` is shim signed by Microsoft's UEFI CA;
+    - the GRUB, isolinux, kernel, initramfs and image files;
+    - the shell, greeter, theme, greetd configuration and enabled
+      greetd in the image.
+    It uploads the ISO for 7 days.
+- `tarsier-desktop` suggests greetd, cage and the theme. They are not
+  recommended, because greetd would compete with an installed display
+  manager.
+
+**Files**
+- Added:
+  - `lib/core/greetd/{greetd,login_sessions}.dart`;
+  - `lib/greeter/{greeter_controller,greeter_view,greeter_app}.dart`;
+  - `system/libexec/tarsier-greeter`, `system/greetd/config.toml`;
+  - `system/plymouth/tarsier/` (`tarsier.plymouth`, `tarsier.script`, two
+    PNGs);
+  - `distro/` (`build-iso`, `README.md`, `live/auto/{config,clean}`,
+    `live/config/package-lists/tarsier.list.chroot`,
+    `live/config/includes.chroot/etc/greetd/config.toml`,
+    `live/config/hooks/normal/9000-tarsier.hook.chroot`);
+  - `.github/workflows/{package,iso}.yml`;
+  - `test/core/greetd/greetd_test.dart`, `test/greeter/greeter_test.dart`.
+- Modified:
+  - `lib/main.dart`, `linux/my_application.{h,cc}`, `linux/main.cc`;
+  - `debian/{control,rules,changelog,README.source}`, `Makefile`,
+    `.gitattributes` (PNG is binary), `.github/workflows/dart.yml`;
+  - `system/README.md`, `docs/RELEASING.md`, the roadmap, the feature gap
+    analysis and the security audit (S-24).
+- Removed: none.
+
+**Dependencies:** no new Dart packages. At runtime: greetd and cage for
+the greeter; plymouth and plymouth-label for the theme; live-build to
+build the ISO.
+
+**Tests:** 20 new tests for the protocol, session files, controller flows
+and greeter screens. The UNIX socket test runs on Linux only, so it is
+skipped on Windows.
+
+**Known issues**
+- The greeter does not remember the last user or session, and has no
+  avatars, keyboard layout switch or accessibility options.
+- The Plymouth script is not tested locally; it is checked only by
+  booting.
+- The ISO is amd64 only; it has no installer (M7.3) and no rescue mode.
+- The live user has passwordless sudo, as on Debian's own live images.
+
 ### M7.1 — Debian package and versioning (branch `feature/m7.1-packaging`)
 
 First part of M7 (distribution). The package build is checked in CI only;

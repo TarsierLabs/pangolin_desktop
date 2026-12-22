@@ -46,7 +46,10 @@ Recommends: pipewire,
             flatpak,
             foot,
             xdg-desktop-portal-wlr,
+# Not recommended: greetd would compete with an installed display manager.
 Suggests: greetd,
+          cage,
+          plymouth-theme-tarsier,
 Description: Tarsier desktop shell and Wayland session
  Tarsier Desktop is a desktop environment written in Flutter. It runs on
  the labwc Wayland compositor as a layer-shell client and draws the
@@ -58,3 +61,17 @@ Description: Tarsier desktop shell and Wayland session
  Software. System changes go through the standard daemons
  (NetworkManager, BlueZ, PackageKit, firewalld, systemd, logind), which
  authorize them with polkit; nothing in this package runs as root.
+ .
+ It also contains the Tarsier login screen for greetd (run in cage); see
+ /usr/share/tarsier/greetd/config.toml to enable it.
+
+Package: plymouth-theme-tarsier
+Architecture: all
+Depends: ${misc:Depends},
+         plymouth,
+         plymouth-label,
+Description: Tarsier boot splash for Plymouth
+ The Tarsier boot splash: the name and a progress bar on a dark
+ background. It also asks for disk encryption passwords.
+ .
+ Select it with: plymouth-set-default-theme -R tarsier

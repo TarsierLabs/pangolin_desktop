@@ -105,9 +105,9 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 | Suspend / hibernate | ❌ (empty stub). **Fixed in M2** (logind). |
 | Lock | ❌ (empty stub). **M2** asks logind to lock; the lock UI itself needs the compositor (🏗). |
 | Logout | ❌ (empty stub). **Fixed in M2** (logind `TerminateSession`). |
-| Boot splash (Plymouth theme) | ❌ |
-| Greeter | ❌ |
-| Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. No ISO, installer or APT repository yet (M7.2, M7.3). |
+| Boot splash (Plymouth theme) | 🟡 **M7.2:** `plymouth-theme-tarsier` (script module: name, progress, password and question prompts, messages); the live ISO uses it. Needs VM verification. |
+| Greeter | 🟡 **M7.2:** Flutter greeter for greetd (in cage as `_greetd`): account list or user name, PAM prompts, retry after a wrong password, Wayland session choice, Restart/Shut Down. No last-user memory, avatars, keyboard layout or accessibility options yet. Needs VM verification. |
+| Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. **M7.2:** live ISO (live-build, Debian 13, amd64; BIOS + UEFI with Secure Boot), built and checked in CI. No installer, recovery mode or APT repository yet (M7.3). |
 
 ## 6. Cross-cutting
 

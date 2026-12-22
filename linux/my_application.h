@@ -13,6 +13,7 @@ G_DECLARE_FINAL_TYPE(MyApplication, my_application, MY, APPLICATION,
 #define MY_APPLICATION_FILES_ID "io.tarsier.Files"
 #define MY_APPLICATION_TEXT_EDITOR_ID "io.tarsier.TextEditor"
 #define MY_APPLICATION_SOFTWARE_ID "io.tarsier.Software"
+#define MY_APPLICATION_GREETER_ID "io.tarsier.Greeter"
 
 // What this process runs. The shell is the default; the others are
 // ordinary application windows selected by a command-line flag.
@@ -23,6 +24,7 @@ typedef enum {
   MY_APPLICATION_FILES,           // --files [PATH] (a window per launch)
   MY_APPLICATION_TEXT_EDITOR,     // --text-editor [FILE...] (a window per launch)
   MY_APPLICATION_SOFTWARE,        // --software (unique)
+  MY_APPLICATION_GREETER,         // --greeter (full screen, run by greetd)
 } MyApplicationMode;
 
 /**

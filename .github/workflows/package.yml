@@ -1,0 +1,65 @@
+name: Debian package
+
+# Builds, lints, installs and removes the Debian packages on Debian 13.
+# Called by the CI and ISO workflows; the packages are uploaded as the
+# "tarsier-desktop-deb" artifact.
+on:
+  workflow_call:
+
+jobs:
+  package:
+    name: Debian package (Debian 13)
+    runs-on: ubuntu-latest
+    container: debian:trixie
+    steps:
+      - name: Install packaging and build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git ca-certificates curl jq unzip xz-utils zip \
+            build-essential debhelper devscripts lintian desktop-file-utils \
+            clang cmake ninja-build pkg-config libgtk-3-dev libgtk-layer-shell-dev \
+            libwayland-dev liblzma-dev libxml2-utils
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Check the version scheme
+        run: make check-version
+      - name: Build the packages
+        run: |
+          dpkg-buildpackage -us -uc -b
+          mkdir -p dist
+          mv ../tarsier-desktop*_* ../plymouth-theme-tarsier_* dist/
+          ls -l dist
+      - name: Lintian
+        # The maintainer address is a placeholder until a project address exists.
+        run: >-
+          lintian --fail-on error --suppress-tags bogus-mail-host --info --display-info
+          dist/tarsier-desktop_*.deb dist/plymouth-theme-tarsier_*.deb
+      - name: Install, check and remove the packages
+        run: |
+          # Depends only: they must be enough to install and link the shell.
+          apt-get install -y --no-install-recommends ./dist/tarsier-desktop_*.deb ./dist/plymouth-theme-tarsier_*.deb
+          dpkg -s tarsier-desktop | grep -E '^(Version|Depends):'
+          test -x /usr/lib/tarsier/shell/pangolin_desktop
+          if ldd /usr/lib/tarsier/shell/pangolin_desktop | grep 'not found'; then exit 1; fi
+          ldd /usr/lib/tarsier/shell/pangolin_desktop | grep -q libgtk-layer-shell
+          for f in /usr/bin/tarsier-session /usr/bin/tarsierctl /usr/bin/tarsier-settings \
+            /usr/lib/tarsier/tarsier-lock /usr/lib/tarsier/tarsier-greeter; do test -x "$f"; done
+          test -f /usr/share/tarsier/greetd/config.toml
+          desktop-file-validate /usr/share/wayland-sessions/tarsier.desktop /usr/share/applications/io.tarsier.*.desktop
+          plymouth-set-default-theme --list | grep -qx tarsier
+          apt-get remove -y tarsier-desktop plymouth-theme-tarsier
+          test ! -e /usr/bin/tarsier-session
+          test ! -e /usr/lib/tarsier/shell/pangolin_desktop
+          test ! -e /usr/share/plymouth/themes/tarsier
+      - name: Upload the packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: tarsier-desktop-deb
+          path: dist/

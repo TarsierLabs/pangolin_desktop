@@ -15,6 +15,7 @@ endif
 
 BUNDLE := build/linux/$(FLUTTER_ARCH)/release/bundle
 PKGDIR := $(CURDIR)/debian/tarsier-desktop
+THEMEDIR := $(CURDIR)/debian/plymouth-theme-tarsier
 
 %:
 	dh $@
@@ -26,8 +27,10 @@ override_dh_auto_clean:
 override_dh_auto_configure:
 
 # Builds the bundle unless one exists. The build must have gtk-layer-shell:
-# without it the shell cannot be a panel on labwc.
-override_dh_auto_build:
+# without it the shell cannot be a panel on labwc. The theme needs no build.
+override_dh_auto_build-indep:
+
+override_dh_auto_build-arch:
 	if [ -x $(BUNDLE)/pangolin_desktop ]; then \
 		echo "Using the bundle in $(BUNDLE)"; \
 	else \
@@ -38,8 +41,11 @@ override_dh_auto_build:
 # The tests run in CI before packaging ("make test" needs the Flutter SDK).
 override_dh_auto_test:
 
-override_dh_auto_install:
+override_dh_auto_install-arch:
 	$(MAKE) install-session DESTDIR=$(PKGDIR) PREFIX=/usr BUNDLE=$(BUNDLE)
+
+override_dh_auto_install-indep:
+	$(MAKE) install-plymouth DESTDIR=$(THEMEDIR) PREFIX=/usr
 
 # The bundle's own libraries (Flutter engine, plugins) are private.
 override_dh_shlibdeps:

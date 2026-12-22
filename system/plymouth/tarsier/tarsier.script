@@ -1,0 +1,85 @@
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tarsier boot splash (Plymouth "script" module). Text needs the label
+# plugin (plymouth-label); without it only the progress bar is drawn.
+# Passwords (encrypted disks) and questions are asked below the bar.
+
+Window.SetBackgroundTopColor(0.106, 0.137, 0.188);
+Window.SetBackgroundBottomColor(0.051, 0.067, 0.090);
+
+screen.x = Window.GetX();
+screen.y = Window.GetY();
+screen.w = Window.GetWidth();
+screen.h = Window.GetHeight();
+
+fun centre_x(image) {
+    return screen.x + screen.w / 2 - image.GetWidth() / 2;
+}
+
+title.image = Image.Text("Tarsier", 1, 1, 1, 1, "Sans 32");
+title.sprite = Sprite(title.image);
+title.sprite.SetPosition(centre_x(title.image), screen.y + screen.h / 2 - title.image.GetHeight() - 24, 10);
+
+box.image = Image("progress-box.png");
+box.sprite = Sprite(box.image);
+box.x = centre_x(box.image);
+box.y = screen.y + screen.h / 2 + 16;
+box.sprite.SetPosition(box.x, box.y, 10);
+
+bar.image = Image("progress-bar.png");
+bar.sprite = Sprite();
+bar.sprite.SetPosition(box.x, box.y, 11);
+
+fun progress_callback(duration, progress) {
+    width = Math.Int(bar.image.GetWidth() * progress);
+    if (width < 1)
+        width = 1;
+    bar.sprite.SetImage(bar.image.Scale(width, bar.image.GetHeight()));
+}
+Plymouth.SetBootProgressFunction(progress_callback);
+
+# Prompt and answer (password bullets or the typed text).
+prompt.sprite = Sprite();
+answer.sprite = Sprite();
+
+fun show_prompt(text, shown) {
+    prompt.image = Image.Text(text, 1, 1, 1, 1, "Sans 14");
+    prompt.sprite.SetImage(prompt.image);
+    prompt.sprite.SetPosition(centre_x(prompt.image), box.y + 40, 20);
+    prompt.sprite.SetOpacity(1);
+    answer.image = Image.Text(shown, 1, 1, 1, 1, "Sans 18");
+    answer.sprite.SetImage(answer.image);
+    answer.sprite.SetPosition(centre_x(answer.image), box.y + 72, 20);
+    answer.sprite.SetOpacity(1);
+}
+
+fun display_password_callback(text, bullets) {
+    shown = "";
+    for (i = 0; i < bullets; i++)
+        shown += "●";
+    if (text == "")
+        text = "Password";
+    show_prompt(text, shown);
+}
+Plymouth.SetDisplayPasswordFunction(display_password_callback);
+
+fun display_question_callback(text, entry) {
+    show_prompt(text, entry);
+}
+Plymouth.SetDisplayQuestionFunction(display_question_callback);
+
+fun display_normal_callback() {
+    prompt.sprite.SetOpacity(0);
+    answer.sprite.SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(display_normal_callback);
+
+# Messages from the boot (e.g. "Checking file system").
+message.sprite = Sprite();
+fun message_callback(text) {
+    message.image = Image.Text(text, 1, 1, 1, 0.8, "Sans 12");
+    message.sprite.SetImage(message.image);
+    message.sprite.SetPosition(centre_x(message.image), screen.y + screen.h - message.image.GetHeight() - 32, 20);
+}
+Plymouth.SetMessageFunction(message_callback);

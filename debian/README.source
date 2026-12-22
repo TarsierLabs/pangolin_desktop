@@ -10,7 +10,11 @@ source alone. Build it on Debian 13 with the Flutter SDK on PATH:
         libgtk-layer-shell-dev libwayland-dev liblzma-dev libxml2-utils
     flutter pub get
     dpkg-buildpackage -us -uc -b      # or: make deb
-    lintian ../tarsier-desktop_*.deb
+    lintian ../tarsier-desktop_*.deb ../plymouth-theme-tarsier_*.deb
+
+It builds two packages: tarsier-desktop (the shell, the session and the
+login screen) and plymouth-theme-tarsier (the boot splash, arch: all).
+The live ISO is built from them with distro/build-iso (distro/README.md).
 
 debian/rules runs "flutter build linux --release" with
 TARSIER_REQUIRE_LAYER_SHELL=1, so a machine without gtk-layer-shell fails

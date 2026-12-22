@@ -1,4 +1,4 @@
-.PHONY: all test run_unit clean format lint run_web run build check-session install-session version check-version deb
+.PHONY: all test run_unit clean format lint run_web run build check-session install-session install-plymouth version check-version deb
 
 PREFIX ?= /usr
 DESTDIR ?=
@@ -6,6 +6,7 @@ BUNDLE ?= build/linux/x64/release/bundle
 SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/bin/tarsier-settings system/bin/tarsier-system-monitor system/bin/tarsier-files system/bin/tarsier-text-editor system/bin/tarsier-software \
 	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
 	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs system/libexec/tarsier-labwc-config \
+	system/libexec/tarsier-greeter \
 	system/labwc/autostart system/labwc/shutdown
 
 all: lint test build
@@ -77,6 +78,8 @@ install-session: check-session
 	install -Dm755 system/libexec/tarsier-polkit-agent $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-polkit-agent
 	install -Dm755 system/libexec/tarsier-outputs $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-outputs
 	install -Dm755 system/libexec/tarsier-labwc-config $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-labwc-config
+	install -Dm755 system/libexec/tarsier-greeter $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-greeter
+	install -Dm644 system/greetd/config.toml $(DESTDIR)$(PREFIX)/share/tarsier/greetd/config.toml
 	install -Dm644 system/swaylock/config $(DESTDIR)$(PREFIX)/share/tarsier/swaylock/config
 	install -Dm644 system/session/tarsier.desktop $(DESTDIR)$(PREFIX)/share/wayland-sessions/tarsier.desktop
 	install -d $(DESTDIR)$(PREFIX)/share/tarsier/labwc
@@ -89,6 +92,13 @@ install-session: check-session
 		system/systemd/user/tarsier-polkit-agent.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
 	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
 	install -Dm644 NOTICE $(DESTDIR)$(PREFIX)/share/doc/tarsier/NOTICE
+
+# The boot splash. Select it with: plymouth-set-default-theme -R tarsier
+install-plymouth:
+	install -d $(DESTDIR)$(PREFIX)/share/plymouth/themes/tarsier
+	install -m644 system/plymouth/tarsier/tarsier.plymouth system/plymouth/tarsier/tarsier.script \
+		system/plymouth/tarsier/progress-box.png system/plymouth/tarsier/progress-bar.png \
+		$(DESTDIR)$(PREFIX)/share/plymouth/themes/tarsier/
 
 version: ## Prints the version from debian/changelog
 	@sh tool/tarsier-version

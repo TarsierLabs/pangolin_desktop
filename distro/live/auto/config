@@ -1,0 +1,32 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# live-build configuration of the Tarsier live ISO (Debian 13, amd64).
+# Run through distro/build-iso, which sets TARSIER_VERSION.
+set -e
+
+version=${TARSIER_VERSION:?TARSIER_VERSION is not set}
+
+# BIOS boots through isolinux, UEFI through Debian's shim and GRUB, both
+# signed, so the image also boots with Secure Boot enabled.
+lb config noauto \
+	--mode debian \
+	--distribution trixie \
+	--architecture amd64 \
+	--linux-flavours amd64 \
+	--archive-areas "main contrib non-free-firmware" \
+	--security true \
+	--updates true \
+	--apt-recommends true \
+	--debian-installer none \
+	--binary-images iso-hybrid \
+	--bootloaders "syslinux,grub-efi" \
+	--uefi-secure-boot enable \
+	--memtest none \
+	--bootappend-live "boot=live components hostname=tarsier quiet splash" \
+	--iso-application "Tarsier Desktop" \
+	--iso-publisher "Tarsier Desktop" \
+	--iso-volume "Tarsier ${version%%~*}" \
+	--image-name "tarsier-desktop" \
+	"$@"

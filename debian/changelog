@@ -2,5 +2,7 @@ tarsier-desktop (2026.12~dev1) UNRELEASED; urgency=medium
 
   * First Debian package: the shell, the Tarsier session (labwc
     configuration, systemd user units, scripts) and the bundled apps.
+  * The greetd login screen (tarsier-greeter) and the Plymouth theme
+    (plymouth-theme-tarsier).
 
  -- Tarsier Desktop Maintainers <maintainers@tarsier.invalid>  Wed, 23 Dec 2026 12:00:00 +0000

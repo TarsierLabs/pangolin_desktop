@@ -41,6 +41,9 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings |
 | `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
 | `swaylock/config` | `/usr/share/tarsier/swaylock/` | Lock screen colours |
+| `libexec/tarsier-greeter` | `/usr/lib/tarsier/` | The login screen: the greeter in cage, run by greetd |
+| `greetd/config.toml` | `/usr/share/tarsier/greetd/` | greetd configuration for the login screen (copy to `/etc/greetd/`) |
+| `plymouth/tarsier/*` | `/usr/share/plymouth/themes/tarsier/` | Boot splash (package `plymouth-theme-tarsier`, `make install-plymouth`) |
 
 The Linux bundle (`flutter build linux --release`) goes to
 `/usr/lib/tarsier/shell/`.
@@ -106,6 +109,34 @@ would take away a package the system needs (apt, dpkg, libc6, systemd,
 labwc, the kernel, `tarsier-*`, …) is refused. Debian's `flatpak` package
 adds no remote: **Add Flathub** in Software adds it for the current user,
 so Flatpak apps install into `~/.local/share/flatpak` without a password.
+
+## Login screen
+
+The Tarsier login screen is a greeter for [greetd](https://sr.ht/~kennylevinsen/greetd/).
+greetd runs it as its own unprivileged user (`_greetd`) inside the `cage`
+kiosk compositor. The greeter lists the accounts from accountsservice (or
+asks for a user name), asks what PAM asks (password, one-time code), lets
+you pick the Wayland session from `/usr/share/wayland-sessions` (Tarsier
+first) and offers Restart and Shut Down through logind. Once PAM accepts,
+it hands the session command to greetd and exits; greetd then starts the
+session. The password goes only to greetd, over its socket; the greeter
+never stores or logs it.
+
+```sh
+sudo apt install greetd cage
+sudo cp /usr/share/tarsier/greetd/config.toml /etc/greetd/config.toml
+sudo systemctl disable gdm3 sddm lightdm 2>/dev/null; sudo systemctl enable greetd
+```
+
+## Boot splash
+
+```sh
+sudo apt install ./plymouth-theme-tarsier_*.deb   # or: sudo make install-plymouth
+sudo plymouth-set-default-theme -R tarsier        # rebuilds the initramfs
+```
+
+Add `quiet splash` to `GRUB_CMDLINE_LINUX_DEFAULT` in `/etc/default/grub`
+and run `sudo update-grub` if the splash does not show.
 
 ## Debugging
 ```sh

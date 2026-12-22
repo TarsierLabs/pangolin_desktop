@@ -3,8 +3,9 @@
 // `pangolin_desktop --settings` runs Tarsier Settings,
 // `pangolin_desktop --system-monitor` the System Monitor,
 // `pangolin_desktop --files [PATH]` the file manager,
-// `pangolin_desktop --text-editor [FILE...]` the text editor and
-// `pangolin_desktop --software` the software center: the same bundle as
+// `pangolin_desktop --text-editor [FILE...]` the text editor,
+// `pangolin_desktop --software` the software center and
+// `pangolin_desktop --greeter` the login screen (run by greetd): the same bundle as
 // the shell, but ordinary application windows (own app id, no layer shell,
 // no compositor protocols). The flag is also passed on to Dart.
 int main(int argc, char** argv) {

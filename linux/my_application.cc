@@ -29,25 +29,29 @@ typedef struct {
   // A unique app raises its open window on a second launch; otherwise
   // every launch opens its own window (and process).
   gboolean unique;
+  // Fills the output (the greeter); the others are normal windows.
+  gboolean fullscreen;
 } AppInfo;
 
 static const AppInfo kSettings = {"--settings",         MY_APPLICATION_SETTINGS_ID,
                                   "Settings",           "preferences-system",
                                   1000,                 680,
-                                  TRUE};
+                                  TRUE,                 FALSE};
 static const AppInfo kSystemMonitor = {"--system-monitor",
                                        MY_APPLICATION_SYSTEM_MONITOR_ID,
                                        "System Monitor",
                                        "utilities-system-monitor",
                                        960,
                                        660,
-                                       TRUE};
+                                       TRUE,
+                                       FALSE};
 static const AppInfo kFiles = {"--files",
                                MY_APPLICATION_FILES_ID,
                                "Files",
                                "system-file-manager",
                                1000,
                                680,
+                               FALSE,
                                FALSE};
 static const AppInfo kTextEditor = {"--text-editor",
                                     MY_APPLICATION_TEXT_EDITOR_ID,
@@ -55,6 +59,7 @@ static const AppInfo kTextEditor = {"--text-editor",
                                     "accessories-text-editor",
                                     900,
                                     680,
+                                    FALSE,
                                     FALSE};
 static const AppInfo kSoftware = {"--software",
                                   MY_APPLICATION_SOFTWARE_ID,
@@ -62,7 +67,18 @@ static const AppInfo kSoftware = {"--software",
                                   "system-software-install",
                                   1000,
                                   700,
-                                  TRUE};
+                                  TRUE,
+                                  FALSE};
+// The login screen. greetd runs it in cage, which also makes it full
+// screen; asking for it keeps the greeter right under other compositors.
+static const AppInfo kGreeter = {"--greeter",
+                                 MY_APPLICATION_GREETER_ID,
+                                 "Tarsier",
+                                 "system-users",
+                                 1280,
+                                 800,
+                                 FALSE,
+                                 TRUE};
 
 static const AppInfo* app_info(MyApplicationMode mode) {
   switch (mode) {
@@ -76,6 +92,8 @@ static const AppInfo* app_info(MyApplicationMode mode) {
       return &kTextEditor;
     case MY_APPLICATION_SOFTWARE:
       return &kSoftware;
+    case MY_APPLICATION_GREETER:
+      return &kGreeter;
     case MY_APPLICATION_SHELL:
       break;
   }
@@ -93,6 +111,7 @@ MyApplicationMode my_application_mode_from_args(int argc, char** argv) {
       return MY_APPLICATION_TEXT_EDITOR;
     }
     if (g_strcmp0(argv[i], kSoftware.flag) == 0) return MY_APPLICATION_SOFTWARE;
+    if (g_strcmp0(argv[i], kGreeter.flag) == 0) return MY_APPLICATION_GREETER;
   }
   return MY_APPLICATION_SHELL;
 }
@@ -102,7 +121,7 @@ const char* my_application_app_id(MyApplicationMode mode) {
   return info == nullptr ? nullptr : info->id;
 }
 
-// A bundled app (Settings, System Monitor, Files, Text Editor, Software): an ordinary toplevel the
+// A bundled app (Settings, System Monitor, Files, Text Editor, Software, the greeter): an ordinary toplevel the
 // compositor decorates and manages. It never touches layer shell or the
 // toplevel-list protocol.
 static void activate_app(MyApplication* self, const AppInfo* info) {
@@ -119,6 +138,7 @@ static void activate_app(MyApplication* self, const AppInfo* info) {
   gtk_window_set_title(window, info->title);
   gtk_window_set_icon_name(window, info->icon);
   gtk_window_set_default_size(window, info->width, info->height);
+  if (info->fullscreen) gtk_window_fullscreen(window);
   gtk_widget_show(GTK_WIDGET(window));
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
