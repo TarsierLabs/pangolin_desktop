@@ -116,6 +116,20 @@ void main() {
       expect(find.byType(Switch), findsNothing);
       expect(tester.takeException(), isNull);
     });
+
+    testWidgets('About opens the open-source licences', (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const SettingsApp(backends: SettingsBackends.none, initialPage: SettingsPageId.about));
+      await tester.pump();
+      await tester.tap(find.text('Open-source licences'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(LicensePage), findsOneWidget);
+      expect(find.textContaining('Derived from Pangolin Desktop'), findsOneWidget);
+    });
   });
 
   testWidgets('appearance page drives the shell properties', (tester) async {

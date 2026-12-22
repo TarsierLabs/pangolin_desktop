@@ -107,7 +107,7 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 | Logout | ❌ (empty stub). **Fixed in M2** (logind `TerminateSession`). |
 | Boot splash (Plymouth theme) | ❌ |
 | Greeter | ❌ |
-| Distribution build, ISO, installer, recovery, updates | ❌ |
+| Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. No ISO, installer or APT repository yet (M7.2, M7.3). |
 
 ## 6. Cross-cutting
 

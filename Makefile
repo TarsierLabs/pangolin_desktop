@@ -1,4 +1,4 @@
-.PHONY: all test run_unit clean format lint run_web run build check-session install-session
+.PHONY: all test run_unit clean format lint run_web run build check-session install-session version check-version deb
 
 PREFIX ?= /usr
 DESTDIR ?=
@@ -88,6 +88,19 @@ install-session: check-session
 		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service \
 		system/systemd/user/tarsier-polkit-agent.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
 	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
+	install -Dm644 NOTICE $(DESTDIR)$(PREFIX)/share/doc/tarsier/NOTICE
+
+version: ## Prints the version from debian/changelog
+	@sh tool/tarsier-version
+
+check-version: ## Checks the version scheme and tests the version tool
+	@sh tool/tarsier-version >/dev/null
+	@sh tool/test-tarsier-version
+
+# Builds the tarsier-desktop .deb into the parent directory (Debian 13,
+# Flutter SDK on PATH; see debian/README.source).
+deb: check-version
+	dpkg-buildpackage -us -uc -b
 
 build: clean
 ifdef target

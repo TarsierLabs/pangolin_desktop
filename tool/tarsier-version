@@ -1,0 +1,54 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Prints the Tarsier version, the first entry of debian/changelog, after
+# checking it follows the scheme in docs/RELEASING.md:
+#
+#   YYYY.MM          a release (2027.01)
+#   YYYY.MM.N        a fix release of it (2027.01.1)
+#   ...~rcN          a release candidate (2027.01~rc1)
+#   ...~devN         a development snapshot (2027.01~dev3)
+#
+# With --release it also refuses a development snapshot and an UNRELEASED
+# entry, for use before tagging. TARSIER_CHANGELOG overrides the file.
+set -eu
+
+release=no
+case "${1:-}" in
+	--release) release=yes ;;
+	'') ;;
+	*) echo "usage: tarsier-version [--release]" >&2; exit 2 ;;
+esac
+
+changelog=${TARSIER_CHANGELOG:-$(dirname "$0")/../debian/changelog}
+[ -r "$changelog" ] || { echo "tarsier-version: cannot read $changelog" >&2; exit 1; }
+
+line=$(head -n 1 "$changelog")
+# tarsier-desktop (2027.01~dev1) UNRELEASED; urgency=medium
+case "$line" in
+	"tarsier-desktop ("*") "*";"*) ;;
+	*) echo "tarsier-version: malformed first line: $line" >&2; exit 1 ;;
+esac
+version=${line#*(}
+version=${version%%)*}
+dist=${line#*) }
+dist=${dist%%;*}
+
+if ! printf '%s\n' "$version" |
+	grep -Eqx '20[0-9]{2}\.(0[1-9]|1[0-2])(\.[1-9][0-9]*)?(~(rc|dev)[1-9][0-9]*)?'; then
+	echo "tarsier-version: $version does not follow YYYY.MM[.N][~rcN|~devN]" >&2
+	exit 1
+fi
+
+if [ "$release" = yes ]; then
+	case "$version" in
+		*~dev*) echo "tarsier-version: $version is a development snapshot" >&2; exit 1 ;;
+	esac
+	if [ "$dist" = UNRELEASED ]; then
+		echo "tarsier-version: $version is UNRELEASED in the changelog" >&2
+		exit 1
+	fi
+fi
+
+printf '%s\n' "$version"

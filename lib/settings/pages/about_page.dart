@@ -19,6 +19,10 @@ import 'package:pangolin/core/system/system_info.dart';
 import 'package:pangolin/settings/backends.dart';
 import 'package:pangolin/settings/widgets.dart';
 
+/// Shown above the licence list. Matches NOTICE.
+const String tarsierLegalese = 'Licensed under the Apache License, Version 2.0.\n'
+    'Derived from Pangolin Desktop by the dahliaOS Authors.';
+
 /// Device name and what the system reports about itself. Nothing here is
 /// hard-coded: missing values are left out.
 class AboutPage extends StatefulWidget {
@@ -122,6 +126,22 @@ class _AboutPageState extends State<AboutPage> {
           if (software.isNotEmpty)
             SettingsSection(title: 'Software', children: software),
         ],
+        SettingsSection(
+          title: 'Tarsier Desktop',
+          children: [
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text('Open-source licences'),
+              subtitle: const Text('Licences of the software Tarsier Desktop is built from'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: 'Tarsier Desktop',
+                applicationLegalese: tarsierLegalese,
+              ),
+            ),
+          ],
+        ),
       ],
     );
   }

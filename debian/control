@@ -1,0 +1,60 @@
+Source: tarsier-desktop
+Section: x11
+Priority: optional
+Maintainer: Tarsier Desktop Maintainers <maintainers@tarsier.invalid>
+# Flutter is not packaged in Debian: the build needs the Flutter SDK on
+# PATH (see debian/README.source), or a bundle built beforehand.
+Build-Depends: debhelper-compat (= 13),
+               clang,
+               cmake,
+               ninja-build,
+               pkg-config,
+               libgtk-3-dev,
+               libgtk-layer-shell-dev,
+               libwayland-dev,
+               liblzma-dev,
+               libxml2-utils,
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/TarsierLabs/pangolin_desktop
+Vcs-Browser: https://github.com/TarsierLabs/pangolin_desktop
+Vcs-Git: https://github.com/TarsierLabs/pangolin_desktop.git
+
+Package: tarsier-desktop
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         labwc,
+         swaybg,
+         swayidle,
+         swaylock,
+         wlopm,
+         wlr-randr,
+         libglib2.0-bin,
+         dbus-user-session,
+         systemd,
+         xkb-data,
+         policykit-1-gnome | mate-polkit | lxpolkit,
+Recommends: pipewire,
+            pipewire-pulse,
+            wireplumber,
+            network-manager,
+            bluez,
+            accountsservice,
+            packagekit,
+            firewalld,
+            flatpak,
+            foot,
+            xdg-desktop-portal-wlr,
+Suggests: greetd,
+Description: Tarsier desktop shell and Wayland session
+ Tarsier Desktop is a desktop environment written in Flutter. It runs on
+ the labwc Wayland compositor as a layer-shell client and draws the
+ taskbar, launcher, quick settings and notifications.
+ .
+ This package contains the shell, the Tarsier session for display
+ managers, its labwc configuration and systemd user units, and the
+ bundled applications: Settings, System Monitor, Files, Text Editor and
+ Software. System changes go through the standard daemons
+ (NetworkManager, BlueZ, PackageKit, firewalld, systemd, logind), which
+ authorize them with polkit; nothing in this package runs as root.

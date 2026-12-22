@@ -6,6 +6,73 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M7.1 — Debian package and versioning (branch `feature/m7.1-packaging`)
+
+First part of M7 (distribution). The package build is checked in CI only;
+it still needs verification on a Debian 13 VM.
+
+**Implemented**
+- **`tarsier-desktop` Debian package** (`debian/`, debhelper 13,
+  Debian-native, amd64 and arm64):
+  - `debian/rules` builds the Linux bundle with
+    `TARSIER_REQUIRE_LAYER_SHELL=1` (or packages one built beforehand) and
+    installs it with `make install-session`, so the package and a
+    development install are the same;
+  - library dependencies come from the bundle (`dh_shlibdeps` with the
+    bundle's private `lib/`). The package also depends on labwc, swaybg,
+    swayidle, swaylock, wlopm, wlr-randr, `dbus-user-session` and a polkit
+    agent, and recommends PipeWire, NetworkManager, BlueZ, accountsservice,
+    PackageKit, firewalld, Flatpak and foot;
+  - no maintainer scripts, setuid files or system services;
+  - `debian/copyright` (DEP-5) covers the dahliaOS and Tarsier code and the
+    vendored packages; `debian/README.source` explains the build.
+- **Versions `YYYY.MM`** (`docs/RELEASING.md`): fix releases `YYYY.MM.N`,
+  candidates `~rcN`, snapshots `~devN`. `tool/tarsier-version` checks and
+  prints the version from `debian/changelog`; `--release` refuses
+  snapshots and `UNRELEASED`. The first version is `2026.12~dev1`.
+- `make version`, `make check-version`, `make deb`.
+- **CI job "Debian package (Debian 13)"** in a `debian:trixie` container:
+  it builds the package, runs lintian (fails on errors), installs it with
+  its Depends only, checks that the shell has no missing libraries and
+  links gtk-layer-shell, validates the desktop files, then removes the
+  package and checks that its files are gone. The `.deb` is uploaded as a
+  build artifact.
+- `NOTICE` credits the dahliaOS authors and lists the vendored packages'
+  licences. `make install-session` installs it.
+- Settings › About › **Open-source licences** shows the licences of
+  everything the shell is built from.
+
+**Files**
+- Added:
+  - `debian/`: `control`, `rules`, `changelog`, `copyright`,
+    `source/format`, `README.source`, `tarsier-desktop.lintian-overrides`;
+  - `tool/tarsier-version`, `tool/test-tarsier-version`;
+  - `NOTICE`, `docs/RELEASING.md`.
+- Modified:
+  - `Makefile`, `.github/workflows/dart.yml`, `.gitattributes`,
+    `.gitignore`;
+  - `lib/settings/pages/about_page.dart`,
+    `test/settings/settings_app_test.dart`;
+  - `system/README.md`, the roadmap, the feature gap analysis and the
+    security audit (S-23).
+- Removed: none.
+
+**Dependencies:** none for the app. Building the package needs
+`debhelper`, `dpkg-dev` and the Flutter SDK.
+
+**Tests:** the version tool's 17 checks pass (run with `sh`). A widget test
+covers the licence page. The package itself is built and tested only in
+CI, because there is no Debian build machine locally.
+
+**Known issues**
+- The maintainer address is a placeholder (`maintainers@tarsier.invalid`);
+  CI suppresses lintian's `bogus-mail-host` for it. Set a real address
+  before publishing packages.
+- The package cannot be built in a clean chroot (sbuild), because Flutter
+  is not in Debian.
+- No man pages yet: lintian warns `no-manual-page`.
+- The shell binary is still called `pangolin_desktop`.
+
 ### M6.3 — Update notifications (branch `feature/m6.3-update-notifications`)
 
 This completes M6. All three parts still need verification on Debian 13 +

@@ -1,0 +1,53 @@
+#!/usr/bin/make -f
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+include /usr/share/dpkg/architecture.mk
+
+ifeq ($(DEB_HOST_ARCH),amd64)
+FLUTTER_ARCH := x64
+else ifeq ($(DEB_HOST_ARCH),arm64)
+FLUTTER_ARCH := arm64
+else
+$(error Flutter has no Linux build for $(DEB_HOST_ARCH))
+endif
+
+BUNDLE := build/linux/$(FLUTTER_ARCH)/release/bundle
+PKGDIR := $(CURDIR)/debian/tarsier-desktop
+
+%:
+	dh $@
+
+# The top-level Makefile's "clean" runs "flutter clean", which would delete
+# a bundle built before dpkg-buildpackage. Nothing else needs cleaning.
+override_dh_auto_clean:
+
+override_dh_auto_configure:
+
+# Builds the bundle unless one exists. The build must have gtk-layer-shell:
+# without it the shell cannot be a panel on labwc.
+override_dh_auto_build:
+	if [ -x $(BUNDLE)/pangolin_desktop ]; then \
+		echo "Using the bundle in $(BUNDLE)"; \
+	else \
+		command -v flutter >/dev/null || { echo "flutter is not on PATH (see debian/README.source)" >&2; exit 1; }; \
+		TARSIER_REQUIRE_LAYER_SHELL=1 flutter build linux --release; \
+	fi
+
+# The tests run in CI before packaging ("make test" needs the Flutter SDK).
+override_dh_auto_test:
+
+override_dh_auto_install:
+	$(MAKE) install-session DESTDIR=$(PKGDIR) PREFIX=/usr BUNDLE=$(BUNDLE)
+
+# The bundle's own libraries (Flutter engine, plugins) are private.
+override_dh_shlibdeps:
+	dh_shlibdeps -l$(PKGDIR)/usr/lib/tarsier/shell/lib
+
+# libapp.so is the Dart AOT snapshot: Flutter builds it stripped, and the
+# engine looks it up by its dynamic symbols. Leave it as Flutter made it.
+override_dh_strip:
+	dh_strip --exclude=libapp.so
+
+override_dh_dwz:

@@ -347,11 +347,37 @@ M6.3 exit checks, on Debian 13 + labwc:
   View Updates opens Settings on Updates, also when Settings is already
   open on another page.
 * After the updates are installed, the next new update causes a notice.
-## M7 — Distribution ⏳
+## M7 — Distribution 🟡 (in progress)
 
 live-build config (Debian 13), Plymouth theme, greetd + Flutter greeter,
 Calamares branding, BIOS + UEFI + Secure Boot (shim), live/rescue ISO,
 APT repository and release signing, versioning scheme `YYYY.MM`.
+
+* **M7.1 — Debian package and versioning 🟡 (implemented, needs CI and VM
+  verification).** `debian/` builds `tarsier-desktop` (amd64, arm64)
+  from the same `make install-session` as development installs. Runtime
+  dependencies are declared (`shlibs` from the bundle, labwc and the
+  session tools, a polkit agent). The `YYYY.MM` scheme is in
+  `docs/RELEASING.md` and checked by `tool/tarsier-version`. CI builds the
+  package in a Debian 13 container, runs lintian, installs it and removes
+  it. Settings › About lists the open-source licences; `NOTICE` credits
+  the dahliaOS authors.
+* **M7.2 — Live ISO (planned).** live-build configuration for Debian 13
+  with the package from M7.1, BIOS + UEFI boot with Debian's signed shim
+  and GRUB (Secure Boot), a Plymouth theme, and greetd as the login
+  manager.
+* **M7.3 — Installer and APT repository (planned).** Calamares with
+  Tarsier branding, a signed APT repository for `tarsier-desktop`
+  updates, signed release tags.
+
+M7.1 exit checks:
+* CI's Debian 13 job builds the package; lintian reports no errors; the
+  package installs with `apt install ./tarsier-desktop_*.deb` using only
+  its Depends, the shell has no missing libraries, and removing it leaves
+  no files.
+* On a Debian 13 VM, installing the package and logging in to **Tarsier**
+  from the display manager starts the same session as `make
+  install-session`.
 
 ## M8 — Production hardening ⏳
 

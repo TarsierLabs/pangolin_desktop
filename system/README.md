@@ -45,6 +45,17 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 The Linux bundle (`flutter build linux --release`) goes to
 `/usr/lib/tarsier/shell/`.
 
+## Install the package
+
+On Debian 13, the `tarsier-desktop` package installs everything below
+and pulls in the session's dependencies. Build it with `make deb` (see
+`debian/README.source`), or take the `.deb` from the CI run's
+`tarsier-desktop-deb` artifact:
+
+```sh
+sudo apt install ./tarsier-desktop_2026.12~dev1_amd64.deb
+```
+
 ## Install (development machine)
 
 Debian 13 / Ubuntu 24.04 packages:

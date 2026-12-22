@@ -1,0 +1,5 @@
+# The shell finds its private Flutter engine and plugin libraries through
+# RUNPATH $ORIGIN/lib, inside /usr/lib/tarsier/shell.
+tarsier-desktop: custom-library-search-path *
+# The Dart AOT snapshot is left as Flutter builds it (see debian/rules).
+tarsier-desktop: unstripped-binary-or-object [usr/lib/tarsier/shell/lib/libapp.so]
