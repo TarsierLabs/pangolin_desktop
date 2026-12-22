@@ -40,6 +40,16 @@ void main() {
       expect(w.parent, '3');
     });
 
+    test('reads outputs, deduplicated and sorted', () {
+      final ShellWindow w = ShellWindow.fromWire(const {
+        'id': 2,
+        'outputs': [9, 3, 9, 'x'],
+      });
+      expect(w.outputs, [3, 9]);
+      expect(w, const ShellWindow(id: '2', outputs: [3, 9]));
+      expect(w == const ShellWindow(id: '2', outputs: [3]), isFalse);
+    });
+
     test('tolerates missing fields and a null parent', () {
       final ShellWindow w = ShellWindow.fromWire(const {'id': 1, 'parent': null});
       expect(w, const ShellWindow(id: '1'));

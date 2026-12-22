@@ -14,6 +14,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -38,13 +40,73 @@ enum KeyboardMode {
   const KeyboardMode(this.wireName);
 }
 
+/// One layer surface of the shell: the primary panel (the implicit view,
+/// with the whole shell) or a secondary panel on another output.
+@immutable
+class ShellPanel {
+  /// The Flutter view id (`FlutterView.viewId`).
+  final int viewId;
+  final bool primary;
+
+  /// The output's wl_output id, as foreign-toplevel windows report it;
+  /// null when unknown.
+  final int? outputId;
+
+  /// The monitor's model name, for logs and settings.
+  final String? model;
+
+  const ShellPanel({
+    required this.viewId,
+    required this.primary,
+    this.outputId,
+    this.model,
+  });
+
+  /// Parses `getPanels` / `panelsChanged`; malformed entries are skipped.
+  static List<ShellPanel> listFromWire(Object? payload) {
+    if (payload is! List) return const [];
+    return [
+      for (final Object? entry in payload)
+        if (entry is Map && entry['view'] is int)
+          ShellPanel(
+            viewId: entry['view'] as int,
+            primary: entry['primary'] == true,
+            outputId: entry['output'] is int ? entry['output'] as int : null,
+            model: entry['model'] is String ? entry['model'] as String : null,
+          ),
+    ];
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is ShellPanel &&
+      other.viewId == viewId &&
+      other.primary == primary &&
+      other.outputId == outputId &&
+      other.model == model;
+
+  @override
+  int get hashCode => Object.hash(viewId, primary, outputId, model);
+
+  @override
+  String toString() =>
+      'ShellPanel(view $viewId${primary ? ', primary' : ''}, output $outputId, $model)';
+}
+
 /// The native side of `linux/shell_surface.cc`.
 abstract interface class ShellSurfaceChannel {
   Future<ShellBackend> backend();
 
-  /// Null makes the whole surface take input.
-  Future<void> setInputRegion(List<Rect>? region);
-  Future<void> setKeyboardMode(KeyboardMode mode);
+  /// Null makes the whole surface take input. [viewId] selects the panel;
+  /// null is the primary one.
+  Future<void> setInputRegion(List<Rect>? region, {int? viewId});
+  Future<void> setKeyboardMode(KeyboardMode mode, {int? viewId});
+
+  /// The current panels; empty without a native side.
+  Future<List<ShellPanel>> panels();
+
+  /// New panel lists as outputs come and go.
+  Stream<List<ShellPanel>> get panelChanges;
 
   /// Space reserved at the bottom of the output so maximised windows don't
   /// go under the taskbar.
@@ -54,8 +116,37 @@ abstract interface class ShellSurfaceChannel {
 class MethodChannelShellSurface implements ShellSurfaceChannel {
   static const MethodChannel _channel =
       MethodChannel('io.tarsier/shell_surface');
+  static final StreamController<List<ShellPanel>> _panels =
+      StreamController<List<ShellPanel>>.broadcast();
+  static bool _listening = false;
 
   const MethodChannelShellSurface();
+
+  @override
+  Stream<List<ShellPanel>> get panelChanges {
+    if (!_listening) {
+      _listening = true;
+      _channel.setMethodCallHandler((call) async {
+        if (call.method == 'panelsChanged') {
+          _panels.add(ShellPanel.listFromWire(call.arguments));
+          return;
+        }
+        throw MissingPluginException('Unknown method ${call.method}');
+      });
+    }
+    return _panels.stream;
+  }
+
+  @override
+  Future<List<ShellPanel>> panels() async {
+    try {
+      return ShellPanel.listFromWire(
+        await _channel.invokeMethod<Object?>('getPanels'),
+      );
+    } on MissingPluginException {
+      return const [];
+    }
+  }
 
   @override
   Future<ShellBackend> backend() async {
@@ -72,12 +163,20 @@ class MethodChannelShellSurface implements ShellSurfaceChannel {
   }
 
   @override
-  Future<void> setInputRegion(List<Rect>? region) =>
-      _channel.invokeMethod<void>('setInputRegion', encodeRegion(region));
+  Future<void> setInputRegion(List<Rect>? region, {int? viewId}) =>
+      _channel.invokeMethod<void>(
+        'setInputRegion',
+        viewId == null
+            ? encodeRegion(region)
+            : {'view': viewId, 'region': encodeRegion(region)},
+      );
 
   @override
-  Future<void> setKeyboardMode(KeyboardMode mode) =>
-      _channel.invokeMethod<void>('setKeyboardMode', mode.wireName);
+  Future<void> setKeyboardMode(KeyboardMode mode, {int? viewId}) =>
+      _channel.invokeMethod<void>(
+        'setKeyboardMode',
+        viewId == null ? mode.wireName : {'view': viewId, 'mode': mode.wireName},
+      );
 
   @override
   Future<void> setExclusiveZone(double size) =>
@@ -136,6 +235,51 @@ SurfacePolicy computeSurfacePolicy({
   return SurfacePolicy(inputRegion: region, keyboard: KeyboardMode.none);
 }
 
+/// Policies for every panel ([views]: view id → logical size).
+///
+/// Shell overlays live on the primary panel, so only it goes modal for
+/// them ([overlaysShown]). Menus and dialogs make modal the view they are
+/// on ([modalViews]). Each view takes input only on its own [regions].
+/// Only one surface can hold the keyboard: if several views are modal the
+/// primary one wins, else the lowest view id.
+Map<int, SurfacePolicy> computePanelPolicies({
+  required Map<int, Size> views,
+  required int primaryViewId,
+  required bool overlaysShown,
+  required Set<int> modalViews,
+  required Iterable<(int, Rect)> regions,
+}) {
+  final List<int> ids = views.keys.toList()..sort();
+  final Set<int> modal = {
+    for (final int id in ids)
+      if (modalViews.contains(id) || (id == primaryViewId && overlaysShown)) id,
+  };
+  final int? keyboardOwner = modal.contains(primaryViewId)
+      ? primaryViewId
+      : (modal.isEmpty ? null : modal.reduce((a, b) => a < b ? a : b));
+
+  return {
+    for (final int id in ids)
+      id: () {
+        final SurfacePolicy policy = computeSurfacePolicy(
+          modal: modal.contains(id),
+          interactive: [
+            for (final (int view, Rect rect) in regions)
+              if (view == id) rect,
+          ],
+          surface: views[id]!,
+        );
+        if (policy.keyboard == KeyboardMode.exclusive && id != keyboardOwner) {
+          return SurfacePolicy(
+            inputRegion: policy.inputRegion,
+            keyboard: KeyboardMode.none,
+          );
+        }
+        return policy;
+      }(),
+  };
+}
+
 /// Keys of the widgets whose on-screen bounds must take pointer input while
 /// nothing modal is shown (see `InputRegion`).
 class ShellInputRegions {
@@ -152,22 +296,31 @@ class ShellInputRegions {
 }
 
 /// Counts modal UI (menus, dialogs) that is not a shell overlay. Widgets
-/// call [enter] when they open and [leave] when they close.
+/// call [enter] when they open and [leave] when they close, with the id of
+/// the view (panel) they are shown on.
 class ShellModality extends ChangeNotifier {
   ShellModality._();
 
   static final ShellModality instance = ShellModality._();
 
-  final Set<Object> _active = {};
+  /// The primary panel's view id (the implicit view).
+  static const int primaryView = 0;
+
+  final Map<Object, int> _active = {};
 
   bool get active => _active.isNotEmpty;
 
-  void enter(Object token) {
-    if (_active.add(token)) notifyListeners();
+  /// The views with modal UI open.
+  Set<int> get modalViews => _active.values.toSet();
+
+  void enter(Object token, {int viewId = primaryView}) {
+    if (_active[token] == viewId) return;
+    _active[token] = viewId;
+    notifyListeners();
   }
 
   void leave(Object token) {
-    if (_active.remove(token)) notifyListeners();
+    if (_active.remove(token) != null) notifyListeners();
   }
 
   @visibleForTesting

@@ -102,9 +102,19 @@ Apply changes with `systemctl --user restart tarsier-idle`.
 
 ## Outputs
 
-The shell (taskbar, launcher, notifications) lives on one output. By
-default that is the primary or first monitor. Set `TARSIER_OUTPUT` in
-`~/.config/tarsier/labwc/environment` to pick one by its model name (or
-`manufacturer model`), as listed by `wlr-randr`. When the output is
-unplugged, the shell moves to another one. It moves back on reconnection
-only to the `TARSIER_OUTPUT` output or the primary one. One panel per output is planned.
+Every output has a taskbar.
+
+- **Primary panel** (the whole shell: launcher, quick settings,
+  notifications, pinned apps). By default it is on the primary or first
+  monitor. Set `TARSIER_OUTPUT` in `~/.config/tarsier/labwc/environment`
+  to pick one by its model name (or `manufacturer model`), as listed by
+  `wlr-randr`.
+- **Secondary panels** on the other outputs: the windows on that output and
+  a clock.
+
+Each taskbar lists the windows on its output. Windows whose output is
+unknown appear on the primary panel. When an output is unplugged, its
+panel goes away. If it was the primary output, the primary panel moves to
+another one.
+
+`TARSIER_MULTI_PANEL=0` keeps a single panel.

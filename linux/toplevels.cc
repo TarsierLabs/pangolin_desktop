@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include <map>
+#include <set>
 #include <string>
 
 #ifdef HAVE_FOREIGN_TOPLEVEL
@@ -36,6 +37,8 @@ struct Toplevel {
   bool activated = false;
   bool fullscreen = false;
   int64_t parent = -1;
+  // wl_output protocol ids (the same ids shell_surface.cc reports).
+  std::set<uint32_t> outputs;
 };
 
 struct Toplevels {
@@ -70,11 +73,19 @@ static void handle_app_id(void* data,
 
 static void handle_output_enter(void* data,
                                 zwlr_foreign_toplevel_handle_v1* handle,
-                                wl_output* output) {}
+                                wl_output* output) {
+  if (output == nullptr) return;
+  static_cast<Toplevel*>(data)->outputs.insert(
+      wl_proxy_get_id(reinterpret_cast<wl_proxy*>(output)));
+}
 
 static void handle_output_leave(void* data,
                                 zwlr_foreign_toplevel_handle_v1* handle,
-                                wl_output* output) {}
+                                wl_output* output) {
+  if (output == nullptr) return;
+  static_cast<Toplevel*>(data)->outputs.erase(
+      wl_proxy_get_id(reinterpret_cast<wl_proxy*>(output)));
+}
 
 static void handle_state(void* data,
                          zwlr_foreign_toplevel_handle_v1* handle,
@@ -118,6 +129,11 @@ static void handle_done(void* data, zwlr_foreign_toplevel_handle_v1* handle) {
   fl_value_set_string_take(
       map, "parent",
       t->parent >= 0 ? fl_value_new_int(t->parent) : fl_value_new_null());
+  FlValue* outputs = fl_value_new_list();
+  for (uint32_t output : t->outputs) {
+    fl_value_append_take(outputs, fl_value_new_int(output));
+  }
+  fl_value_set_string_take(map, "outputs", outputs);
   send(t->owner, "changed", map);
 }
 

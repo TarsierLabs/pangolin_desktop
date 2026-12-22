@@ -99,7 +99,12 @@ abstract class WindowListService extends ListenableService {
   Future<void> setMaximized(String id, bool maximized);
 
   /// A click on [groupKey]'s taskbar button (see [decideTaskbarClick]).
-  Future<void> clickApp(String groupKey);
+  Future<void> clickApp(String groupKey) =>
+      clickGroup(groupKey, windowsOf(groupKey));
+
+  /// Like [clickApp], but deciding among [windows] only (a panel's windows
+  /// of that app, most recently focused first).
+  Future<void> clickGroup(String groupKey, List<ShellWindow> windows);
 
   /// Minimizes every visible window; called again with all of them still
   /// minimized, restores the ones it minimized.
@@ -273,8 +278,8 @@ class WindowListServiceImpl extends WindowListService {
       _run('maximize $id', (c) => c.setMaximized(id, maximized));
 
   @override
-  Future<void> clickApp(String groupKey) async {
-    final TaskbarClick click = decideTaskbarClick(windowsOf(groupKey));
+  Future<void> clickGroup(String groupKey, List<ShellWindow> windows) async {
+    final TaskbarClick click = decideTaskbarClick(windows);
     switch (click.kind) {
       case TaskbarClickKind.launch:
         if (!groupKey.startsWith('app:')) await _launch(groupKey);

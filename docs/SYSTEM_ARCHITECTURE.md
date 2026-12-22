@@ -133,9 +133,27 @@ How the shell maps onto labwc:
   - app_id → desktop-entry matching;
   - the taskbar click rules.
 
-  Window output (`output_enter`) is ignored: the single panel lists all
-  windows (per-output panels: M4.4).
-* Outputs (M4.3). The shell surface and its reserver sit on one output:
+  Window outputs (`output_enter`/`output_leave`) are reported for
+  per-panel taskbars (M4.4).
+* Panels (M4.4). Each output has a *panel*: a transparent top-layer
+  surface plus a reserver.
+  - The primary panel is the runner's window and the engine's implicit
+    view, with the whole shell.
+  - Every other output gets a secondary panel: an extra `FlView` of the
+    same engine (`fl_view_new_for_engine`), created and destroyed with
+    the output.
+  - The Dart app runs with `runWidget` + `ViewCollection`
+    (`ShellViews`). The implicit view renders `Desktop`; the other
+    views render `SecondaryPanel`. Services are shared because they
+    live in one isolate.
+  - `setInputRegion`/`setKeyboardMode` take a view id.
+    `computePanelPolicies` gives each view its own input region. Only
+    the primary panel goes modal for overlays; menus and dialogs go modal
+    on their own view. At most one view holds the keyboard.
+  - foreign-toplevel `output_enter`/`leave` give each window its
+    wl_output ids. The native side reports the same ids per panel, and
+    `windowsForPanel` assigns windows to taskbars.
+* Outputs (M4.3). The primary panel sits on one output:
   `TARSIER_OUTPUT` (model or `manufacturer model`; GTK 3 has no
   connector names), else the primary, else the first monitor. GDK monitor
   hotplug moves them. The compositor's `closed` event is caught and the

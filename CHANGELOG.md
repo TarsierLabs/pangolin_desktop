@@ -6,6 +6,99 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M4.4 — One panel per output (branch `feature/m4.4-multi-panel`)
+
+**Implemented**
+- **Native panel manager** (`linux/shell_surface.cc`, restructured).
+  - The primary panel is the runner window and the implicit view.
+  - Every other monitor gets a secondary panel: a transparent full-output
+    top-layer surface with an extra Flutter view of the same engine
+    (`fl_view_new_for_engine`) and its own exclusive-zone reserver.
+  - Panels are reconciled on monitor add/remove and when the compositor
+    closes a surface. A secondary panel is dropped when its output goes or
+    the primary panel moves onto it.
+  - New `getPanels` method and `panelsChanged` event: view id, primary,
+    wl_output id, model.
+  - `setInputRegion`/`setKeyboardMode` accept `{view, …}`; the old
+    format still means the primary panel.
+  - `setExclusiveZone` applies to every panel.
+  - `TARSIER_MULTI_PANEL=0` keeps one panel; it is exported by the
+    autostart.
+- **Window outputs** (`linux/toplevels.cc`): `output_enter`/`output_leave`
+  are tracked and sent as `outputs` (the same wl_output ids as the panels).
+- **Dart core**:
+  - `ShellPanel` with wire parsing;
+  - `computePanelPolicies`: per-view input regions, overlays modal only
+    on the primary panel, menus/dialogs modal on their own view, one
+    keyboard owner;
+  - `ShellModality` per view and `ShellModalityObserver(viewId)`;
+  - `viewIdOf`;
+  - `ShellWindow.outputs`;
+  - `windowsForPanel`: each output's windows; unknown outputs go to the
+    primary panel.
+- **App**: `runWidget` + `ShellViews` (`ViewCollection` over the engine's
+  views, rebuilt as views come and go).
+  - The implicit view renders the full shell.
+  - Other views render `SecondaryPanel`: a taskbar with that output's
+    windows and a read-only clock. There are no buttons that would open
+    UI on another screen, and a click on it closes open overlays.
+- **Services**:
+  - `ShellSurfaceService` tracks panels and sends per-view policies,
+    releasing the keyboard before granting it elsewhere.
+  - `WindowListService.clickGroup` decides among one panel's windows.
+  - The taskbar shows pinned apps on the primary panel only.
+- **Fix:** context menus now record which view they are on, so a menu on
+  a secondary taskbar takes input on that output.
+
+**Files**
+- New:
+  - `lib/components/shell/{shell_views,secondary_panel}.dart`;
+  - `lib/core/windows/panel_windows.dart`;
+  - `test/core/shell_surface/panels_test.dart`.
+- Modified:
+  - `linux/shell_surface.cc`, `linux/toplevels.cc`;
+  - `lib/main.dart`;
+  - `lib/core/shell_surface/shell_surface.dart`;
+  - `lib/core/windows/shell_window.dart`;
+  - `lib/services/{shell_surface,window_list}.dart`;
+  - `lib/widgets/shell/input_region.dart`, `lib/widgets/context_menu.dart`;
+  - `lib/components/taskbar/{app_list,taskbar_item}.dart`;
+  - `system/labwc/autostart`, `system/README.md`;
+  - docs (roadmap, feature gap, system architecture).
+
+**Dependencies:** none new.
+
+**Tests:**
+- 180 passed, 1 skipped (Windows symlink). The new tests cover:
+  - panel wire parsing;
+  - per-view policies: regions per view, overlay vs menu modality,
+    keyboard ownership, single-view parity;
+  - `windowsForPanel`: single panel, own output, spanning windows,
+    unknown outputs;
+  - the per-view channel format and the `panelsChanged` stream;
+  - per-view modality and the observer;
+  - `ShellViews` rendering into the implicit view;
+  - `viewIdOf`;
+  - window outputs parsing.
+- `flutter analyze`: 0 errors. `flutter build web`: OK.
+- Not verified: multiple real views (tests run in one view), the native
+  code (compiled only by CI, `-Werror`), and behaviour on labwc.
+
+**Known issues**
+- Secondary panels have no launcher, quick settings or notifications; the
+  overlays only open on the primary output.
+- Pinned apps are only on the primary panel.
+- If a native view exists briefly before its panel is announced (or
+  after), it gets no policy and takes no input until the next update.
+- A window's output is unknown until the compositor reports it; until
+  then it shows on the primary panel.
+
+**Remaining:** run the M4.4 exit checks (two monitors) on Debian 13 +
+labwc, together with the M2–M4.3 checks; then M5 (Settings, including
+Display via `wlr-output-management`).
+
+**Build:** unchanged.
+
 ### M4.3 — Lock, idle, outputs (branch `feature/m4.3-lock-idle-outputs`)
 
 **Implemented**

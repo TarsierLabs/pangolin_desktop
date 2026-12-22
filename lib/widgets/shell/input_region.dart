@@ -60,11 +60,27 @@ Rect? globalBoundsOf(Object key) {
   );
 }
 
-/// Feeds dialogs and other pop-up routes into [ShellModality].
+/// The view (panel) a registered key is shown on; the primary one if it
+/// is not mounted.
+int viewIdOf(Object key) {
+  if (key is! GlobalKey) return ShellModality.primaryView;
+  final BuildContext? context = key.currentContext;
+  if (context == null) return ShellModality.primaryView;
+  return View.maybeOf(context)?.viewId ?? ShellModality.primaryView;
+}
+
+/// Feeds dialogs and other pop-up routes into [ShellModality]. Each panel's
+/// navigator gets an observer with that panel's [viewId].
 class ShellModalityObserver extends NavigatorObserver {
+  final int viewId;
+
+  ShellModalityObserver({this.viewId = ShellModality.primaryView});
+
   @override
   void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
-    if (route is PopupRoute) ShellModality.instance.enter(route);
+    if (route is PopupRoute) {
+      ShellModality.instance.enter(route, viewId: viewId);
+    }
   }
 
   @override
@@ -78,6 +94,8 @@ class ShellModalityObserver extends NavigatorObserver {
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
     if (oldRoute != null) ShellModality.instance.leave(oldRoute);
-    if (newRoute is PopupRoute) ShellModality.instance.enter(newRoute);
+    if (newRoute is PopupRoute) {
+      ShellModality.instance.enter(newRoute, viewId: viewId);
+    }
   }
 }

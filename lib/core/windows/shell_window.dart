@@ -34,6 +34,10 @@ class ShellWindow {
   /// The window this one is a dialog/child of, if any.
   final String? parent;
 
+  /// wl_output ids of the outputs the window is on (sorted); empty when
+  /// unknown (in-process windows).
+  final List<int> outputs;
+
   const ShellWindow({
     required this.id,
     this.title = '',
@@ -43,6 +47,7 @@ class ShellWindow {
     this.activated = false,
     this.fullscreen = false,
     this.parent,
+    this.outputs = const [],
   });
 
   /// Parses the `changed` payload sent by linux/toplevels.cc.
@@ -69,7 +74,13 @@ class ShellWindow {
       activated: flag('activated'),
       fullscreen: flag('fullscreen'),
       parent: parent is int ? parent.toString() : null,
+      outputs: _outputs(payload['outputs']),
     );
+  }
+
+  static List<int> _outputs(Object? value) {
+    if (value is! List) return const [];
+    return List.unmodifiable(value.whereType<int>().toSet().toList()..sort());
   }
 
   ShellWindow copyWith({
@@ -89,6 +100,7 @@ class ShellWindow {
       activated: activated ?? this.activated,
       fullscreen: fullscreen ?? this.fullscreen,
       parent: parent,
+      outputs: outputs,
     );
   }
 
@@ -105,7 +117,8 @@ class ShellWindow {
       other.minimized == minimized &&
       other.activated == activated &&
       other.fullscreen == fullscreen &&
-      other.parent == parent;
+      other.parent == parent &&
+      listEquals(other.outputs, outputs);
 
   @override
   int get hashCode => Object.hash(
@@ -117,6 +130,7 @@ class ShellWindow {
         activated,
         fullscreen,
         parent,
+        Object.hashAll(outputs),
       );
 
   @override

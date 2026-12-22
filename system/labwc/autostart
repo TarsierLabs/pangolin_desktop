@@ -3,5 +3,5 @@
 # activated programs, then start the session's services.
 dbus-update-activation-environment --systemd \
 	WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP \
-	TARSIER_BACKEND TARSIER_OUTPUT LABWC_PID
+	TARSIER_BACKEND TARSIER_OUTPUT TARSIER_MULTI_PANEL LABWC_PID
 systemctl --user start tarsier-session.target

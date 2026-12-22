@@ -20,6 +20,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import "package:intl/locale.dart" as intl;
 import 'package:pangolin/components/shell/desktop.dart';
+import 'package:pangolin/components/shell/secondary_panel.dart';
+import 'package:pangolin/components/shell/shell_views.dart';
+import 'package:pangolin/core/shell_surface/shell_surface.dart' show ShellModality;
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
@@ -48,7 +51,9 @@ Future<void> main() async {
 
   setupLogger();
 
-  runApp(
+  // runWidget, not runApp: the shell renders into one view per output
+  // (see ShellViews and linux/shell_surface.cc).
+  runWidget(
     ServiceBuilderWidget(
       services: const [
         ServiceEntry<ShellService>.critical(ShellServiceFactory()),
@@ -78,7 +83,12 @@ Future<void> main() async {
         ServiceEntry<ShellDBusService>(ShellDBusServiceFactory()),
       ],
       builder: (context, loaded, child) {
-        if (!loaded) return const ColoredBox(color: Colors.black);
+        if (!loaded) {
+          return ShellViews(
+            primary: (_) => const ColoredBox(color: Colors.black),
+            secondary: (_, __) => const SizedBox.shrink(),
+          );
+        }
         if (kIsWeb) BrowserContextMenu.disableContextMenu();
 
         return ListenableServiceBuilder<CustomizationService>(
@@ -95,13 +105,26 @@ Future<void> main() async {
           child: child,
         );
       },
-      child: const Pangolin(),
+      child: ShellViews(
+        primary: (_) => const Pangolin(),
+        secondary: (_, viewId) =>
+            Pangolin(viewId: viewId, home: const SecondaryPanel()),
+      ),
     ),
   );
 }
 
+/// The app in one view: the whole shell ([Desktop]) on the primary panel,
+/// a [SecondaryPanel] on other outputs.
 class Pangolin extends StatelessWidget {
-  const Pangolin({super.key});
+  final int viewId;
+  final Widget home;
+
+  const Pangolin({
+    this.viewId = ShellModality.primaryView,
+    this.home = const Desktop(),
+    super.key,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -129,10 +152,10 @@ class Pangolin extends StatelessWidget {
           ],
           debugShowCheckedModeBanner: false,
           // Dialogs make the layer surface take all input while open.
-          navigatorObservers: [ShellModalityObserver()],
+          navigatorObservers: [ShellModalityObserver(viewId: viewId)],
         );
       },
-      child: const Desktop(),
+      child: home,
     );
   }
 }

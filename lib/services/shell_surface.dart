@@ -28,7 +28,8 @@ import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:path/path.dart' as p;
 
-export 'package:pangolin/core/shell_surface/shell_surface.dart' show ShellBackend;
+export 'package:pangolin/core/shell_surface/shell_surface.dart'
+    show ShellBackend, ShellPanel;
 
 /// Height of the taskbar, reserved on the output in compositor mode.
 const double taskbarHeight = 48;
@@ -56,13 +57,27 @@ abstract class ShellSurfaceService extends ListenableService {
   /// True under the compositor: app windows are below the shell, the
   /// desktop area is transparent and the wallpaper is drawn by swaybg.
   bool get isLayerShell => backend == ShellBackend.layerShell;
+
+  /// The shell's panels, primary first; one (or none, outside compositor
+  /// mode) unless several outputs are connected.
+  List<ShellPanel> get panels;
+
+  /// The panel shown in [viewId], if any.
+  ShellPanel? panelOf(int viewId) {
+    for (final ShellPanel p in panels) {
+      if (p.viewId == viewId) return p;
+    }
+    return null;
+  }
 }
 
 class ShellSurfaceServiceImpl extends ShellSurfaceService {
   final ShellSurfaceChannel? _channel;
   ShellBackend _backend = ShellBackend.window;
-  SurfacePolicy? _sent;
+  final Map<int, SurfacePolicy> _sent = {};
   bool _sending = false;
+  List<ShellPanel> _panels = const [];
+  StreamSubscription<List<ShellPanel>>? _panelSub;
   bool _active = false;
   bool _callbackAdded = false;
 
@@ -77,6 +92,19 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
   ShellBackend get backend => _backend;
 
   @override
+  List<ShellPanel> get panels => _panels;
+
+  void _setPanels(List<ShellPanel> panels) {
+    _panels = List.unmodifiable(panels);
+    // A view that went away no longer needs updates; a new one needs its
+    // first policy.
+    _sent.removeWhere((id, _) => !panels.any((p) => p.viewId == id));
+    logger.info('Panels: $panels');
+    notifyListeners();
+    SchedulerBinding.instance.scheduleFrame();
+  }
+
+  @override
   Future<void> start() async {
     final ShellSurfaceChannel? channel = _channel;
     if (channel == null) return;
@@ -84,6 +112,8 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
     if (_backend != ShellBackend.layerShell) return;
 
     logger.info('Running as a layer-shell surface (compositor backend)');
+    _panelSub = channel.panelChanges.listen(_setPanels);
+    _setPanels(await channel.panels());
     await channel.setExclusiveZone(taskbarHeight);
     _active = true;
     if (!_callbackAdded) {
@@ -105,41 +135,68 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
   @override
   void stop() {
     _active = false;
+    unawaited(_panelSub?.cancel());
+    _panelSub = null;
     if (_wallpaper != null) {
       CustomizationService.current.removeListener(_syncWallpaper);
     }
   }
 
-  /// After every frame: if what needs input changed, tell the compositor.
+  /// After every frame: if what needs input changed on any panel, tell
+  /// the compositor.
   void _onFrame(Duration _) {
-    if (!_active) return;
-    final FlutterView? view = PlatformDispatcher.instance.implicitView;
-    if (view == null) return;
+    if (!_active || _sending) return;
+    final PlatformDispatcher dispatcher = PlatformDispatcher.instance;
+    final int primary =
+        dispatcher.implicitView?.viewId ?? ShellModality.primaryView;
+    // Only views the native side knows as panels (a view may exist briefly
+    // before or after its panel).
+    final Set<int> known = {primary, ..._panels.map((p) => p.viewId)};
+    final Map<int, Size> views = {
+      for (final FlutterView v in dispatcher.views)
+        if (known.contains(v.viewId)) v.viewId: v.physicalSize / v.devicePixelRatio,
+    };
+    if (views.isEmpty) return;
 
-    final SurfacePolicy policy = computeSurfacePolicy(
-      modal: ShellService.current.anyOverlayShown ||
-          ShellModality.instance.active,
-      interactive: ShellInputRegions.instance.keys
-          .map(globalBoundsOf)
-          .whereType<Rect>(),
-      surface: view.physicalSize / view.devicePixelRatio,
+    final Map<int, SurfacePolicy> policies = computePanelPolicies(
+      views: views,
+      primaryViewId: primary,
+      overlaysShown: ShellService.current.anyOverlayShown,
+      modalViews: ShellModality.instance.modalViews,
+      regions: [
+        for (final Object key in ShellInputRegions.instance.keys)
+          if (globalBoundsOf(key) case final Rect rect) (viewIdOf(key), rect),
+      ],
     );
-    if (policy == _sent || _sending) return;
-    unawaited(_send(policy));
+    final Map<int, SurfacePolicy> changed = {
+      for (final MapEntry(:key, :value) in policies.entries)
+        if (_sent[key] != value) key: value,
+    };
+    if (changed.isEmpty) return;
+    unawaited(_send(changed, primary));
   }
 
-  Future<void> _send(SurfacePolicy policy) async {
+  Future<void> _send(Map<int, SurfacePolicy> policies, int primary) async {
     final ShellSurfaceChannel channel = _channel!;
     _sending = true;
+    // Release the keyboard before another view takes it.
+    final List<MapEntry<int, SurfacePolicy>> ordered = policies.entries.toList()
+      ..sort((a, b) => (a.value.keyboard == KeyboardMode.exclusive ? 1 : 0)
+          .compareTo(b.value.keyboard == KeyboardMode.exclusive ? 1 : 0));
     try {
-      await channel.setInputRegion(policy.inputRegion);
-      if (policy.keyboard != _sent?.keyboard) {
-        await channel.setKeyboardMode(policy.keyboard);
+      for (final MapEntry(key: int view, value: SurfacePolicy policy)
+          in ordered) {
+        final int? target = view == primary ? null : view;
+        try {
+          await channel.setInputRegion(policy.inputRegion, viewId: target);
+          if (policy.keyboard != _sent[view]?.keyboard) {
+            await channel.setKeyboardMode(policy.keyboard, viewId: target);
+          }
+        } catch (e) {
+          logger.warning('Could not update panel $view', e);
+        }
+        _sent[view] = policy; // Even on failure: don't retry every frame.
       }
-      _sent = policy;
-    } catch (e) {
-      logger.warning('Could not update the shell surface', e);
-      _sent = policy; // Don't retry every frame.
     } finally {
       _sending = false;
     }

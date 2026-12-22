@@ -93,7 +93,8 @@ class _TaskbarItemState extends State<TaskbarItem> {
               child: InkWell(
                 onHover: (value) => setState(() => _hovering = value),
                 borderRadius: BorderRadius.circular(4),
-                onTap: () => _windows.clickApp(widget.groupKey),
+                onTap: () =>
+                    _windows.clickGroup(widget.groupKey, widget.windows),
                 child: Stack(
                   children: [
                     Center(

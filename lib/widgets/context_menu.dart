@@ -51,7 +51,10 @@ class _ContextMenuState extends State<ContextMenu> {
       child: MenuAnchor(
         // An open menu must take input outside the taskbar's input region.
         onOpen: () {
-          ShellModality.instance.enter(this);
+          ShellModality.instance.enter(
+            this,
+            viewId: View.maybeOf(context)?.viewId ?? ShellModality.primaryView,
+          );
           widget.onOpen?.call();
         },
         onClose: () {

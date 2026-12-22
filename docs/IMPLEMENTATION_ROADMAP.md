@@ -66,6 +66,8 @@ Split into sub-milestones, each on its own branch:
   pending) — item 3.
 * **M4.3 — Lock, idle, outputs** 🔄 (code + unit tests done; Linux
   verification pending) — item 5 and the first part of item 6.
+* **M4.4 — One panel per output** 🔄 (code + unit tests done; Linux
+  verification pending) — the rest of item 6, except display settings.
 
 1. `system/labwc/` (rc.xml, menu, autostart/shutdown, environment) and the
    Tarsier labwc theme. ✅ code
@@ -84,8 +86,10 @@ Split into sub-milestones, each on its own branch:
 6. Multi-monitor:
    - the shell lives on one chosen output (`TARSIER_OUTPUT`, else the
      primary or first one) and moves when that output is unplugged ✅ code;
-   - one panel per output: needs the shell UI to become multi-view
-     (`fl_view_new_for_engine`; overlays per output) → **M4.4**;
+   - one panel per output (M4.4): extra Flutter views
+     (`fl_view_new_for_engine`) in their own layer surfaces; the app runs
+     with `runWidget` + `ViewCollection`; each taskbar shows its output's
+     windows ✅ code;
    - display settings via `wlr-output-management` → **M5** Settings ›
      Display.
 
@@ -124,6 +128,17 @@ M4.3 exit, same setup:
 * The Lock button is hidden while tarsier-idle is stopped.
 * Unplugging the shell's monitor moves the taskbar to the other one, and
   the shell keeps running.
+
+M4.4 exit, same setup, two monitors:
+* Each monitor has a taskbar. Maximised windows stop above it on both.
+* A window moved to the other monitor moves to that monitor's taskbar.
+* Clicks on a secondary taskbar act on that monitor's windows. Its context
+  menu opens and closes. Clicks elsewhere on that monitor reach the apps.
+* Opening the launcher on the primary panel and clicking the secondary
+  taskbar closes the launcher.
+* Unplugging and replugging either monitor leaves one taskbar per monitor.
+  The shell keeps running and nothing is listed twice.
+* `TARSIER_MULTI_PANEL=0` gives one taskbar.
 
 Migration: `utopia_wm` stays in use for overlays. The window-related UI is
 switched over component by component behind a `TARSIER_BACKEND=labwc|inprocess`

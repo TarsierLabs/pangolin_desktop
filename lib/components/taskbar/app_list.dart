@@ -2,11 +2,16 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/taskbar/taskbar_item.dart';
+import 'package:pangolin/core/windows/panel_windows.dart';
 import 'package:pangolin/services/application.dart';
+import 'package:pangolin/services/shell_surface.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:xdg_desktop/xdg_desktop.dart';
 
 /// Pinned apps and running apps (grouped by app), in the user's order.
+///
+/// With several panels (one per output), each lists the windows on its
+/// output, and pinned apps are on the primary panel only.
 class AppListElement extends StatefulWidget {
   const AppListElement({super.key});
 
@@ -17,6 +22,7 @@ class AppListElement extends StatefulWidget {
 class _AppListElementState extends State<AppListElement> {
   CustomizationService get customization => CustomizationService.current;
   WindowListService get windowList => WindowListService.current;
+  ShellSurfaceService get surface => ShellSurfaceService.current;
 
   /// Group keys in display order; survives rebuilds so drag order sticks.
   final List<String> _order = [];
@@ -26,6 +32,7 @@ class _AppListElementState extends State<AppListElement> {
     super.initState();
     customization.addListener(_changed);
     windowList.addListener(_changed);
+    surface.addListener(_changed);
     ServiceManager.getService<ApplicationService>()?.addListener(_changed);
   }
 
@@ -33,6 +40,7 @@ class _AppListElementState extends State<AppListElement> {
   void dispose() {
     customization.removeListener(_changed);
     windowList.removeListener(_changed);
+    surface.removeListener(_changed);
     ServiceManager.getService<ApplicationService>()?.removeListener(_changed);
     super.dispose();
   }
@@ -46,17 +54,29 @@ class _AppListElementState extends State<AppListElement> {
     final ApplicationService? apps =
         ServiceManager.getService<ApplicationService>();
 
+    final List<ShellPanel> panels = surface.panels;
+    final int? viewId = View.maybeOf(context)?.viewId;
+    final ShellPanel? panel = viewId == null ? null : surface.panelOf(viewId);
+    final bool showPinned = panels.length <= 1 || panel == null || panel.primary;
+
     // Pinned apps that are installed, then running apps in opening order.
     final List<String> pinned = [
-      for (final String id in customization.pinnedApps)
-        if (apps?.getApp(id) != null) id,
+      if (showPinned)
+        for (final String id in customization.pinnedApps)
+          if (apps?.getApp(id) != null) id,
     ];
+    final List<ShellWindow> here =
+        windowsForPanel(windowList.windows, panel, panels);
+    final Set<String> hereIds = {for (final ShellWindow w in here) w.id};
     final Map<String, List<ShellWindow>> running = {};
-    for (final ShellWindow w in windowList.windows) {
+    for (final ShellWindow w in here) {
       running.putIfAbsent(windowList.groupKeyOf(w), () => []);
     }
     for (final String key in running.keys) {
-      running[key] = windowList.windowsOf(key);
+      running[key] = [
+        for (final ShellWindow w in windowList.windowsOf(key))
+          if (hereIds.contains(w.id)) w,
+      ];
     }
 
     final Set<String> present = {...pinned, ...running.keys};

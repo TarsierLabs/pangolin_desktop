@@ -31,7 +31,7 @@ Legend:
 | Lock screen | 🟡 | **M4.3:** swaylock (`ext-session-lock-v1`) via logind: Super+L, account menu, idle, before sleep. Tarsier-themed swaylock, not yet a Flutter-drawn lock screen. Needs Linux VM verification. |
 | Login screen | ❌ 🏗 | Needs a greeter (greetd). |
 | Keyboard shortcuts | ❌ 🏗 | Global shortcuts must be grabbed by the compositor. |
-| Multi-monitor | 🟡 🏗 | **M4.3:** the shell picks an output (`TARSIER_OUTPUT`/primary/first) and survives hotplug. One panel per output → M4.4. |
+| Multi-monitor | 🟡 | **M4.3:** the shell picks an output (`TARSIER_OUTPUT`/primary/first) and survives hotplug. **M4.4:** a taskbar per output listing that output's windows (secondary panels: windows + clock; overlays stay on the primary). Display settings → M5. Needs Linux VM verification. |
 | Alt+Tab / overview | 🟡 | Alt+Tab is labwc's switcher. **M4.2:** the overview lists real windows (icon, title, app) and can focus or close them. Live thumbnails ❌ (need a screencopy protocol). |
 
 ## 2. Window management
