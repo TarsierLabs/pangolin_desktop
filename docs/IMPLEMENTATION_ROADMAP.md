@@ -62,7 +62,8 @@ Split into sub-milestones, each on its own branch:
 * **M4.1 — Session & layer-shell** 🔄 (code + unit tests done; Linux
   verification pending) — items 1, 2 and 4 below, plus the
   `io.tarsier.Shell` D-Bus interface, `tarsierctl` and swaybg wallpaper sync.
-* **M4.2 — Real windows** ⏳ — item 3.
+* **M4.2 — Real windows** 🔄 (code + unit tests done; Linux verification
+  pending) — item 3.
 * **M4.3 — Lock, idle, multi-monitor** ⏳ — items 5 and 6.
 
 1. `system/labwc/` (rc.xml, menu, autostart/shutdown, environment) and the
@@ -70,8 +71,9 @@ Split into sub-milestones, each on its own branch:
 2. GTK runner on gtk-layer-shell: one transparent top-layer surface with a
    dynamic input region, plus an exclusive-zone reserver (see
    SYSTEM_ARCHITECTURE §3). ✅ code
-3. Native `tarsier_wayland` plugin for foreign-toplevel. Taskbar, overview
-   and Alt+Tab get real windows.
+3. Native foreign-toplevel client (`linux/toplevels.cc`) and
+   `WindowListService`. The taskbar, overview and Show Desktop get real
+   windows; Alt+Tab is labwc's own switcher. ✅ code
 4. `tarsier-session.target` + `tarsier-shell.service` (restart on failure)
    + `tarsier-wallpaper.service`, session entry, `make install-session`.
    ✅ code
@@ -88,6 +90,19 @@ M4.1 exit, on Debian 13 with labwc ≥ 0.8:
 * `systemctl --user kill tarsier-shell` restarts the shell while the apps
   keep running.
 * Picking a wallpaper updates swaybg.
+
+M4.2 exit, same setup:
+* Opening foot, Firefox and a Files window shows them on the taskbar under
+  their pinned or matched app, with the running and focused indicators
+  right.
+* A click on a focused single window minimizes it; a second click restores
+  it. With two windows of one app, clicks alternate between them.
+* "Close window", "Maximize" and the window list in the context menu act on
+  the right window.
+* The overview lists every window; a click focuses one; × closes it.
+* Show Desktop minimizes everything and restores the same windows.
+* `systemctl --user restart tarsier-shell` rebuilds the list from the
+  compositor with no ghost entries.
 
 Migration: `utopia_wm` stays in use for overlays. The window-related UI is
 switched over component by component behind a `TARSIER_BACKEND=labwc|inprocess`

@@ -16,8 +16,8 @@ Legend:
 | Desktop icons, file shortcuts, drag & drop | ❌ | |
 | Desktop context menu / refresh | ❌ | |
 | Desktop widgets | ❌ | |
-| Multiple workspaces | ❌ 🏗 | "New desktop" button is dead. Needs compositor `ext-workspace-v1`. |
-| Taskbar / dock | 🟡 🏗 | Pinning works (preference). Running indicators only see in-process windows. |
+| Multiple workspaces | ❌ 🏗 | The dead "New desktop" button was **removed in M4.2**. Needs compositor `ext-workspace-v1`. |
+| Taskbar / dock | 🟡 | **M4.2:** real compositor windows (wlr-foreign-toplevel), grouped by app (desktop-id / WM class / Exec matching). Running and focused indicators; click to focus, minimize or cycle; context menu with New window, Pin, window list, Minimize/Maximize, Close. Show Desktop works on real windows. Needs Linux VM verification. Window previews ❌. |
 | Dock position, auto-hide | ❌ | Fixed bottom, 48 px. |
 | Top panel | ❌ | Single bottom taskbar. |
 | Application launcher | ✅ *(cr)* | Lists `.desktop` apps, sorted. Categories, favourites, recents ❌. |
@@ -32,7 +32,7 @@ Legend:
 | Login screen | ❌ 🏗 | Needs a greeter (greetd). |
 | Keyboard shortcuts | ❌ 🏗 | Global shortcuts must be grabbed by the compositor. |
 | Multi-monitor | ❌ 🏗 | One GTK window. |
-| Alt+Tab / overview | 🟡 🏗 | Overview UI exists; no real windows to show. |
+| Alt+Tab / overview | 🟡 | Alt+Tab is labwc's switcher. **M4.2:** the overview lists real windows (icon, title, app) and can focus or close them. Live thumbnails ❌ (need a screencopy protocol). |
 
 ## 2. Window management
 

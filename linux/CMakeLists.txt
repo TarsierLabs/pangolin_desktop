@@ -64,13 +64,51 @@ if(DEFINED ENV{TARSIER_REQUIRE_LAYER_SHELL})
 endif()
 if(TARSIER_REQUIRE_LAYER_SHELL)
   pkg_check_modules(GTK_LAYER_SHELL REQUIRED IMPORTED_TARGET gtk-layer-shell-0>=0.6)
+  pkg_check_modules(WAYLAND_CLIENT REQUIRED IMPORTED_TARGET wayland-client)
+  pkg_check_modules(WAYLAND_SCANNER REQUIRED wayland-scanner)
 else()
   pkg_check_modules(GTK_LAYER_SHELL IMPORTED_TARGET gtk-layer-shell-0>=0.6)
+  pkg_check_modules(WAYLAND_CLIENT IMPORTED_TARGET wayland-client)
+  pkg_check_modules(WAYLAND_SCANNER wayland-scanner)
 endif()
 if(GTK_LAYER_SHELL_FOUND)
   message(STATUS "Tarsier: building with gtk-layer-shell ${GTK_LAYER_SHELL_VERSION}")
 else()
   message(STATUS "Tarsier: gtk-layer-shell not found; window backend only")
+endif()
+
+# wlr-foreign-toplevel-management (real windows in the taskbar): client code
+# generated from the vendored protocol XML with wayland-scanner.
+set(TARSIER_FOREIGN_TOPLEVEL OFF)
+if(WAYLAND_CLIENT_FOUND AND WAYLAND_SCANNER_FOUND)
+  pkg_get_variable(WAYLAND_SCANNER_BIN wayland-scanner wayland_scanner)
+  if(WAYLAND_SCANNER_BIN)
+    enable_language(C)
+    set(TARSIER_PROTOCOL_XML
+      "${CMAKE_CURRENT_SOURCE_DIR}/protocols/wlr-foreign-toplevel-management-unstable-v1.xml")
+    set(TARSIER_PROTOCOL_DIR "${CMAKE_CURRENT_BINARY_DIR}/protocols")
+    set(TARSIER_PROTOCOL_HEADER
+      "${TARSIER_PROTOCOL_DIR}/wlr-foreign-toplevel-management-unstable-v1-client-protocol.h")
+    set(TARSIER_PROTOCOL_CODE
+      "${TARSIER_PROTOCOL_DIR}/wlr-foreign-toplevel-management-unstable-v1-protocol.c")
+    file(MAKE_DIRECTORY "${TARSIER_PROTOCOL_DIR}")
+    add_custom_command(
+      OUTPUT "${TARSIER_PROTOCOL_HEADER}"
+      COMMAND "${WAYLAND_SCANNER_BIN}" client-header "${TARSIER_PROTOCOL_XML}" "${TARSIER_PROTOCOL_HEADER}"
+      DEPENDS "${TARSIER_PROTOCOL_XML}")
+    add_custom_command(
+      OUTPUT "${TARSIER_PROTOCOL_CODE}"
+      COMMAND "${WAYLAND_SCANNER_BIN}" private-code "${TARSIER_PROTOCOL_XML}" "${TARSIER_PROTOCOL_CODE}"
+      DEPENDS "${TARSIER_PROTOCOL_XML}")
+    set(TARSIER_FOREIGN_TOPLEVEL ON)
+    message(STATUS "Tarsier: building with wlr-foreign-toplevel support")
+  endif()
+endif()
+if(NOT TARSIER_FOREIGN_TOPLEVEL)
+  if(TARSIER_REQUIRE_LAYER_SHELL)
+    message(FATAL_ERROR "Tarsier: wayland-scanner is required for foreign-toplevel")
+  endif()
+  message(STATUS "Tarsier: no wayland-client/wayland-scanner; in-process window list only")
 endif()
 
 add_definitions(-DAPPLICATION_ID="${APPLICATION_ID}")
@@ -83,8 +121,16 @@ add_executable(${BINARY_NAME}
   "main.cc"
   "my_application.cc"
   "shell_surface.cc"
+  "toplevels.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
+if(TARSIER_FOREIGN_TOPLEVEL)
+  target_sources(${BINARY_NAME} PRIVATE
+    "${TARSIER_PROTOCOL_HEADER}" "${TARSIER_PROTOCOL_CODE}")
+  target_include_directories(${BINARY_NAME} PRIVATE "${TARSIER_PROTOCOL_DIR}")
+  target_compile_definitions(${BINARY_NAME} PRIVATE HAVE_FOREIGN_TOPLEVEL)
+  target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::WAYLAND_CLIENT)
+endif()
 
 # Apply the standard set of build settings. This can be removed for applications
 # that need different build settings.

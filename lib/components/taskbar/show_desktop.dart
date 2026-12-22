@@ -17,8 +17,7 @@ limitations under the License.
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/services/shell.dart';
-import 'package:pangolin/services/wm.dart';
-import 'package:pangolin/utils/wm/wm.dart';
+import 'package:pangolin/services/window_list.dart';
 
 class ShowDesktopButton extends StatefulWidget {
   const ShowDesktopButton({super.key});
@@ -44,13 +43,7 @@ class _ShowDesktopButtonState extends State<ShowDesktopButton> {
         },
         onTap: () {
           ShellService.current.dismissEverything();
-          if (WindowHierarchy.of(context, listen: false)
-              .entries
-              .any((e) => e.layoutState.minimized == false)) {
-            WindowManagerService.current.minimizeEverything();
-          } else {
-            WindowManagerService.current.unminimizeEverything();
-          }
+          WindowListService.current.toggleShowDesktop();
         },
         child: SizedBox(
           width: 16,

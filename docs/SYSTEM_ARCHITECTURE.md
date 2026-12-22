@@ -110,12 +110,30 @@ How the shell maps onto labwc:
     pointing at the user's choice.
   * Policy lives in Dart (`lib/core/shell_surface/`) and the native side
     only applies it, so it is unit-tested.
-* A small native plugin (`linux/plugins/tarsier_wayland/`, C) binds
-  `zwlr_foreign_toplevel_manager_v1`. It streams toplevel add/remove,
-  title, app_id, state (activated/minimised/maximised/fullscreen) and output
-  over a platform `EventChannel`, and accepts `activate`, `close`,
-  `set_minimized`, `set_maximized` and `set_fullscreen`. This replaces
-  `utopia_wm` as the source of truth for the taskbar, overview and Alt+Tab.
+* Real windows (M4.2). `linux/toplevels.cc` binds
+  `zwlr_foreign_toplevel_manager_v1` (v3; the protocol XML is vendored in
+  `linux/protocols/` and compiled with `wayland-scanner`).
+  - It runs on GDK's own `wl_display`: the registry round trip uses a
+    private queue, then the manager moves to the default queue that GDK
+    dispatches.
+  - On the `io.tarsier/toplevels` method channel it sends `changed` (the
+    full state after each `done`), `closed` and `finished`.
+  - It accepts `start`, `activate`, `close`, `setMinimized`,
+    `setMaximized` and `setFullscreen`, addressed by opaque integer ids.
+    Only those, on windows the compositor announced.
+
+  `WindowListService` (`lib/services/window_list.dart`) is the single source
+  of windows for the taskbar, the overview and Show Desktop:
+  - it uses the compositor in layer-shell mode;
+  - otherwise it adapts the in-process `utopia_wm` windows, so development
+    on other hosts keeps working.
+
+  Pure logic lives in `lib/core/windows/`:
+  - the registry: opening and focus order;
+  - app_id → desktop-entry matching;
+  - the taskbar click rules.
+
+  Window output (`output_enter`) is ignored until multi-monitor (M4.3).
 * Workspaces come from `ext-workspace-v1`. Snapping, edge tiling, focus
   and decorations come from the labwc config Tarsier ships
   (`system/labwc/`).

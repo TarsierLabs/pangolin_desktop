@@ -36,6 +36,7 @@ import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/shell_dbus.dart';
 import 'package:pangolin/services/shell_surface.dart';
 import 'package:pangolin/services/tray.dart';
+import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/other/logging.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
@@ -64,15 +65,16 @@ Future<void> main() async {
         ServiceEntry<NotificationService>(NotificationServiceFactory()),
         ServiceEntry<PowerService>(PowerServiceFactory()),
         ServiceEntry<SessionService>(SessionServiceFactory()),
-        ServiceEntry<NetworkService>(NetworkServiceFactory()),
-        ServiceEntry<BluetoothService>(BluetoothServiceFactory()),
-        ServiceEntry<AudioService>(AudioServiceFactory()),
-        ServiceEntry<BrightnessService>(BrightnessServiceFactory()),
+        ServiceEntry<NetworkService>.critical(NetworkServiceFactory()),
+        ServiceEntry<BluetoothService>.critical(BluetoothServiceFactory()),
+        ServiceEntry<AudioService>.critical(AudioServiceFactory()),
+        ServiceEntry<BrightnessService>.critical(BrightnessServiceFactory()),
         ServiceEntry<CustomizationService>.critical(
           CustomizationServiceFactory(),
         ),
         ServiceEntry<DateTimeService>.critical(DateTimeServiceFactory()),
-        ServiceEntry<ShellSurfaceService>(ShellSurfaceServiceFactory()),
+        ServiceEntry<ShellSurfaceService>.critical(ShellSurfaceServiceFactory()),
+        ServiceEntry<WindowListService>.critical(WindowListServiceFactory()),
         ServiceEntry<ShellDBusService>(ShellDBusServiceFactory()),
       ],
       builder: (context, loaded, child) {

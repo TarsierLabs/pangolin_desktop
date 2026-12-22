@@ -7,6 +7,7 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "shell_surface.h"
+#include "toplevels.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -33,6 +34,7 @@ static void my_application_activate(GApplication* application) {
     gtk_widget_show(GTK_WIDGET(view));
     gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
     tarsier_shell_surface_register(window, view, TRUE);
+    tarsier_toplevels_register(view);
     fl_register_plugins(FL_PLUGIN_REGISTRY(view));
     gtk_widget_grab_focus(GTK_WIDGET(view));
     return;
@@ -77,6 +79,7 @@ static void my_application_activate(GApplication* application) {
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
   tarsier_shell_surface_register(window, view, FALSE);
+  tarsier_toplevels_register(view);
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
   gtk_widget_grab_focus(GTK_WIDGET(view));

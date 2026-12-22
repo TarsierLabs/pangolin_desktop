@@ -6,6 +6,101 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M4.2 — Real windows (branch `feature/m4.2-real-windows`)
+
+**Implemented**
+- **Native foreign-toplevel client** (`linux/toplevels.cc`). It binds
+  `zwlr_foreign_toplevel_manager_v1` (up to v3) on GDK's Wayland
+  connection. The `io.tarsier/toplevels` channel carries:
+  - from native: `changed` (id, title, appId, maximized, minimized,
+    activated, fullscreen, parent), `closed` and `finished`;
+  - to native: `start`, `activate`, `close`, `setMinimized`,
+    `setMaximized` and `setFullscreen`.
+
+  Windows are addressed by opaque integer ids. Unknown ids are refused.
+  Without Wayland, or without the protocol, `start` returns false.
+- **Build:** the protocol XML is vendored
+  (`linux/protocols/wlr-foreign-toplevel-management-unstable-v1.xml`, MIT)
+  and `wayland-scanner` generates the client code. `wayland-client` and
+  `wayland-scanner` are optional for development but required with
+  `TARSIER_REQUIRE_LAYER_SHELL`. CI installs `libwayland-dev`.
+- **Core** (`lib/core/windows/`):
+  - `ShellWindow` and its wire parsing;
+  - `ToplevelChannel` / `MethodChannelToplevels`;
+  - `WindowRegistry`: opening order and focus (MRU) order;
+  - `matchDesktopEntry`: exact id → id ignoring case → `StartupWMClass` →
+    reverse-DNS last segment → `Exec` basename, skipping
+    `env`/`flatpak`/`sh` wrappers;
+  - `decideTaskbarClick`: launch / focus / minimize / cycle.
+- **`WindowListService`** (critical) uses the compositor in layer-shell
+  mode. Otherwise it adapts the in-process `utopia_wm` windows. It offers:
+  - activate, which restores first if minimized;
+  - close, minimize and maximize;
+  - `clickApp`;
+  - `toggleShowDesktop`, which restores only the windows it hid.
+- **Taskbar** (`app_list.dart`, `taskbar_item.dart`, rewritten):
+  - pinned apps plus running apps, grouped, with the drag order kept;
+  - running and focused indicators, and a tooltip with the title or
+    window count;
+  - context menu: New window / Open, Pin/Unpin, a window list (2+
+    windows), Minimize/Restore, Maximize/Unmaximize, Close window / Close
+    all.
+
+  The no-op "info" menu entry is gone. Pins of uninstalled apps are kept
+  on reorder.
+- **Overview** lists real windows (icon, title, app, minimized) with focus
+  on click and a × close button. The wallpaper tile now opens the
+  wallpaper picker. The dead "New desktop" button was removed.
+- **Show Desktop** works on compositor windows.
+- **Fix (M3/M4.1 startup race):** Network, Bluetooth, Audio, Brightness and
+  ShellSurface services are now critical. The taskbar and desktop read
+  them in the first frame, before non-critical services were guaranteed to
+  be registered.
+
+**Files**
+- New:
+  - `linux/toplevels.h`, `linux/toplevels.cc`;
+  - `linux/protocols/wlr-foreign-toplevel-management-unstable-v1.xml`;
+  - `lib/core/windows/{shell_window,toplevel_channel,window_registry,app_matching}.dart`;
+  - `lib/services/window_list.dart`;
+  - `test/core/windows/{window_model,app_matching,toplevel_channel}_test.dart`;
+  - `test/services/window_list_test.dart`.
+- Modified:
+  - `linux/CMakeLists.txt`, `linux/my_application.cc`;
+  - `.github/workflows/dart.yml`;
+  - `lib/main.dart`;
+  - `lib/components/taskbar/{app_list,taskbar_item,show_desktop}.dart`;
+  - `lib/components/overlays/overview_overlay.dart`;
+  - docs (roadmap, feature gap, system architecture).
+
+**Dependencies:** build-time `libwayland-dev` (wayland-client and
+wayland-scanner). No new Dart packages.
+
+**Tests:** 148 passed, 1 skipped (the symlink test on Windows). The new
+tests cover:
+- wire parsing and the channel's request format, using a mock messenger;
+- registry ordering;
+- every matching stage;
+- every click rule;
+- the service against a fake compositor: grouping, launch, minimize,
+  restore, cycle, close/maximize, Show Desktop, error handling.
+
+`flutter analyze`: 0 errors. `flutter build web`: OK. The native code is
+compiled only by CI (Linux). It has not been run against labwc yet.
+
+**Known issues**
+- No window thumbnails: they need a screencopy protocol.
+- Windows are not filtered per output (M4.3).
+- Child dialogs are listed like normal windows.
+- Match results are cached per app_id until the app list changes.
+
+**Remaining:** run the M4.2 exit checks in
+`docs/IMPLEMENTATION_ROADMAP.md` on Debian 13 + labwc, then M4.3 (lock
+screen, idle, multi-monitor).
+
+**Build:** `sudo apt install libgtk-layer-shell-dev libwayland-dev`, then
+`TARSIER_REQUIRE_LAYER_SHELL=1 flutter build linux --release`.
+
 ### M4.1 — Tarsier session on labwc, shell as a layer surface (branch `feature/m4-compositor`)
 
 **Implemented**
