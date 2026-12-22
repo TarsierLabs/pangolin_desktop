@@ -36,6 +36,7 @@ import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/utils/data/globals.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/battery_indicator.dart';
 import 'package:pangolin/widgets/quick_button.dart';
 import 'package:pangolin/widgets/surface/surface_layer.dart';
@@ -60,8 +61,7 @@ enum _TransitionDirection {
   const _TransitionDirection(this.value);
 }
 
-class _QuickSettingsOverlayState
-    extends ShellOverlayState<QuickSettingsOverlay> {
+class _QuickSettingsOverlayState extends ShellOverlayState<QuickSettingsOverlay> {
   static const Map<String, Widget> routes = {
     '/': QsMain(),
     '/pages/account': QsAccountPage(),
@@ -125,7 +125,7 @@ class _QuickSettingsOverlayState
             dropShadow: true,
             outline: true,
             child: AnimatedSize(
-              duration: Constants.animationDuration,
+              duration: motionDuration(context, Constants.animationDuration),
               curve: Constants.animationCurve,
               alignment: Alignment.bottomCenter,
               clipBehavior: Clip.none,
@@ -206,6 +206,7 @@ class _QsMainState extends State<QsMain> {
       if (ActionManager.canOpenSettings)
         QuickActionButton(
           leading: const Icon(Icons.settings),
+          tooltip: 'Settings',
           onPressed: () => ActionManager.openSettings(context),
         ),
     ];
@@ -265,8 +266,7 @@ class _QsMainState extends State<QsMain> {
                 ),
                 if (PowerService.current.hasBattery)
                   PowerServiceBuilder(
-                    builder:
-                        (context, child, percentage, charging, powerSaver) {
+                    builder: (context, child, percentage, charging, powerSaver) {
                       return QuickActionButton(
                         leading: BatteryIndicator(
                           percentage: percentage,
@@ -459,8 +459,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     double extent = 0.0;
     final child = childToMeasure;
     if (child != null) {
-      final StackParentData childParentData =
-          child.parentData! as StackParentData;
+      final StackParentData childParentData = child.parentData! as StackParentData;
       extent = mainChildSizeGetter(child);
       assert(child.parentData == childParentData);
     }
@@ -511,9 +510,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     _resolve();
     assert(_resolvedAlignment != null);
     if (childCount == 0) {
-      return (constraints.biggest.isFinite)
-          ? constraints.biggest
-          : constraints.smallest;
+      return (constraints.biggest.isFinite) ? constraints.biggest : constraints.smallest;
     }
 
     double width = constraints.minWidth;
@@ -524,8 +521,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     RenderBox? child = startChild;
     int i = 0;
     while (child != null) {
-      final StackParentData childParentData =
-          child.parentData! as StackParentData;
+      final StackParentData childParentData = child.parentData! as StackParentData;
 
       if (!childParentData.isPositioned) {
         final Size childSize = layoutChild(child, nonPositionedConstraints);
@@ -536,9 +532,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
         }
       }
 
-      child = reverseDirection
-          ? childParentData.nextSibling
-          : childParentData.previousSibling;
+      child = reverseDirection ? childParentData.nextSibling : childParentData.previousSibling;
       i++;
     }
 
@@ -560,20 +554,16 @@ class _RenderFixedSizeTransitionStack extends RenderBox
       layoutChild: (box, constraints) {
         final size = box.getDryLayout(constraints);
 
-        final unboundedWidth = size.width == double.infinity &&
-            constraints.maxWidth == double.infinity;
-        final unboundedHeight = size.height == double.infinity &&
-            constraints.maxHeight == double.infinity;
+        final unboundedWidth = size.width == double.infinity && constraints.maxWidth == double.infinity;
+        final unboundedHeight = size.height == double.infinity && constraints.maxHeight == double.infinity;
 
         final BoxConstraints newConstraints;
         if (unboundedWidth || unboundedHeight) {
           newConstraints = BoxConstraints(
             minWidth: constraints.minWidth,
-            maxWidth:
-                unboundedWidth ? fallbackSize.width : constraints.maxWidth,
+            maxWidth: unboundedWidth ? fallbackSize.width : constraints.maxWidth,
             minHeight: constraints.minHeight,
-            maxHeight:
-                unboundedHeight ? fallbackSize.height : constraints.maxHeight,
+            maxHeight: unboundedHeight ? fallbackSize.height : constraints.maxHeight,
           );
         } else {
           newConstraints = constraints;
@@ -587,12 +577,10 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     assert(_resolvedAlignment != null);
     RenderBox? child = firstChild;
     while (child != null) {
-      final StackParentData childParentData =
-          child.parentData! as StackParentData;
+      final StackParentData childParentData = child.parentData! as StackParentData;
 
       if (!childParentData.isPositioned) {
-        childParentData.offset =
-            _resolvedAlignment!.alongOffset(size - child.size as Offset);
+        childParentData.offset = _resolvedAlignment!.alongOffset(size - child.size as Offset);
       } else {
         layoutPositionedChild(
           child,
@@ -632,8 +620,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
         height: size.height - childParentData.bottom! - childParentData.top!,
       );
     } else if (childParentData.height != null) {
-      childConstraints =
-          childConstraints.tighten(height: childParentData.height);
+      childConstraints = childConstraints.tighten(height: childParentData.height);
     }
 
     child.layout(childConstraints, parentUsesSize: true);

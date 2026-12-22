@@ -27,6 +27,7 @@ import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/greeter/greeter_controller.dart';
 import 'package:pangolin/greeter/greeter_view.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -81,11 +82,18 @@ class _GreeterAppState extends State<GreeterApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Tarsier',
-      debugShowCheckedModeBanner: false,
-      theme: createZenitTheme(brightness: Brightness.dark, primaryColor: TarsierColors.green),
-      home: GreeterView(controller: _controller),
+    // The greeter user's own GSettings (system defaults from /etc/dconf),
+    // so an administrator can turn on large text or high contrast here.
+    return AccessibilityScope(
+      child: Builder(
+        builder: (context) => MaterialApp(
+          title: 'Tarsier',
+          debugShowCheckedModeBanner: false,
+          theme: AccessibilityScope.themeOf(context, brightness: Brightness.dark, accent: TarsierColors.green),
+          builder: accessibilityBuilder,
+          home: GreeterView(controller: _controller),
+        ),
+      ),
     );
   }
 }

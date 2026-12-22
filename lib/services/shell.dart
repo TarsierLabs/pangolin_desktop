@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pangolin/components/shell/shell.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 
 class ShellServiceFactory extends ServiceFactory<ShellService> {
   const ShellServiceFactory();
@@ -143,8 +144,7 @@ class _ShellServiceImpl extends ShellService {
   }
 
   @override
-  bool get anyOverlayShown =>
-      state != null && overlays.any((o) => o._controller.showing);
+  bool get anyOverlayShown => state != null && overlays.any((o) => o._controller.showing);
 
   @override
   void showWallpaperPicker() => state?.showWallpaperPicker();
@@ -159,8 +159,7 @@ class _ShellServiceImpl extends ShellService {
   }
 
   @override
-  void showInformativeDialog(String title, String message) =>
-      state?.showInformativeDialog(title, message);
+  void showInformativeDialog(String title, String message) => state?.showInformativeDialog(title, message);
 
   @override
   FutureOr<void> start() {}
@@ -212,8 +211,7 @@ abstract class ShellOverlay extends StatefulWidget {
   ShellOverlayState createState();
 }
 
-abstract class ShellOverlayState<T extends ShellOverlay> extends State<T>
-    with TickerProviderStateMixin {
+abstract class ShellOverlayState<T extends ShellOverlay> extends State<T> with TickerProviderStateMixin {
   late final AnimationController animationController = AnimationController(
     vsync: this,
     duration: Constants.animationDuration,
@@ -230,6 +228,13 @@ abstract class ShellOverlayState<T extends ShellOverlay> extends State<T>
     controller._overlay = this;
     controller.showingNotifier.addListener(_showListener);
     super.initState();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Overlays open and close at once when the user asked for less motion.
+    animationController.duration = motionDuration(context, Constants.animationDuration);
   }
 
   @override

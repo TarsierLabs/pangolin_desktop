@@ -40,6 +40,7 @@ import 'package:pangolin/settings/pages/sound_page.dart';
 import 'package:pangolin/settings/pages/updates_page.dart';
 import 'package:pangolin/settings/pages/users_page.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -161,41 +162,42 @@ class _SettingsAppState extends State<SettingsApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _appearance,
-      builder: (context, _) {
-        final Appearance? a = _appearance.appearance;
-        // The brand green until the shell is reachable or names an accent.
-        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
-        return MaterialApp(
-          title: 'Settings',
-          debugShowCheckedModeBanner: false,
-          theme: createZenitTheme(primaryColor: accent),
-          darkTheme: createZenitTheme(
-            brightness: Brightness.dark,
-            primaryColor: accent,
-          ),
-          // Follows the shell; the system default until it is reachable.
-          themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
-          home: SettingsScope(
-            backends: widget.backends,
-            child: Scaffold(
-              body: Row(
-                children: [
-                  _Sidebar(selected: _page, onSelected: _select),
-                  const VerticalDivider(width: 1),
-                  Expanded(
-                    child: KeyedSubtree(
-                      key: ValueKey(_page),
-                      child: _pageWidget(_page),
+    return AccessibilityScope(
+      child: ListenableBuilder(
+        listenable: _appearance,
+        builder: (context, _) {
+          final Appearance? a = _appearance.appearance;
+          // The brand green until the shell is reachable or names an accent.
+          final Color accent =
+              (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
+          return MaterialApp(
+            title: 'Settings',
+            debugShowCheckedModeBanner: false,
+            theme: AccessibilityScope.themeOf(context, accent: accent),
+            darkTheme: AccessibilityScope.themeOf(context, brightness: Brightness.dark, accent: accent),
+            builder: accessibilityBuilder,
+            // Follows the shell; the system default until it is reachable.
+            themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
+            home: SettingsScope(
+              backends: widget.backends,
+              child: Scaffold(
+                body: Row(
+                  children: [
+                    _Sidebar(selected: _page, onSelected: _select),
+                    const VerticalDivider(width: 1),
+                    Expanded(
+                      child: KeyedSubtree(
+                        key: ValueKey(_page),
+                        child: _pageWidget(_page),
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 

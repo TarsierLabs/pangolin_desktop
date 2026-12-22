@@ -72,8 +72,7 @@ class QsQuickControls extends StatelessWidget {
                           () => network.setWifiEnabled(value),
                         )
                     : null,
-                onMenuPressed: () =>
-                    QsController.pushRoute(context, "/pages/network"),
+                onMenuPressed: () => QsController.pushRoute(context, "/pages/network"),
               ),
             if (bt.hasAdapter)
               QsToggleButton(
@@ -128,8 +127,7 @@ class QsQuickControls extends StatelessWidget {
               ),
               enabled: customization.darkMode,
               onPressed: (value) => customization.darkMode = value,
-              onMenuPressed: () =>
-                  QsController.pushRoute(context, "/pages/theme"),
+              onMenuPressed: () => QsController.pushRoute(context, "/pages/theme"),
             ),
             QsToggleButton(
               title: ToggleProperty.singleState(
@@ -140,13 +138,10 @@ class QsQuickControls extends StatelessWidget {
               ),
               icon: const ToggleProperty.singleState(Icons.language_rounded),
               onPressed: (_) {
-                final int index =
-                    context.supportedLocales.indexOf(context.locale);
-                context.locale = context.supportedLocales[
-                    (index + 1) % context.supportedLocales.length];
+                final int index = context.supportedLocales.indexOf(context.locale);
+                context.locale = context.supportedLocales[(index + 1) % context.supportedLocales.length];
               },
-              onMenuPressed: () =>
-                  QsController.pushRoute(context, "/pages/language"),
+              onMenuPressed: () => QsController.pushRoute(context, "/pages/language"),
             ),
           ],
         );
@@ -159,8 +154,7 @@ class QsQuickControls extends StatelessWidget {
     NetworkState net,
     BluetoothState bt,
   ) async {
-    final String verb =
-        on ? 'turn on airplane mode' : 'turn off airplane mode';
+    final String verb = on ? 'turn on airplane mode' : 'turn off airplane mode';
     await _run(verb, () async {
       final List<Future<void>> ops = [
         if (net.hasWifi) NetworkService.current.setWifiEnabled(!on),
@@ -199,11 +193,11 @@ class QsSliders extends StatelessWidget {
           children: [
             if (volume != null)
               QsSlider(
-                icon: volume.muted || volume.volume == 0
-                    ? Icons.volume_off_rounded
-                    : Icons.volume_up_rounded,
+                icon: volume.muted || volume.volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                 value: volume.muted ? 0 : volume.volume.clamp(0.0, 1.0),
                 onChanged: audio.setVolume,
+                label: 'Volume',
+                iconTooltip: volume.muted ? 'Unmute' : 'Mute',
                 onIconTap: () => unawaited(
                   audio.setMuted(!volume.muted).catchError(
                         (Object e) => ActionManager.reportFailure(
@@ -218,6 +212,7 @@ class QsSliders extends StatelessWidget {
                 icon: Icons.brightness_5_rounded,
                 value: brightness.brightness,
                 onChanged: brightness.setBrightness,
+                label: 'Brightness',
               ),
           ],
         );

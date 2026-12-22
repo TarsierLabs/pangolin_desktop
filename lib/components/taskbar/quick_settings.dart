@@ -29,31 +29,27 @@ import 'package:pangolin/widgets/separated_flex.dart';
 import 'package:pangolin/widgets/status/system_status.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
-class QuickSettingsButton extends StatelessWidget
-    with StatelessServiceListener<CustomizationService> {
+class QuickSettingsButton extends StatelessWidget with StatelessServiceListener<CustomizationService> {
   const QuickSettingsButton({super.key});
 
   @override
   Widget buildChild(BuildContext context, CustomizationService service) {
     final theme = Theme.of(context);
-    final showingNotifier =
-        ShellService.current.getShowingNotifier(
+    final showingNotifier = ShellService.current.getShowingNotifier(
           QuickSettingsOverlay.overlayId,
         ) ??
-            ValueNotifier(false);
+        ValueNotifier(false);
     return TaskbarElement(
       iconSize: 18,
       overlayID: QuickSettingsOverlay.overlayId,
+      semanticLabel: 'Quick settings',
       height: 40.0,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12.0),
         child: ValueListenableBuilder<bool>(
           valueListenable: showingNotifier,
           builder: (context, showing, child) {
-            final foregroundColor =
-                showing ?
-                theme.accentForegroundColor :
-                Colors.blue;
+            final foregroundColor = showing ? theme.accentForegroundColor : Colors.blue;
             //theme.foregroundColor;
             return SeparatedFlex(
               axis: Axis.horizontal,
@@ -99,20 +95,14 @@ class QuickSettingsButton extends StatelessWidget
     return [
       ListenableServiceBuilder<NetworkService>(
         builder: (context, _) {
-          final IconData? icon =
-              networkStatusIcon(NetworkService.current.state);
-          return icon == null
-              ? const SizedBox.shrink()
-              : Icon(icon, color: foregroundColor);
+          final IconData? icon = networkStatusIcon(NetworkService.current.state);
+          return icon == null ? const SizedBox.shrink() : Icon(icon, color: foregroundColor);
         },
       ),
       ListenableServiceBuilder<BluetoothService>(
         builder: (context, _) {
-          final IconData? icon =
-              bluetoothStatusIcon(BluetoothService.current.state);
-          return icon == null
-              ? const SizedBox.shrink()
-              : Icon(icon, color: foregroundColor);
+          final IconData? icon = bluetoothStatusIcon(BluetoothService.current.state);
+          return icon == null ? const SizedBox.shrink() : Icon(icon, color: foregroundColor);
         },
       ),
       ListenableServiceBuilder<NotificationService>(

@@ -24,6 +24,8 @@ class QsSlider extends StatelessWidget {
     this.value,
     this.steps,
     this.onIconTap,
+    this.label,
+    this.iconTooltip,
   });
 
   final IconData? icon;
@@ -31,6 +33,12 @@ class QsSlider extends StatelessWidget {
   final double? value;
   final int? steps;
   final VoidCallback? onIconTap;
+
+  /// What the slider controls, for screen readers ("Volume").
+  final String? label;
+
+  /// What tapping the icon does ("Mute").
+  final String? iconTooltip;
 
   @override
   Widget build(BuildContext context) {
@@ -43,15 +51,19 @@ class QsSlider extends StatelessWidget {
           ),
           margin: EdgeInsets.zero,
           onPressed: onIconTap,
+          tooltip: onIconTap == null ? null : iconTooltip,
         ),
         Expanded(
-          child: ZenitSlider(
-            onChanged: onChanged,
-            value: value ?? 0,
-            // @TODO: commented
-            //divisions: steps,
-            //label: value != null ? '${(value! * 100).toStringAsFixed(0)}%' : null,
-            //height: 6,
+          child: Semantics(
+            label: label,
+            child: ZenitSlider(
+              onChanged: onChanged,
+              value: value ?? 0,
+              // @TODO: commented
+              //divisions: steps,
+              //label: value != null ? '${(value! * 100).toStringAsFixed(0)}%' : null,
+              //height: 6,
+            ),
           ),
         ),
       ],

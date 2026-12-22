@@ -39,8 +39,7 @@ class CompactLauncherOverlay extends ShellOverlay {
   _CompactLauncherOverlayState createState() => _CompactLauncherOverlayState();
 }
 
-class _CompactLauncherOverlayState
-    extends ShellOverlayState<CompactLauncherOverlay> {
+class _CompactLauncherOverlayState extends ShellOverlayState<CompactLauncherOverlay> {
   final scrollController = ScrollController();
   final List<DesktopEntry> applications = [];
 
@@ -113,9 +112,10 @@ class CompactLauncher extends StatelessWidget {
         children: [
           Column(
             children: [
-              const QuickActionButton(
-                margin: EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0),
-                leading: TarsierLogo(size: 24),
+              // The brand mark; decorative, not a control.
+              const Padding(
+                padding: EdgeInsets.only(left: 24.0, right: 24.0, top: 24.0, bottom: 8.0),
+                child: ExcludeSemantics(child: TarsierLogo(size: 24)),
               ),
               const Spacer(),
               if (ActionManager.canOpenSettings)
@@ -125,6 +125,7 @@ class CompactLauncher extends StatelessWidget {
                     vertical: 8.0,
                   ),
                   leading: const Icon(Icons.settings_outlined),
+                  tooltip: 'Settings',
                   onPressed: () => ActionManager.openSettings(context),
                 ),
               QuickActionButton(
@@ -133,6 +134,7 @@ class CompactLauncher extends StatelessWidget {
                   vertical: 8.0,
                 ),
                 leading: const Icon(Icons.exit_to_app_rounded),
+                tooltip: 'Account',
                 onPressed: () => ActionManager.showAccountMenu(context),
               ),
               QuickActionButton(
@@ -143,6 +145,7 @@ class CompactLauncher extends StatelessWidget {
                   top: 8.0,
                 ),
                 leading: const Icon(Icons.power_settings_new_rounded),
+                tooltip: 'Power',
                 onPressed: () => ActionManager.showPowerMenu(context),
               ),
             ],
@@ -175,8 +178,7 @@ class CompactLauncher extends StatelessWidget {
                     application: applications[index],
                   ),
                   controller: controller,
-                  separatorBuilder: (context, index) =>
-                      const SizedBox(height: 4),
+                  separatorBuilder: (context, index) => const SizedBox(height: 4),
                 ),
               ),
             ],

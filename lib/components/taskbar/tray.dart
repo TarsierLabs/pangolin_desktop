@@ -4,20 +4,20 @@ import 'package:pangolin/components/overlays/tray_overlay.dart';
 import 'package:pangolin/components/taskbar/taskbar_element.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/tray.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 
-class TrayMenuButton extends StatelessWidget
-    with StatelessServiceListener<TrayService> {
+class TrayMenuButton extends StatelessWidget with StatelessServiceListener<TrayService> {
   const TrayMenuButton({super.key});
 
   @override
   Widget buildChild(BuildContext context, TrayService service) {
     return TaskbarElement(
       overlayID: TrayMenuOverlay.overlayId,
+      semanticLabel: 'System tray',
       shrinkWrap: true,
       height: 40.0,
       child: ValueListenableBuilder<bool>(
-        valueListenable:
-            ShellService.current.getShowingNotifier(TrayMenuOverlay.overlayId),
+        valueListenable: ShellService.current.getShowingNotifier(TrayMenuOverlay.overlayId),
         builder: (context, showing, _) {
           return Padding(
             padding: EdgeInsets.only(
@@ -28,13 +28,12 @@ class TrayMenuButton extends StatelessWidget
               children: [
                 AnimatedRotation(
                   turns: showing ? 0.5 : 0,
-                  duration: Constants.animationDuration,
+                  duration: motionDuration(context, Constants.animationDuration),
                   curve: Constants.animationCurve,
                   child: const Icon(Icons.expand_less),
                 ),
                 if (service.items.isNotEmpty) const SizedBox(width: 4),
-                if (service.items.isNotEmpty)
-                  Text(service.items.length.toString()),
+                if (service.items.isNotEmpty) Text(service.items.length.toString()),
               ],
             ),
           );

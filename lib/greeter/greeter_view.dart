@@ -22,6 +22,7 @@ import 'package:pangolin/core/greetd/greetd.dart';
 import 'package:pangolin/core/greetd/login_sessions.dart';
 import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/greeter/greeter_controller.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 
 /// The login screen: a clock, the user list (or a user name field), PAM's
@@ -71,7 +72,7 @@ class GreeterView extends StatelessWidget {
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: AnimatedSize(
-                        duration: const Duration(milliseconds: 150),
+                        duration: motionDuration(context, const Duration(milliseconds: 150)),
                         child: _body(context),
                       ),
                     ),
@@ -268,7 +269,8 @@ class _UserChooserState extends State<_UserChooser> {
         const SizedBox(height: 12),
         Row(
           children: [
-            if (c.users.isNotEmpty) TextButton(onPressed: () => setState(() => _typing = false), child: const Text('Back')),
+            if (c.users.isNotEmpty)
+              TextButton(onPressed: () => setState(() => _typing = false), child: const Text('Back')),
             const Spacer(),
             FilledButton(onPressed: () => c.login(_name.text), child: const Text('Next')),
           ],

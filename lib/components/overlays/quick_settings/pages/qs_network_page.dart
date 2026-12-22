@@ -58,6 +58,7 @@ class _QsNetworkPageState extends State<QsNetworkPage> {
               if (state.hasWifi && state.wifiEnabled)
                 QuickActionButton(
                   leading: const Icon(Icons.refresh_rounded),
+                  tooltip: 'Scan for networks',
                   onPressed: _service.scan,
                   margin: EdgeInsets.zero,
                 ),
@@ -159,8 +160,7 @@ class _QsNetworkPageState extends State<QsNetworkPage> {
           : 'Could not connect to ${network.ssid}. Check the password.',
       ConnectResult.timedOut => 'Connecting to ${network.ssid} timed out',
     };
-    ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
   }
 }
 

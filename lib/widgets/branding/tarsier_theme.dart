@@ -1,0 +1,99 @@
+/*
+Copyright 2026 The Tarsier Desktop Authors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
+import 'package:zenit_ui/zenit_ui.dart';
+
+/// WCAG 2.x contrast ratio of two opaque colours (1 to 21).
+double contrastRatio(Color a, Color b) {
+  final double la = a.computeLuminance();
+  final double lb = b.computeLuminance();
+  final double hi = la > lb ? la : lb;
+  final double lo = la > lb ? lb : la;
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// WCAG AA for normal text; AAA (and high contrast mode) uses 7.
+const double minTextContrast = 4.5;
+const double highContrastMinimum = 7.0;
+
+// zenit_ui's surfaces, which the accent must stand out from.
+const Color _lightSurface = Color(0xFFFFFFFF);
+const Color _lightBackground = Color(0xFFFAFAFA);
+const Color _darkSurface = Color(0xFF282828);
+const Color _darkBackground = Color(0xFF1F1F1F);
+
+/// The tone of [accent] that works as both text and fill on the surfaces of
+/// [brightness], with at least [minimum] contrast:
+///
+/// * light themes: dark enough for accent text on white, and for white
+///   text on accent buttons;
+/// * dark themes: light enough for accent text on dark grey, and for black
+///   text on accent buttons (zenit picks black above luminance 0.4).
+///
+/// The hue is kept; only the lightness moves, as little as needed.
+Color accessibleAccent(Color accent, Brightness brightness, {double minimum = minTextContrast}) {
+  final bool dark = brightness == Brightness.dark;
+  bool ok(Color c) {
+    if (dark) {
+      return c.computeLuminance() > 0.4 &&
+          contrastRatio(c, _darkSurface) >= minimum &&
+          contrastRatio(c, _darkBackground) >= minimum &&
+          contrastRatio(c, Colors.black) >= minimum;
+    }
+    return c.computeLuminance() <= 0.4 &&
+        contrastRatio(c, _lightSurface) >= minimum &&
+        contrastRatio(c, _lightBackground) >= minimum;
+  }
+
+  final Color opaque = accent.withValues(alpha: 1);
+  if (ok(opaque)) return opaque;
+  final HSLColor hsl = HSLColor.fromColor(opaque);
+  for (int step = 1; step <= 100; step++) {
+    final double l = (hsl.lightness + (dark ? step : -step) / 100).clamp(0.0, 1.0);
+    final Color c = hsl.withLightness(l).toColor();
+    if (ok(c)) return c;
+  }
+  return dark ? Colors.white : Colors.black;
+}
+
+/// The theme of the shell, the greeter and every bundled app: zenit_ui's
+/// theme with the accent tuned for contrast. With [highContrast], the
+/// surfaces are pure black or white, outlines are strong and the accent
+/// reaches 7:1.
+ThemeData tarsierTheme({
+  Brightness brightness = Brightness.light,
+  Color? accent,
+  bool highContrast = false,
+}) {
+  final bool dark = brightness == Brightness.dark;
+  final Color tuned = accessibleAccent(
+    accent ?? TarsierColors.green,
+    brightness,
+    minimum: highContrast ? highContrastMinimum : minTextContrast,
+  );
+  if (!highContrast) return createZenitTheme(brightness: brightness, primaryColor: tuned);
+  return createZenitTheme(
+    brightness: brightness,
+    primaryColor: tuned,
+    backgroundColor: dark ? Colors.black : Colors.white,
+    surfaceColor: dark ? Colors.black : Colors.white,
+    foregroundColor: dark ? Colors.white : Colors.black,
+    outlineColor: dark ? Colors.white70 : Colors.black87,
+    disabledColor: dark ? const Color(0xFFA0A0A0) : const Color(0xFF595959),
+    hoverColor: dark ? const Color(0x33FFFFFF) : const Color(0x22000000),
+  );
+}

@@ -50,6 +50,7 @@ import 'package:pangolin/software/software_app.dart';
 import 'package:pangolin/system_monitor/system_monitor_app.dart';
 import 'package:pangolin/text_editor/text_editor_app.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:yatl_flutter/yatl_flutter.dart';
 import 'package:zenit_ui/zenit_ui.dart';
@@ -132,10 +133,10 @@ Future<void> main(List<String> args) async {
             final CustomizationService service = CustomizationService.current;
             return YatlApp(
               core: yatl,
-              getLocale: () =>
-                  intl.Locale.tryParse(service.locale)?.toFlutterLocale(),
+              getLocale: () => intl.Locale.tryParse(service.locale)?.toFlutterLocale(),
               setLocale: (locale) => service.locale = locale?.toString(),
-              child: child!,
+              // One accessibility scope for every output's view.
+              child: AccessibilityScope(child: child!),
             );
           },
           child: child,
@@ -143,8 +144,7 @@ Future<void> main(List<String> args) async {
       },
       child: ShellViews(
         primary: (_) => const Pangolin(),
-        secondary: (_, viewId) =>
-            Pangolin(viewId: viewId, home: const SecondaryPanel()),
+        secondary: (_, viewId) => Pangolin(viewId: viewId, home: const SecondaryPanel()),
       ),
     ),
   );
@@ -168,16 +168,17 @@ class Pangolin extends StatelessWidget {
       builder: (context, child) {
         return MaterialApp(
           home: child,
-          theme: createZenitTheme(
-            primaryColor: CustomizationService.current.accentColor.resolve(),
+          theme: AccessibilityScope.themeOf(
+            context,
+            accent: CustomizationService.current.accentColor.resolve(),
           ),
-          darkTheme: createZenitTheme(
+          darkTheme: AccessibilityScope.themeOf(
+            context,
             brightness: Brightness.dark,
-            primaryColor: CustomizationService.current.accentColor.resolve(),
+            accent: CustomizationService.current.accentColor.resolve(),
           ),
-          themeMode: CustomizationService.current.darkMode
-              ? ThemeMode.dark
-              : ThemeMode.light,
+          builder: accessibilityBuilder,
+          themeMode: CustomizationService.current.darkMode ? ThemeMode.dark : ThemeMode.light,
           supportedLocales: context.supportedLocales,
           locale: context.locale,
           localizationsDelegates: [

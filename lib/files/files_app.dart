@@ -31,6 +31,7 @@ import 'package:pangolin/core/system/system_info.dart';
 import 'package:pangolin/files/browser_view.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:path/path.dart' as p;
 import 'package:xdg_directories/xdg_directories.dart' as xdg;
@@ -145,21 +146,25 @@ class _FilesAppState extends State<FilesApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _appearance,
-      builder: (context, _) {
-        final Appearance? a = _appearance.appearance;
-        // The brand green until the shell is reachable or names an accent.
-        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
-        return MaterialApp(
-          title: 'Files',
-          debugShowCheckedModeBanner: false,
-          theme: createZenitTheme(primaryColor: accent),
-          darkTheme: createZenitTheme(brightness: Brightness.dark, primaryColor: accent),
-          themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
-          home: BrowserView(backend: widget.backend, initialFolder: widget.initialFolder),
-        );
-      },
+    return AccessibilityScope(
+      child: ListenableBuilder(
+        listenable: _appearance,
+        builder: (context, _) {
+          final Appearance? a = _appearance.appearance;
+          // The brand green until the shell is reachable or names an accent.
+          final Color accent =
+              (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
+          return MaterialApp(
+            title: 'Files',
+            debugShowCheckedModeBanner: false,
+            theme: AccessibilityScope.themeOf(context, accent: accent),
+            darkTheme: AccessibilityScope.themeOf(context, brightness: Brightness.dark, accent: accent),
+            builder: accessibilityBuilder,
+            themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
+            home: BrowserView(backend: widget.backend, initialFolder: widget.initialFolder),
+          );
+        },
+      ),
     );
   }
 }

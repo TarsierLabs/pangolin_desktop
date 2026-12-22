@@ -44,68 +44,76 @@ class QsToggleButton extends StatelessWidget {
     final Color color = enabled ? theme.primaryColor : theme.colorScheme.surface;
     final String? subtitle = this.subtitle?.resolve(enabled: enabled);
 
-    return SizedBox(
-      height: 56,
-      width: 160,
-      child: Material(
-        color: color,
-        shape: Constants.mediumShape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onPressed?.call(!enabled),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-            child: Row(
-              children: [
-                Icon(
-                  icon.resolve(enabled: enabled),
-                  size: 20,
-                  color: theme.computedForegroundColor(color),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      title.resolve(enabled: enabled),
-                      overflow: TextOverflow.visible,
-                      maxLines: 2,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: theme.computedForegroundColor(color),
-                      ),
-                    ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: theme.computedForegroundColor(color),
-                        ),
-                      ),
-                  ],
-                ),
-                const Spacer(),
-                if (onMenuPressed.isNotNull)
-                  Material(
-                    color: theme.accentForegroundColor.op(0.2),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onMenuPressed,
-                      child: Padding(
-                        padding: const EdgeInsets.all(6.0),
-                        child: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: theme.computedForegroundColor(color),
-                        ),
-                      ),
-                    ),
+    // Announced as a switch with its state; the chevron is a separate button.
+    return Semantics(
+      container: true,
+      toggled: enabled,
+      child: SizedBox(
+        height: 56,
+        width: 160,
+        child: Material(
+          color: color,
+          shape: Constants.mediumShape,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => onPressed?.call(!enabled),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+              child: Row(
+                children: [
+                  Icon(
+                    icon.resolve(enabled: enabled),
+                    size: 20,
+                    color: theme.computedForegroundColor(color),
                   ),
-              ],
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        title.resolve(enabled: enabled),
+                        overflow: TextOverflow.visible,
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: theme.computedForegroundColor(color),
+                        ),
+                      ),
+                      if (subtitle != null)
+                        Text(
+                          subtitle,
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: theme.computedForegroundColor(color),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const Spacer(),
+                  if (onMenuPressed.isNotNull)
+                    Tooltip(
+                      message: '${title.base} settings',
+                      child: Material(
+                        color: theme.accentForegroundColor.op(0.2),
+                        shape: const CircleBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onMenuPressed,
+                          child: Padding(
+                            padding: const EdgeInsets.all(6.0),
+                            child: Icon(
+                              Icons.chevron_right_rounded,
+                              size: 20,
+                              color: theme.computedForegroundColor(color),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
         ),

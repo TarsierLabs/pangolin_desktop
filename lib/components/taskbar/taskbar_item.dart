@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/context_menu.dart';
 import 'package:pangolin/widgets/resource/auto_image.dart';
 import 'package:xdg_desktop/xdg_desktop.dart';
@@ -54,8 +55,7 @@ class _TaskbarItemState extends State<TaskbarItem> {
 
   bool get _running => widget.windows.isNotEmpty;
 
-  bool get _focused =>
-      widget.windows.any((w) => w.activated && !w.minimized);
+  bool get _focused => widget.windows.any((w) => w.activated && !w.minimized);
 
   String _name(BuildContext context) {
     final DesktopEntry? entry = widget.entry;
@@ -87,14 +87,11 @@ class _TaskbarItemState extends State<TaskbarItem> {
             waitDuration: const Duration(milliseconds: 600),
             child: Material(
               borderRadius: BorderRadius.circular(4),
-              color: focused
-                  ? theme.textTheme.bodyLarge?.color?.withValues(alpha: 0.2)
-                  : Colors.transparent,
+              color: focused ? theme.textTheme.bodyLarge?.color?.withValues(alpha: 0.2) : Colors.transparent,
               child: InkWell(
                 onHover: (value) => setState(() => _hovering = value),
                 borderRadius: BorderRadius.circular(4),
-                onTap: () =>
-                    _windows.clickGroup(widget.groupKey, widget.windows),
+                onTap: () => _windows.clickGroup(widget.groupKey, widget.windows),
                 child: Stack(
                   children: [
                     Center(
@@ -115,8 +112,7 @@ class _TaskbarItemState extends State<TaskbarItem> {
   }
 
   Widget _icon() {
-    final ImageProvider? windowIcon =
-        _running ? _windows.iconOf(widget.windows.first) : null;
+    final ImageProvider? windowIcon = _running ? _windows.iconOf(widget.windows.first) : null;
     if (windowIcon != null) return Image(image: windowIcon);
     final String? icon = widget.entry?.icon?.main;
     if (icon != null) return AutoVisualResource(resource: icon, size: 36);
@@ -133,7 +129,7 @@ class _TaskbarItemState extends State<TaskbarItem> {
                 ? 8
                 : 14;
     return AnimatedPositioned(
-      duration: const Duration(milliseconds: 150),
+      duration: motionDuration(context, const Duration(milliseconds: 150)),
       curve: Curves.ease,
       bottom: 1,
       left: inset,
@@ -163,9 +159,7 @@ class _TaskbarItemState extends State<TaskbarItem> {
         ContextMenuItem(
           leading: const Icon(Icons.push_pin_outlined),
           child: Text(
-            customization.pinnedApps.contains(entry.id)
-                ? 'Unpin from taskbar'
-                : 'Pin to taskbar',
+            customization.pinnedApps.contains(entry.id) ? 'Unpin from taskbar' : 'Pin to taskbar',
           ),
           onTap: () => customization.togglePinnedApp(entry.id),
         ),
@@ -176,9 +170,7 @@ class _TaskbarItemState extends State<TaskbarItem> {
             for (final ShellWindow w in windows)
               ContextMenuItem(
                 leading: Icon(
-                  w.activated
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_unchecked,
+                  w.activated ? Icons.radio_button_checked : Icons.radio_button_unchecked,
                 ),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 280),
@@ -193,20 +185,14 @@ class _TaskbarItemState extends State<TaskbarItem> {
         const ContextMenuDivider(),
         ContextMenuItem(
           leading: Icon(
-            recent.minimized
-                ? Icons.open_in_full_rounded
-                : Icons.minimize_rounded,
+            recent.minimized ? Icons.open_in_full_rounded : Icons.minimize_rounded,
           ),
           child: Text(recent.minimized ? 'Restore' : 'Minimize'),
-          onTap: () => recent.minimized
-              ? _windows.activate(recent.id)
-              : _windows.setMinimized(recent.id, true),
+          onTap: () => recent.minimized ? _windows.activate(recent.id) : _windows.setMinimized(recent.id, true),
         ),
         ContextMenuItem(
           leading: Icon(
-            recent.maximized
-                ? Icons.fullscreen_exit_rounded
-                : Icons.crop_square_rounded,
+            recent.maximized ? Icons.fullscreen_exit_rounded : Icons.crop_square_rounded,
           ),
           child: Text(recent.maximized ? 'Unmaximize' : 'Maximize'),
           onTap: () => _windows.setMaximized(recent.id, !recent.maximized),

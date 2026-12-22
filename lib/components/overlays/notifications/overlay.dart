@@ -8,6 +8,7 @@ import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
 import 'package:pangolin/utils/wm/wm.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/separated_flex.dart';
 import 'package:pangolin/widgets/surface/surface_layer.dart';
 
@@ -17,14 +18,11 @@ class NotificationsOverlay extends ShellOverlay {
   NotificationsOverlay({super.key}) : super(id: overlayId);
 
   @override
-  ShellOverlayState<NotificationsOverlay> createState() =>
-      _NotificationsOverlayState();
+  ShellOverlayState<NotificationsOverlay> createState() => _NotificationsOverlayState();
 }
 
 class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
-    with
-        StateServiceListener<NotificationService, NotificationsOverlay>,
-        NotificationServiceListener {
+    with StateServiceListener<NotificationService, NotificationsOverlay>, NotificationServiceListener {
   final Map<int, NotificationWrapperData> notifications = {};
 
   @override
@@ -104,7 +102,7 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
 
   AnimationController _newController() => AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 200),
+        duration: motionDuration(context, const Duration(milliseconds: 200)),
       );
 
   @override
@@ -152,20 +150,15 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
               _NotificationHeaderBar(service: service),
               if (notifications.isNotEmpty)
                 ConstrainedBox(
-                  constraints:
-                      BoxConstraints(maxHeight: context.mSize.height * 2 / 3),
+                  constraints: BoxConstraints(maxHeight: context.mSize.height * 2 / 3),
                   child: ClipPath(
-                    clipper:
-                        const ShapeBorderClipper(shape: Constants.mediumShape),
+                    clipper: const ShapeBorderClipper(shape: Constants.mediumShape),
                     child: ListView.separated(
                       reverse: true,
                       shrinkWrap: true,
                       itemBuilder: (context, index) {
                         final NotificationWrapperData notification =
-                            notifications.values
-                                .toList()
-                                .reversed
-                                .toList()[index];
+                            notifications.values.toList().reversed.toList()[index];
 
                         return NotificationViewWrapper(
                           notification: notification,
@@ -180,8 +173,7 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
                         );
                       },
                       itemCount: notifications.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 8),
+                      separatorBuilder: (context, index) => const SizedBox(height: 8),
                     ),
                   ),
                 ),
@@ -216,9 +208,7 @@ class _NotificationHeaderBar extends StatelessWidget {
               children: [
                 Text("Notifications (${service.notifications.length})"),
                 TextButton(
-                  onPressed: service.notifications.isNotEmpty
-                      ? _clearNotifications
-                      : null,
+                  onPressed: service.notifications.isNotEmpty ? _clearNotifications : null,
                   child: const Text("Clear all"),
                 ),
               ],

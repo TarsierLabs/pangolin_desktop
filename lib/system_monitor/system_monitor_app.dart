@@ -27,6 +27,7 @@ import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/system_monitor/pages.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -143,46 +144,50 @@ class _SystemMonitorAppState extends State<SystemMonitorApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _appearance,
-      builder: (context, _) {
-        final Appearance? a = _appearance.appearance;
-        // The brand green until the shell is reachable or names an accent.
-        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
-        return MaterialApp(
-          title: 'System Monitor',
-          debugShowCheckedModeBanner: false,
-          theme: createZenitTheme(primaryColor: accent),
-          darkTheme: createZenitTheme(brightness: Brightness.dark, primaryColor: accent),
-          themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
-          home: DefaultTabController(
-            length: 3,
-            child: Scaffold(
-              appBar: AppBar(
-                title: const Text('System Monitor'),
-                bottom: const TabBar(
-                  tabs: [
-                    Tab(text: 'Processes'),
-                    Tab(text: 'Resources'),
-                    Tab(text: 'File Systems'),
-                  ],
+    return AccessibilityScope(
+      child: ListenableBuilder(
+        listenable: _appearance,
+        builder: (context, _) {
+          final Appearance? a = _appearance.appearance;
+          // The brand green until the shell is reachable or names an accent.
+          final Color accent =
+              (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
+          return MaterialApp(
+            title: 'System Monitor',
+            debugShowCheckedModeBanner: false,
+            theme: AccessibilityScope.themeOf(context, accent: accent),
+            darkTheme: AccessibilityScope.themeOf(context, brightness: Brightness.dark, accent: accent),
+            builder: accessibilityBuilder,
+            themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
+            home: DefaultTabController(
+              length: 3,
+              child: Scaffold(
+                appBar: AppBar(
+                  title: const Text('System Monitor'),
+                  bottom: const TabBar(
+                    tabs: [
+                      Tab(text: 'Processes'),
+                      Tab(text: 'Resources'),
+                      Tab(text: 'File Systems'),
+                    ],
+                  ),
                 ),
+                body: widget.backend.sampler == null
+                    ? const Center(
+                        child: Text('The System Monitor needs Linux (/proc).'),
+                      )
+                    : TabBarView(
+                        children: [
+                          ProcessesPage(monitor: _monitor, control: widget.backend.control),
+                          ResourcesPage(monitor: _monitor),
+                          FileSystemsPage(reader: widget.backend.fileSystems),
+                        ],
+                      ),
               ),
-              body: widget.backend.sampler == null
-                  ? const Center(
-                      child: Text('The System Monitor needs Linux (/proc).'),
-                    )
-                  : TabBarView(
-                      children: [
-                        ProcessesPage(monitor: _monitor, control: widget.backend.control),
-                        ResourcesPage(monitor: _monitor),
-                        FileSystemsPage(reader: widget.backend.fileSystems),
-                      ],
-                    ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

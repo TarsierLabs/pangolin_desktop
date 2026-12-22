@@ -30,6 +30,7 @@ import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/software/software_controller.dart';
 import 'package:pangolin/software/software_view.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -84,21 +85,25 @@ class _SoftwareAppState extends State<SoftwareApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: _appearance,
-      builder: (context, _) {
-        final Appearance? a = _appearance.appearance;
-        // The brand green until the shell is reachable or names an accent.
-        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
-        return MaterialApp(
-          title: 'Software',
-          debugShowCheckedModeBanner: false,
-          theme: createZenitTheme(primaryColor: accent),
-          darkTheme: createZenitTheme(brightness: Brightness.dark, primaryColor: accent),
-          themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
-          home: SoftwareView(controller: _controller),
-        );
-      },
+    return AccessibilityScope(
+      child: ListenableBuilder(
+        listenable: _appearance,
+        builder: (context, _) {
+          final Appearance? a = _appearance.appearance;
+          // The brand green until the shell is reachable or names an accent.
+          final Color accent =
+              (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
+          return MaterialApp(
+            title: 'Software',
+            debugShowCheckedModeBanner: false,
+            theme: AccessibilityScope.themeOf(context, accent: accent),
+            darkTheme: AccessibilityScope.themeOf(context, brightness: Brightness.dark, accent: accent),
+            builder: accessibilityBuilder,
+            themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
+            home: SoftwareView(controller: _controller),
+          );
+        },
+      ),
     );
   }
 }

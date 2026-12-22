@@ -2,11 +2,11 @@ import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/shell/effects.dart';
 import 'package:pangolin/utils/wm/wm.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:provider/provider.dart';
 
 class PangolinLayoutDelegate extends LayoutDelegate<FreeformLayoutInfo> {
-  static final EffectsLayerController _effectsController =
-      EffectsLayerController();
+  static final EffectsLayerController _effectsController = EffectsLayerController();
 
   const PangolinLayoutDelegate();
 
@@ -16,8 +16,7 @@ class PangolinLayoutDelegate extends LayoutDelegate<FreeformLayoutInfo> {
     List<LiveWindowEntry> entries,
     List<String> focusHierarchy,
   ) {
-    final List<LiveWindowEntry> liveEntries =
-        WindowEntryUtils.getEntriesByFocus(entries, focusHierarchy);
+    final List<LiveWindowEntry> liveEntries = WindowEntryUtils.getEntriesByFocus(entries, focusHierarchy);
 
     final LiveWindowEntry? entry = liveEntries.firstWhereOrNull(
       (e) => e.layoutState.fullscreen || e.registry.extra.appId == "shell",
@@ -132,8 +131,7 @@ class _WindowLayoutBuilder extends StatefulWidget {
   State<_WindowLayoutBuilder> createState() => _WindowLayoutBuilderState();
 }
 
-class _WindowLayoutBuilderState extends State<_WindowLayoutBuilder>
-    with TickerProviderStateMixin {
+class _WindowLayoutBuilderState extends State<_WindowLayoutBuilder> with TickerProviderStateMixin {
   late AnimationController _controller;
 
   late Rect _rect = window.layoutState.rect;
@@ -182,6 +180,7 @@ class _WindowLayoutBuilderState extends State<_WindowLayoutBuilder>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _controller.duration = motionDuration(context, const Duration(milliseconds: 150));
     if (_mqSize != MediaQuery.of(context).size) {
       _mqSize = MediaQuery.of(context).size;
       _actualRect = _getWindowRect();
@@ -212,8 +211,7 @@ class _WindowLayoutBuilderState extends State<_WindowLayoutBuilder>
       );
 
   Rect _getWindowRect() {
-    final WindowHierarchyController hierarchy =
-        WindowHierarchy.of(context, listen: false);
+    final WindowHierarchyController hierarchy = WindowHierarchy.of(context, listen: false);
 
     if (window.layoutState.fullscreen) {
       return hierarchy.displayBounds;
@@ -232,9 +230,7 @@ class _WindowLayoutBuilderState extends State<_WindowLayoutBuilder>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, child) {
-        final Rect rect = _controller.value > 0
-            ? _rectTween.evaluate(animation)!
-            : _actualRect;
+        final Rect rect = _controller.value > 0 ? _rectTween.evaluate(animation)! : _actualRect;
 
         return Positioned.fromRect(
           rect: rect,

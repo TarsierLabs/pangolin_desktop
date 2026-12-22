@@ -27,6 +27,7 @@ class LauncherButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const TaskbarElement(
       overlayID: CompactLauncherOverlay.overlayId,
+      semanticLabel: 'Applications',
       child: ResourceIcon(
         resource: IconResource(
           type: IconResourceType.dahlia,

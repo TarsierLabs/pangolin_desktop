@@ -7,6 +7,7 @@ import 'package:pangolin/components/overlays/notifications/widgets/wrapper.dart'
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pausable_timer/pausable_timer.dart';
 
 class NotificationQueue extends StatefulWidget {
@@ -38,8 +39,7 @@ class _NotificationQueueState extends State<NotificationQueue>
   @override
   void onNotificationAdded(UserNotification notification) {
     final shell = ShellService.current;
-    final bool showingShelf =
-        shell.currentlyShownOverlays.contains(NotificationsOverlay.overlayId);
+    final bool showingShelf = shell.currentlyShownOverlays.contains(NotificationsOverlay.overlayId);
 
     if (showingShelf) return;
     // Do Not Disturb: the notification is still stored in the shelf, it just
@@ -63,10 +63,8 @@ class _NotificationQueueState extends State<NotificationQueue>
 
     // kinda ugly but it seems to work so it's fine?
     if (incomingNotifications.length > 5) {
-      final List<NotificationWrapperData> notifications =
-          incomingNotifications.values.toList();
-      final List<NotificationWrapperData> notifsToHide =
-          notifications.sublist(0, notifications.length - 5);
+      final List<NotificationWrapperData> notifications = incomingNotifications.values.toList();
+      final List<NotificationWrapperData> notifsToHide = notifications.sublist(0, notifications.length - 5);
 
       for (final NotificationWrapperData notif in notifsToHide) {
         _dismissNotification(notif.notification.id);
@@ -77,8 +75,7 @@ class _NotificationQueueState extends State<NotificationQueue>
   @override
   void onNotificationReplaced(int oldId, int id) {
     final shell = ShellService.current;
-    final bool showingShelf =
-        shell.currentlyShownOverlays.contains(NotificationsOverlay.overlayId);
+    final bool showingShelf = shell.currentlyShownOverlays.contains(NotificationsOverlay.overlayId);
 
     if (showingShelf) return;
 
@@ -152,7 +149,7 @@ class _NotificationQueueState extends State<NotificationQueue>
 
   AnimationController _newController() => AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 200),
+        duration: motionDuration(context, const Duration(milliseconds: 200)),
       );
 
   PausableTimer _newTimer(int id) => PausableTimer(
@@ -162,16 +159,14 @@ class _NotificationQueueState extends State<NotificationQueue>
 
   @override
   void didChangeDependencies() {
+    // super first, always: State requires it on every call.
+    super.didChangeDependencies();
     if (listeningForShelf) return;
 
     final shell = ShellService.current;
-    shell
-        .getShowingNotifier(NotificationsOverlay.overlayId)
-        .addListener(_dismissNotificationsOptionally);
+    shell.getShowingNotifier(NotificationsOverlay.overlayId).addListener(_dismissNotificationsOptionally);
 
     listeningForShelf = true;
-
-    super.didChangeDependencies();
   }
 
   void _dismissNotificationsOptionally() {
@@ -191,8 +186,7 @@ class _NotificationQueueState extends State<NotificationQueue>
       clipBehavior: Clip.none,
       physics: const NeverScrollableScrollPhysics(),
       itemBuilder: (context, index) {
-        final NotificationWrapperData notification =
-            incomingNotifications.values.toList()[index];
+        final NotificationWrapperData notification = incomingNotifications.values.toList()[index];
 
         return NotificationViewWrapper(
           notification: notification,
