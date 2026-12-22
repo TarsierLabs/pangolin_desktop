@@ -5,6 +5,7 @@ name: Live ISO
 # packaging changes, and on demand.
 on:
   workflow_dispatch:
+  workflow_call:
   push:
     branches: [ "main", "feature/**" ]
     paths:
@@ -70,6 +71,26 @@ jobs:
           unsquashfs -cat "$sq" etc/greetd/config.toml | grep -q tarsier-greeter
           unsquashfs -cat "$sq" etc/plymouth/plymouthd.conf | grep -qx 'Theme=tarsier'
           grep -Eq 'etc/systemd/system/(display-manager.service|graphical.target.wants/greetd.service)$' files.txt
+      - name: Check the installer
+        run: |
+          sq=live/filesystem.squashfs
+          for f in etc/calamares/settings.conf etc/calamares/branding/tarsier/branding.desc \
+            usr/local/bin/tarsier-install usr/local/lib/tarsier-installer/finish-install \
+            usr/share/applications/tarsier-install.desktop; do
+            grep -qx "squashfs-root/$f" files.txt || { echo "missing: $f"; exit 1; }
+          done
+          grep -Eq 'squashfs-root/usr/local/lib/tarsier-installer/debs/grub-pc_.*\.deb$' files.txt
+          grep -Eq 'squashfs-root/usr/local/lib/tarsier-installer/debs/grub-efi-amd64_.*\.deb$' files.txt
+          grep -Eq 'squashfs-root/usr/lib/shim/shimx64.efi.signed' files.txt
+          # The version was filled in, and every Calamares file is valid YAML.
+          rm -rf cal && unsquashfs -q -d cal "$sq" etc/calamares
+          if grep -r '@TARSIER_VERSION@' cal; then exit 1; fi
+          apt-get install -y --no-install-recommends python3-yaml
+          find cal -name '*.conf' -o -name '*.desc' | xargs python3 -I -c '
+          import sys, yaml
+          for f in sys.argv[1:]:
+              yaml.safe_load(open(f))
+          print("Calamares configuration parses")'
       - name: Upload the ISO
         uses: actions/upload-artifact@v4
         with:

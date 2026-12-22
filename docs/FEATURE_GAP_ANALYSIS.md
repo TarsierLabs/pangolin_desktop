@@ -107,7 +107,7 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 | Logout | ❌ (empty stub). **Fixed in M2** (logind `TerminateSession`). |
 | Boot splash (Plymouth theme) | 🟡 **M7.2:** `plymouth-theme-tarsier` (script module: name, progress, password and question prompts, messages); the live ISO uses it. Needs VM verification. |
 | Greeter | 🟡 **M7.2:** Flutter greeter for greetd (in cage as `_greetd`): account list or user name, PAM prompts, retry after a wrong password, Wayland session choice, Restart/Shut Down. No last-user memory, avatars, keyboard layout or accessibility options yet. Needs VM verification. |
-| Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. **M7.2:** live ISO (live-build, Debian 13, amd64; BIOS + UEFI with Secure Boot), built and checked in CI. No installer, recovery mode or APT repository yet (M7.3). |
+| Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. **M7.2:** live ISO (live-build, Debian 13, amd64; BIOS + UEFI with Secure Boot), built and checked in CI. **M7.3:** Calamares installer (offline, BIOS/UEFI with Secure Boot, optional LUKS), signed APT repository for updates, signed release checksums and tags, Release workflow. No recovery mode, OEM install or arm64 image yet. Needs VM verification. |
 
 ## 6. Cross-cutting
 

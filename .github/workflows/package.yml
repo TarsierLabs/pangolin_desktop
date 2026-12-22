@@ -58,6 +58,28 @@ jobs:
           test ! -e /usr/bin/tarsier-session
           test ! -e /usr/lib/tarsier/shell/pangolin_desktop
           test ! -e /usr/share/plymouth/themes/tarsier
+      - name: Signed repository and release checksums
+        # With a throw-away key: APT must accept the signed repository and
+        # refuse it once the index is changed; the checksums must verify.
+        run: |
+          apt-get install -y --no-install-recommends reprepro gnupg gpgv
+          export GNUPGHOME="$(mktemp -d)"
+          gpg --batch --pinentry-mode loopback --passphrase '' --quick-gen-key 'Tarsier CI test key' ed25519 sign 1d
+          key=$(gpg --batch --with-colons --list-secret-keys | awk -F: '/^fpr:/ { print $10; exit }')
+          TARSIER_SIGNING_KEY=$key sh distro/publish-repo dist "$RUNNER_TEMP/repo"
+          install -m 644 "$RUNNER_TEMP/repo/tarsier-archive-keyring.gpg" /usr/share/keyrings/tarsier-archive-keyring.gpg
+          sh distro/repo-sources "file:$RUNNER_TEMP/repo" > /etc/apt/sources.list.d/tarsier.sources
+          apt-get update
+          apt-cache policy tarsier-desktop | grep -F "file:$RUNNER_TEMP/repo"
+          apt-get install -y --no-install-recommends --dry-run tarsier-desktop plymouth-theme-tarsier
+          # A changed index must be refused.
+          sed -i 's/^Label: Tarsier/Label: Tampered/' "$RUNNER_TEMP/repo/dists/trixie/InRelease"
+          out=$(apt-get update 2>&1 || true); echo "$out"
+          echo "$out" | grep -Eq 'BADSIG|signatures were invalid|is not signed' || { echo "tampered repository accepted"; exit 1; }
+          rm /etc/apt/sources.list.d/tarsier.sources
+          mkdir -p "$RUNNER_TEMP/release" && cp dist/*.deb "$RUNNER_TEMP/release/"
+          TARSIER_SIGNING_KEY=$key sh distro/sign-release "$RUNNER_TEMP/release"
+          (cd "$RUNNER_TEMP/release" && gpg --verify SHA256SUMS.gpg SHA256SUMS && sha256sum -c SHA256SUMS)
       - name: Upload the packages
         uses: actions/upload-artifact@v4
         with:

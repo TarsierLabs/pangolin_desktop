@@ -8,6 +8,10 @@ SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/b
 	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs system/libexec/tarsier-labwc-config \
 	system/libexec/tarsier-greeter \
 	system/labwc/autostart system/labwc/shutdown
+DISTRO_SCRIPTS := distro/build-iso distro/publish-repo distro/sign-release distro/repo-sources \
+	distro/live/auto/config distro/live/auto/clean distro/live/config/hooks/normal/*.hook.chroot \
+	distro/live/config/includes.chroot/usr/local/bin/tarsier-install \
+	distro/live/config/includes.chroot/usr/local/lib/tarsier-installer/finish-install
 
 all: lint test build
 
@@ -48,7 +52,8 @@ else
 endif
 
 check-session: ## Syntax-checks the session scripts and XML configuration
-	@for f in $(SESSION_SCRIPTS); do sh -n $$f || exit 1; done
+	@for f in $(SESSION_SCRIPTS) $(DISTRO_SCRIPTS); do sh -n $$f || exit 1; done
+	@sh tool/test-labwc-config
 	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml
 	@if command -v desktop-file-validate >/dev/null; then \
 		desktop-file-validate system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop system/applications/io.tarsier.SystemMonitor.desktop system/applications/io.tarsier.Files.desktop system/applications/io.tarsier.TextEditor.desktop system/applications/io.tarsier.Software.desktop; fi

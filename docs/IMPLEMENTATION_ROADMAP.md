@@ -347,7 +347,7 @@ M6.3 exit checks, on Debian 13 + labwc:
   View Updates opens Settings on Updates, also when Settings is already
   open on another page.
 * After the updates are installed, the next new update causes a notice.
-## M7 — Distribution 🟡 (in progress)
+## M7 — Distribution 🟡 (implemented, needs CI and VM verification)
 
 live-build config (Debian 13), Plymouth theme, greetd + Flutter greeter,
 Calamares branding, BIOS + UEFI + Secure Boot (shim), live/rescue ISO,
@@ -370,9 +370,18 @@ APT repository and release signing, versioning scheme `YYYY.MM`.
   screen (`--greeter`) that speaks greetd's IPC and runs in cage as
   `_greetd`. `distro/build-iso` builds the image; the "Live ISO" CI
   workflow builds it and checks its boot files and contents.
-* **M7.3 — Installer and APT repository (planned).** Calamares with
-  Tarsier branding, a signed APT repository for `tarsier-desktop`
-  updates, signed release tags.
+* **M7.3 — Installer and APT repository 🟡 (implemented, needs CI and VM
+  verification).** Calamares in the live ISO with Tarsier branding
+  (**Install Tarsier**): erase/alongside/manual partitioning, optional
+  LUKS, the first user as administrator. It copies the image, removes the
+  live packages, installs GRUB for BIOS or UEFI with Debian's signed shim
+  (Secure Boot), and sets the login screen without automatic login. It
+  works offline. The signed APT repository (`distro/publish-repo`,
+  reprepro, `Signed-By` sources) serves `tarsier-desktop` updates. Release
+  checksums are signed offline (`distro/sign-release`), and the tag is
+  signed and checked against the changelog. The Release workflow drafts
+  the GitHub release. The system keyboard layout from the installer
+  reaches the session and the login screen.
 
 M7.1 exit checks:
 * CI's Debian 13 job builds the package; lintian reports no errors; the
@@ -396,6 +405,24 @@ M7.2 exit checks:
 * On an installed Debian 13 with `/usr/share/tarsier/greetd/config.toml`
   copied to `/etc/greetd/`, the greeter lists the accounts and logs them
   in.
+
+M7.3 exit checks:
+* CI: the throw-away-key repository is accepted by APT, offers
+  `tarsier-desktop`, and is refused once its index is changed; signed
+  checksums verify; the ISO contains the installer, its configuration
+  (valid YAML, version filled in) and both GRUB packages.
+* With the network off, **Install Tarsier** installs to an empty disk in
+  VirtualBox: once with BIOS, once with EFI. The EFI install is repeated
+  in QEMU/OVMF with Secure Boot on, and once more with encryption. Each
+  installed system boots with the splash to the login screen (no automatic
+  login), and the user logs in with the chosen keyboard layout.
+  `dpkg -l live-boot calamares` shows them removed, and `dpkg -l grub-pc`
+  or `grub-efi-amd64` shows one installed. `sudo apt install --reinstall
+  linux-image-amd64` keeps the system bootable.
+* A system with the repository configured gets a newer `tarsier-desktop`
+  through Settings › Updates.
+* Pushing a test tag that does not match the changelog fails the Release
+  workflow; a matching one creates a draft release.
 
 ## M8 — Production hardening ⏳
 

@@ -43,6 +43,25 @@ cleanup() {
 trap cleanup EXIT
 
 cp -a "$here/live/." "$work/"
+sed -i "s/@TARSIER_VERSION@/$version/g" "$work/config/includes.chroot/etc/calamares/branding/tarsier/branding.desc"
+
+# The Tarsier APT repository (distro/publish-repo), so installed systems
+# get tarsier-desktop updates: both its URL and its public keyring, or
+# neither.
+if [ -n "${TARSIER_REPO_URL:-}" ] || [ -n "${TARSIER_REPO_KEYRING:-}" ]; then
+	: "${TARSIER_REPO_URL:?build-iso: TARSIER_REPO_KEYRING needs TARSIER_REPO_URL}"
+	: "${TARSIER_REPO_KEYRING:?build-iso: TARSIER_REPO_URL needs TARSIER_REPO_KEYRING}"
+	case "$TARSIER_REPO_URL" in
+	https://*) ;;
+	*) echo "build-iso: TARSIER_REPO_URL must be an https:// URL" >&2; exit 1 ;;
+	esac
+	inc="$work/config/includes.chroot"
+	install -D -m 644 "$TARSIER_REPO_KEYRING" "$inc/usr/share/keyrings/tarsier-archive-keyring.gpg"
+	sh "$here/repo-sources" "$TARSIER_REPO_URL" >"$work/tarsier.sources"
+	install -D -m 644 "$work/tarsier.sources" "$inc/etc/apt/sources.list.d/tarsier.sources"
+	rm "$work/tarsier.sources"
+fi
+
 mkdir -p "$work/config/packages.chroot"
 for deb in "$debs"/*.deb; do
 	case "$deb" in

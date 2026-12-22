@@ -1,0 +1,16 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts the installer (Calamares) from the live session. Calamares must
+# run as root; the live user has sudo without a password. It is shown on
+# the session's Wayland display: root may open the user's socket, and only
+# the variables Qt needs to find it are passed on.
+set -eu
+
+: "${WAYLAND_DISPLAY:?tarsier-install: run it from the Tarsier session}"
+: "${XDG_RUNTIME_DIR:?tarsier-install: XDG_RUNTIME_DIR is not set}"
+
+exec sudo --non-interactive \
+	--preserve-env=WAYLAND_DISPLAY,XDG_RUNTIME_DIR,LANG,LC_ALL \
+	env QT_QPA_PLATFORM=wayland calamares "$@"

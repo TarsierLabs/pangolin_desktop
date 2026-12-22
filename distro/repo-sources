@@ -1,0 +1,25 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Prints the APT source (deb822) for the Tarsier repository at URL:
+#   distro/repo-sources https://example.org/tarsier > /etc/apt/sources.list.d/tarsier.sources
+# APT trusts it only for packages signed by the Tarsier archive key.
+set -eu
+
+[ $# -eq 1 ] || { echo "usage: repo-sources URL" >&2; exit 2; }
+case "$1" in
+https://* | file:/*) ;;
+*) echo "repo-sources: the URL must be https:// (or file:/ for tests)" >&2; exit 1 ;;
+esac
+case "$1" in
+*[[:space:]]*) echo "repo-sources: the URL must not contain spaces" >&2; exit 1 ;;
+esac
+
+cat <<EOF
+Types: deb
+URIs: $1
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/tarsier-archive-keyring.gpg
+EOF

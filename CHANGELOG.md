@@ -6,6 +6,100 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M7.3 — Installer, signed APT repository and release signing (branch `feature/m7.3-installer-repo`)
+
+This completes M7. The installer and the repository are checked in CI
+only; installing needs a VM.
+
+**Implemented**
+- **Installer** in the live ISO: **Install Tarsier** starts Calamares
+  with Tarsier branding (logo, colours, a slideshow, the version filled in
+  by `build-iso`):
+  - pages: welcome, language and time zone, keyboard, disk, user, summary.
+    Disk can be erased (ext4, btrfs or xfs, optional encryption), shared
+    alongside another system, or partitioned manually;
+  - the first user is an administrator (`sudo`); root stays locked; there
+    is no automatic login;
+  - the live image is copied to the disk, and the live packages (live-boot,
+    live-config, Calamares) are removed;
+  - GRUB gets `quiet splash`. `finish-install`, run in the new system:
+    - installs the GRUB package for the machine (`grub-efi-amd64` or
+      `grub-pc`, stored in the image by a build hook), so kernel and GRUB
+      updates keep the boot loader current;
+    - adds Debian's signed shim and the removable `\EFI\BOOT\BOOTX64.EFI`
+      for Secure Boot;
+    - sets the login screen and removes the installer;
+  - nothing is downloaded and no network request is made (no GeoIP).
+- **Keyboard layout from the system.** `tarsier-labwc-config` and
+  `tarsier-greeter` use `/etc/default/keyboard` (written by the installer)
+  until the user picks a layout in Settings. The file is parsed and
+  checked, never sourced.
+- **Signed APT repository:**
+  - `distro/publish-repo` adds packages with reprepro (trixie/main, amd64
+    and arm64), signs the index and checks the signature with only the
+    exported key, and writes `tarsier-archive-keyring.gpg`;
+  - `distro/repo-sources` prints the deb822 source, with `Signed-By` and
+    https only;
+  - `build-iso` puts the repository into the image when given
+    `TARSIER_REPO_URL` and `TARSIER_REPO_KEYRING`.
+- **Release signing:**
+  - `distro/sign-release` writes and signs `SHA256SUMS` (a detached,
+    armoured signature, `SHA256SUMS.gpg`);
+  - `tool/tarsier-version --tag` names the git tag (`2027.01~rc1` →
+    `v2027.01-rc1`);
+  - the **Release** workflow (`release.yml`) runs on `v*` tags. It refuses
+    a tag that does not match the changelog, builds the packages and the
+    ISO, and creates a draft GitHub release with an unsigned `SHA256SUMS`.
+    Maintainers sign offline; no key is ever stored in CI.
+- **CI:**
+  - the package workflow builds a repository with a throw-away key and
+    checks that APT accepts it, offers the packages from it, and refuses
+    it once its index is changed. It also checks that signed checksums
+    verify;
+  - the ISO workflow checks the installer files, both stored GRUB
+    packages, the signed shim, that the version is filled in, and that
+    every Calamares file is valid YAML;
+  - `make check-session` also syntax-checks the `distro/` scripts and runs
+    the new keyboard tests.
+
+**Files**
+- Added:
+  - `distro/{publish-repo,repo-sources,sign-release}`;
+  - `distro/live/config/hooks/normal/9100-installer-grub.hook.chroot`;
+  - `distro/live/config/includes.chroot/etc/calamares/`: `settings.conf`,
+    15 module configurations, and the branding (`branding.desc`,
+    `show.qml`, `logo.png`, `welcome.png`);
+  - `distro/live/config/includes.chroot/usr/local/bin/tarsier-install`;
+  - `distro/live/config/includes.chroot/usr/local/lib/tarsier-installer/finish-install`;
+  - `distro/live/config/includes.chroot/usr/share/applications/tarsier-install.desktop`;
+  - `.github/workflows/release.yml`;
+  - `tool/test-labwc-config`.
+- Modified:
+  - `distro/build-iso`, `distro/live/config/package-lists/tarsier.list.chroot`;
+  - `system/libexec/{tarsier-labwc-config,tarsier-greeter}`;
+  - `tool/{tarsier-version,test-tarsier-version}`, `Makefile`;
+  - `.github/workflows/{package,iso}.yml`;
+  - `distro/README.md`, `system/README.md`, `docs/RELEASING.md`, the
+    roadmap, the feature gap analysis and the security audit (S-25).
+- Removed: none.
+
+**Dependencies:** no new Dart packages. The image adds calamares, GRUB
+for BIOS and UEFI (signed), shim-signed, efibootmgr, cryptsetup, and the
+btrfs and xfs tools. Publishing needs reprepro and gnupg.
+
+**Tests:** the keyboard tests (7 cases) and the version tool's tag tests
+pass locally with `sh`. The Calamares and workflow YAML parses. The
+repository and signing checks run in CI only, because there is no `gpg`
+on the development machine.
+
+**Known issues**
+- There is no project signing key or repository host yet: the repository
+  is not published and the ISO is built without it.
+- The installer logo is a placeholder monogram.
+- There is no recovery mode, OEM install or arm64 image.
+- The ISO may pass GitHub's 2 GiB release file limit; then it must be
+  hosted elsewhere.
+
 ### M7.2 — Live ISO, login screen and boot splash (branch `feature/m7.2-live-iso`)
 
 The ISO build is checked in CI only; booting it needs a VM.

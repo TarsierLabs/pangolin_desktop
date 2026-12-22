@@ -17,5 +17,24 @@ fi
 export XDG_SESSION_TYPE=wayland
 export GDK_BACKEND=wayland
 
+# The system keyboard layout (/etc/default/keyboard, set by the installer),
+# so passwords are typed with the right layout. Parsed, never sourced;
+# values must look like XKB names.
+keyboard=${TARSIER_SYSTEM_KEYBOARD:-/etc/default/keyboard}
+xkb() {
+	[ -r "$keyboard" ] || return 0
+	tr -d '\r' <"$keyboard" |
+		sed -n "s/^[[:space:]]*$1=[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\}[[:space:]]*\$/\1/p" |
+		grep -Ex -e "$2" | tail -n 1 || true
+}
+layout=$(xkb XKBLAYOUT '[a-z][a-z0-9_-]{0,31}(,[a-z][a-z0-9_-]{0,31}){0,3}')
+if [ -n "$layout" ]; then
+	export XKB_DEFAULT_LAYOUT="$layout"
+	variant=$(xkb XKBVARIANT '[a-z0-9_-]{0,32}(,[a-z0-9_-]{0,32}){0,3}')
+	[ -z "$variant" ] || export XKB_DEFAULT_VARIANT="$variant"
+	options=$(xkb XKBOPTIONS '[a-z0-9_]+:[a-z0-9_+-]+(,[a-z0-9_]+:[a-z0-9_+-]+){0,15}')
+	[ -z "$options" ] || export XKB_DEFAULT_OPTIONS="$options"
+fi
+
 # -s: allow switching to a text console (Ctrl+Alt+F2) from the login screen.
 exec cage -s -- /usr/lib/tarsier/shell/pangolin_desktop --greeter

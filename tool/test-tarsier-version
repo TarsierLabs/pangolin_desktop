@@ -40,6 +40,21 @@ check 0 --release 'tarsier-desktop (2027.01~rc2) trixie; urgency=medium'
 check 1 --release 'tarsier-desktop (2027.01) UNRELEASED; urgency=medium'
 check 1 --release 'tarsier-desktop (2027.01~dev1) trixie; urgency=medium'
 
+# tag <expected> <first changelog line>
+tag() {
+	printf '%s\n\n  * x\n' "$2" >"$tmp"
+	got=$(TARSIER_CHANGELOG=$tmp "$tool" --release --tag 2>/dev/null) || got="(failed)"
+	if [ "$got" != "$1" ]; then
+		echo "FAIL: tag of '$2': got $got, expected $1"
+		failures=$((failures + 1))
+	fi
+}
+tag v2027.01 'tarsier-desktop (2027.01) trixie; urgency=medium'
+tag v2027.01.3 'tarsier-desktop (2027.01.3) trixie; urgency=medium'
+tag v2027.01-rc1 'tarsier-desktop (2027.01~rc1) trixie; urgency=medium'
+tag '(failed)' 'tarsier-desktop (2027.01~dev1) trixie; urgency=medium'
+check 2 --bogus 'tarsier-desktop (2027.01) trixie; urgency=medium'
+
 if TARSIER_CHANGELOG=$tmp.missing "$tool" >/dev/null 2>&1; then
 	echo "FAIL: a missing changelog is accepted"
 	failures=$((failures + 1))

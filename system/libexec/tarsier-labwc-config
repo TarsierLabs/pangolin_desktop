@@ -80,6 +80,26 @@ touchpad_pointer_speed=$(value touchpad_pointer_speed "$speed" 0)
 mouse_natural_scroll=$(value mouse_natural_scroll "$yesno" no)
 mouse_pointer_speed=$(value mouse_pointer_speed "$speed" 0)
 
+# Without a layout of the user's own, the system's (/etc/default/keyboard,
+# written by the installer and by dpkg-reconfigure keyboard-configuration).
+# Parsed like input.conf, never sourced; quotes around values are allowed.
+sysvalue() {
+	found=""
+	if [ -r "$system_keyboard" ]; then
+		found=$(tr -d '\r' <"$system_keyboard" |
+			sed -n "s/^[[:space:]]*$1=[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\}[[:space:]]*\$/\1/p" |
+			grep -Ex -e "$2" | tail -n 1) || true
+	fi
+	echo "$found"
+}
+system_keyboard="${TARSIER_SYSTEM_KEYBOARD:-/etc/default/keyboard}"
+if [ -z "$layout" ]; then
+	layout=$(sysvalue XKBLAYOUT "$xkb_list")
+	variant=""
+	[ -z "$layout" ] || variant=$(sysvalue XKBVARIANT "$xkb_variants")
+	[ -n "$options" ] || options=$(sysvalue XKBOPTIONS "$xkb_options")
+fi
+
 # A variant only makes sense with a layout.
 if [ -z "$layout" ]; then variant=""; fi
 if [ "$repeat_delay" -lt 150 ]; then repeat_delay=150; fi

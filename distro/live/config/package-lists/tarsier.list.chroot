@@ -33,6 +33,23 @@ firmware-brcm80211
 intel-microcode
 amd64-microcode
 
+# Installer (Calamares) and what it installs with: boot loaders for BIOS
+# and UEFI (signed for Secure Boot), disk encryption and file systems.
+calamares
+qt6-wayland
+qtwayland5
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+ucf
+cryptsetup
+cryptsetup-initramfs
+btrfs-progs
+xfsprogs
+dosfstools
+
 # Everyday basics
 sudo
 locales

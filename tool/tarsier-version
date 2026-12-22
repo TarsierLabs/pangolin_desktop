@@ -11,15 +11,20 @@
 #   ...~devN         a development snapshot (2027.01~dev3)
 #
 # With --release it also refuses a development snapshot and an UNRELEASED
-# entry, for use before tagging. TARSIER_CHANGELOG overrides the file.
+# entry, for use before tagging. With --tag it prints the git tag of the
+# version instead: "v" and the version, with "~" (not allowed in git refs)
+# as "-" (2027.01~rc1 -> v2027.01-rc1). TARSIER_CHANGELOG overrides the file.
 set -eu
 
 release=no
-case "${1:-}" in
+tag=no
+for arg in "$@"; do
+	case "$arg" in
 	--release) release=yes ;;
-	'') ;;
-	*) echo "usage: tarsier-version [--release]" >&2; exit 2 ;;
-esac
+	--tag) tag=yes ;;
+	*) echo "usage: tarsier-version [--release] [--tag]" >&2; exit 2 ;;
+	esac
+done
 
 changelog=${TARSIER_CHANGELOG:-$(dirname "$0")/../debian/changelog}
 [ -r "$changelog" ] || { echo "tarsier-version: cannot read $changelog" >&2; exit 1; }
@@ -51,4 +56,8 @@ if [ "$release" = yes ]; then
 	fi
 fi
 
-printf '%s\n' "$version"
+if [ "$tag" = yes ]; then
+	printf 'v%s\n' "$version" | tr '~' '-'
+else
+	printf '%s\n' "$version"
+fi

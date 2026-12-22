@@ -175,7 +175,10 @@ settings no longer apply.
 
 ## Keyboard, mouse and touchpad
 
-Settings › Keyboard & Mouse writes `~/.config/tarsier/input.conf`.
+Settings › Keyboard & Mouse writes `~/.config/tarsier/input.conf`. Until
+the user picks a layout there, the system layout from
+`/etc/default/keyboard` (set by the installer, or by `dpkg-reconfigure
+keyboard-configuration`) is used; the login screen uses it too.
 `tarsier-labwc-config` turns it into the labwc directory for the session:
 
 1. it copies `/usr/share/tarsier/labwc` to `$XDG_RUNTIME_DIR/tarsier/labwc`;

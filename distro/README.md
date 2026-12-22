@@ -10,7 +10,9 @@ configuration for a Debian 13 (trixie) live system with Tarsier Desktop:
   `live`) is logged in once automatically; after logging out, the login
   screen appears;
 - the session services Tarsier uses (PipeWire, NetworkManager, BlueZ,
-  PackageKit, firewalld, Flatpak), common firmware, Firefox.
+  PackageKit, firewalld, Flatpak), common firmware, Firefox;
+- the installer: **Install Tarsier** in the launcher (Calamares with
+  Tarsier branding).
 
 The image is amd64 only for now.
 
@@ -52,6 +54,58 @@ qemu-system-x86_64 -enable-kvm -m 4G -smp 2 -machine q35,smm=on \
 first). In VirtualBox, create a "Debian (64-bit)" VM with 4 GB of memory,
 enable EFI if wanted, and attach the ISO.
 
+## Installer
+
+**Install Tarsier** (`/usr/local/bin/tarsier-install`) starts Calamares as
+root on the live session's display. It asks for the language, time zone,
+keyboard, disk (erase, alongside or manual; ext4, btrfs or xfs; optional
+encryption) and the first user, who is an administrator; root stays
+locked. It then:
+
+1. copies the live image to the disk and configures it for the machine
+   (fstab and crypttab, locale, keyboard in `/etc/default/keyboard`, user,
+   host name, network connections);
+2. removes the live-only packages (live-boot, live-config, Calamares);
+3. installs GRUB with `quiet splash`, then runs `finish-install` in the new
+   system. That step installs the GRUB package for the machine
+   (`grub-efi-amd64` or `grub-pc`, stored in the image so nothing is
+   downloaded), adds Debian's signed shim for Secure Boot (UEFI) and the
+   removable `\EFI\BOOT\BOOTX64.EFI`, sets the login screen without
+   automatic login, and removes the installer.
+
+Nothing is downloaded during the installation, and the installer makes no
+network requests (no GeoIP lookup).
+
+## APT repository
+
+Installed systems get `tarsier-desktop` updates from a signed APT
+repository, through PackageKit (Settings › Updates and the update
+notices), like every other Debian package.
+
+```sh
+# Maintainer, with the archive key in the GnuPG keyring:
+TARSIER_SIGNING_KEY=<fingerprint> distro/publish-repo debs repo
+rsync -a repo/ <host>:/srv/tarsier/            # any static web server
+```
+
+`publish-repo` adds the packages with reprepro (suite `trixie`, component
+`main`, amd64 and arm64), signs the index (`InRelease`, `Release.gpg`),
+checks the signature with only the exported key, and writes the public key
+to `repo/tarsier-archive-keyring.gpg`. A client needs that key and the
+source from `distro/repo-sources`:
+
+```sh
+sudo install -m 644 tarsier-archive-keyring.gpg /usr/share/keyrings/
+distro/repo-sources https://<host>/tarsier | sudo tee /etc/apt/sources.list.d/tarsier.sources
+```
+
+The source has `Signed-By`, so the Tarsier key is trusted for this
+repository only, never for Debian's. To put the repository into the ISO,
+build it with both `TARSIER_REPO_URL` (https) and `TARSIER_REPO_KEYRING`.
+
+CI checks this with a throw-away key: APT must accept the repository,
+offer the packages from it, and refuse it once its index is changed.
+
 ## Layout
 
 | Path | Purpose |
@@ -61,3 +115,10 @@ enable EFI if wanted, and attach the ISO.
 | `live/config/package-lists/tarsier.list.chroot` | Packages in the image |
 | `live/config/includes.chroot/etc/greetd/config.toml` | Login configuration of the live system |
 | `live/config/hooks/normal/9000-tarsier.hook.chroot` | Selects the boot splash, enables greetd, gives the greeter GPU access |
+| `live/config/hooks/normal/9100-installer-grub.hook.chroot` | Stores `grub-pc` and `grub-efi-amd64` in the image for the installer |
+| `live/config/includes.chroot/etc/calamares/` | Installer: module sequence, module settings, branding and slideshow |
+| `live/config/includes.chroot/usr/local/bin/tarsier-install` | Starts the installer from the live session |
+| `live/config/includes.chroot/usr/local/lib/tarsier-installer/finish-install` | Last installer step, in the installed system |
+| `publish-repo` | Adds packages to the signed APT repository |
+| `repo-sources` | Prints the APT source (deb822, `Signed-By`) for the repository |
+| `sign-release` | Writes and signs `SHA256SUMS` for a release |

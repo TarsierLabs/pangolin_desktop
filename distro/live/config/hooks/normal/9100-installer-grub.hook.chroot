@@ -1,0 +1,14 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Stores the two GRUB packages in the image for the installer, which
+# installs the one the machine needs (finish-install). They cannot both be
+# installed in the live system: grub-pc and grub-efi-amd64 conflict.
+set -eu
+
+dir=/usr/local/lib/tarsier-installer/debs
+mkdir -p "$dir"
+cd "$dir"
+apt-get download grub-pc grub-efi-amd64
+ls grub-pc_*.deb grub-efi-amd64_*.deb
