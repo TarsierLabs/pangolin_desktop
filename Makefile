@@ -1,14 +1,15 @@
-.PHONY: all run_unit clean format lint run_web run build
+.PHONY: all test run_unit clean format lint run_web run build
 
-all: lint format build
+all: lint test build
 
-run_unit: ## Runs unit tests
+test: ## Runs unit and widget tests
 	@echo "Running flutter test..."
 	@flutter test || (echo "Error while running tests"; exit 1)
 
+run_unit: test
+
 clean: ## Cleans the environment
 	@echo "Cleaning the project..."
-	@rm -rf pubspec.lock
 	@flutter clean
 
 format:
@@ -17,7 +18,7 @@ format:
 
 lint:
 	@echo "Verifying code..."
-	@dart analyze . || (echo "Error in project"; exit 1)
+	@flutter analyze --no-fatal-infos lib test || (echo "Error in project"; exit 1)
 
 run_web:
 ifdef browser

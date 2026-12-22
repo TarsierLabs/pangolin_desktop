@@ -8,7 +8,9 @@
 .buildlog/
 .history
 .svn/
-pubspec.lock
+# The shell is an application: commit its root pubspec.lock for reproducible
+# builds. Vendored packages are libraries; their lock files are not used.
+/packages/**/pubspec.lock
 # IntelliJ related
 *.iml
 *.ipr
@@ -32,7 +34,6 @@ pubspec.lock
 /build/
 /ios/
 /android/
-/test
 
 # Web related
 lib/generated_plugin_registrant.dart
