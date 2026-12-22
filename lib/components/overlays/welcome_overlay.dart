@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 
 class WelcomeOverlay extends ShellOverlay {
   WelcomeOverlay({super.key}) : super(id: "welcome");
@@ -68,29 +69,33 @@ class _WelcomeScreenState extends State<_WelcomeScreen>
         clipBehavior: Clip.antiAlias,
         child: Stack(
           children: [
+            // The leafy right edge of a Tarsier wallpaper, faded into the card.
             Positioned(
               top: 0,
               right: 0,
-              child: Image.asset(
-                darkMode
-                    ? 'assets/images/other/developer-dark.png'
-                    : 'assets/images/other/developer-white.png',
-                fit: BoxFit.cover,
-                filterQuality: FilterQuality.high,
-                height: 256,
-                width: 256,
+              bottom: 0,
+              width: 220,
+              child: ShaderMask(
+                shaderCallback: (rect) => const LinearGradient(
+                  colors: [Color(0x00FFFFFF), Color(0xFFFFFFFF)],
+                  stops: [0, 0.6],
+                ).createShader(rect),
+                blendMode: BlendMode.dstIn,
+                child: Image.asset(
+                  'assets/images/wallpapers/tarsier-leaves.png',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  filterQuality: FilterQuality.medium,
+                  cacheHeight: 960,
+                ),
               ),
             ),
             Positioned(
               top: 40,
               left: 40,
-              child: Image.asset(
-                darkMode
-                    ? 'assets/images/logos/dahliaOS-white.png'
-                    : 'assets/images/logos/dahliaOS-modern.png',
-                filterQuality: FilterQuality.high,
-                fit: BoxFit.cover,
-                height: 32,
+              child: TarsierLockup(
+                height: 36,
+                textColor: darkMode ? Colors.white : TarsierColors.forest,
               ),
             ),
             const Positioned(
@@ -109,7 +114,7 @@ class _WelcomeScreenState extends State<_WelcomeScreen>
                     ),
                   ),
                   Text(
-                    "\nFor now, dahliaOS is pre-release software. Some features are incomplete, applications may not work as expected, and the experience may not be stable on certain devices. \n\nWe are always looking to improve our software, so feel free to share feedback with us on any of our social media. Have fun!",
+                    "\nTarsier is pre-release software. Some features are incomplete, and applications may not yet work as expected on every device.\n\nYour feedback helps: tell us what works and what does not. Have fun!",
                     style: TextStyle(
                       fontSize: 16,
                       fontFamily: "Roboto",

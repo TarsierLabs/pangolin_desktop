@@ -22,6 +22,7 @@ import 'package:pangolin/core/greetd/greetd.dart';
 import 'package:pangolin/core/greetd/login_sessions.dart';
 import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/greeter/greeter_controller.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 
 /// The login screen: a clock, the user list (or a user name field), PAM's
 /// questions, the session choice and power buttons.
@@ -38,13 +39,29 @@ class GreeterView extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFF1B2330), Color(0xFF0D1117)],
+            colors: [TarsierColors.forest, TarsierColors.forestDeep],
           ),
         ),
         child: ListenableBuilder(
           listenable: controller,
           builder: (context, _) => Stack(
             children: [
+              // The default Tarsier wallpaper, from the same bundle; the
+              // gradient above shows if it cannot be loaded.
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/wallpapers/tarsier-canopy.png',
+                  fit: BoxFit.cover,
+                  cacheWidth: 1920,
+                  excludeFromSemantics: true,
+                  errorBuilder: (context, error, stack) => const SizedBox(),
+                ),
+              ),
+              const Positioned(
+                left: 24,
+                bottom: 20,
+                child: TarsierLockup(height: 32, textColor: Colors.white),
+              ),
               const Positioned(top: 48, left: 0, right: 0, child: GreeterClock()),
               Center(
                 child: ConstrainedBox(

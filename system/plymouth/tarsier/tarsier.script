@@ -5,8 +5,9 @@
 # plugin (plymouth-label); without it only the progress bar is drawn.
 # Passwords (encrypted disks) and questions are asked below the bar.
 
-Window.SetBackgroundTopColor(0.106, 0.137, 0.188);
-Window.SetBackgroundBottomColor(0.051, 0.067, 0.090);
+# Forest green, the Tarsier palette (#0b2a1c to #04120b).
+Window.SetBackgroundTopColor(0.043, 0.165, 0.110);
+Window.SetBackgroundBottomColor(0.016, 0.071, 0.043);
 
 screen.x = Window.GetX();
 screen.y = Window.GetY();
@@ -19,7 +20,12 @@ fun centre_x(image) {
 
 title.image = Image.Text("Tarsier", 1, 1, 1, 1, "Sans 32");
 title.sprite = Sprite(title.image);
-title.sprite.SetPosition(centre_x(title.image), screen.y + screen.h / 2 - title.image.GetHeight() - 24, 10);
+title.y = screen.y + screen.h / 2 - title.image.GetHeight() - 24;
+title.sprite.SetPosition(centre_x(title.image), title.y, 10);
+
+logo.image = Image("logo.png");
+logo.sprite = Sprite(logo.image);
+logo.sprite.SetPosition(centre_x(logo.image), title.y - logo.image.GetHeight() - 16, 10);
 
 box.image = Image("progress-box.png");
 box.sprite = Sprite(box.image);

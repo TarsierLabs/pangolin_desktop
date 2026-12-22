@@ -6,6 +6,7 @@ import 'package:pangolin/core/greetd/login_sessions.dart';
 import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/greeter/greeter_app.dart';
 import 'package:pangolin/greeter/greeter_controller.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 
 import '../core/fakes/fake_logind.dart';
 import '../core/greetd/greetd_test.dart' show FakeGreetdConnection;
@@ -179,7 +180,9 @@ void main() {
       expect(find.text('Ana Silva'), findsOneWidget);
       expect(find.byTooltip('Shut Down'), findsOneWidget);
       expect(find.byTooltip('Restart'), findsOneWidget);
-      expect(find.text('Tarsier'), findsOneWidget); // session menu
+      // The session menu, besides the wordmark.
+      expect(find.text('Tarsier'), findsNWidgets(2));
+      expect(find.descendant(of: find.byType(TarsierLockup), matching: find.text('Tarsier')), findsOneWidget);
       await tester.tap(find.text('Ana Silva'));
       await tester.pump();
       expect(find.text('Password'), findsOneWidget);

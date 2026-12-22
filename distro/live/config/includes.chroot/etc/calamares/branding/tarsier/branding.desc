@@ -33,7 +33,7 @@ slideshow: "show.qml"
 slideshowAPI: 2
 
 style:
-  SidebarBackground: "#1B2330"
+  SidebarBackground: "#0B2A1C"
   SidebarText: "#FFFFFF"
   SidebarTextCurrent: "#FFFFFF"
-  SidebarBackgroundCurrent: "#2E5BB8"
+  SidebarBackgroundCurrent: "#078D48"

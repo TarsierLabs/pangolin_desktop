@@ -118,5 +118,5 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 | Crash reporting | 🟡 **M8.1:** errors the code does not catch (framework and asynchronous) are logged at SEVERE to the journal, and systemd restarts a crashed shell. Nothing is sent off the machine, and there is no core-dump collection. |
 | Reproducible dependency resolution | ✅ All dependencies are vendored in `packages/` (see `packages/VENDORED.md`), and the root `pubspec.lock` is committed. |
 | Robustness against hostile input | 🟡 **M8.1:** seeded fuzz tests for the parsers and D-Bus entry points, and validated D-Bus images. No coverage-guided fuzzing. |
-| Tarsier branding | ❌ (all dahliaOS/Pangolin) |
+| Tarsier branding | 🟡 **Branding:** Tarsier logo, icon theme, four wallpapers (forest greens and Bohol's Chocolate Hills), a green default accent, and a green greeter, boot splash, installer, lock screen and window decorations, all generated from code (`docs/BRANDING.md`). The dahliaOS logos and wallpapers are removed. Left to do: the internal `pangolin` package and binary names, the dahliaOS online wallpaper source, and the locale strings inherited from upstream. |
 | Changelog | ❌ → started in M1 |

@@ -99,8 +99,11 @@ class _WallpaperPickerState extends State<WallpaperPicker>
     BuildContext context,
     CustomizationService service,
   ) {
-    final List<ImageResource> recentWallpapers =
-        service.recentWallpapers.reversed.toList();
+    // Bundled pictures that are no longer shipped (saved by an older
+    // version) are left out of the history.
+    final List<ImageResource> recentWallpapers = service.recentWallpapers.reversed
+        .where((w) => w.subtype != ImageResourceType.dahlia || bundledWallpapers.contains(w.value))
+        .toList();
     final bool online = _privacy.onlineWallpapers;
 
     return GestureDetector(

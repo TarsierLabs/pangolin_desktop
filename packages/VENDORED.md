@@ -33,6 +33,7 @@ here, so that an upgrade does not drop it silently.
 | File | Change | Why | Since |
 |---|---|---|---|
 | `dbus.dart/lib/src/dbus_client.dart` (`DBusClient.session`) | When `DBUS_SESSION_BUS_ADDRESS` is unset, the fallback reads `XDG_RUNTIME_DIR` instead of `XDG_USER_DIR` | Upstream 0.7.14 reads a variable nobody sets, so it always guessed `/run/user/<uid>` and ignored the real runtime directory | M8.1 |
+| `dahlia/shared/lib/services/customization.dart` (`Preference`) | The default accent is `green` (was `orange`), and the default wallpaper is `images/wallpapers/tarsier-canopy.png` (was dahliaOS's `lucerne.png`) | Tarsier branding. The dahliaOS wallpapers are no longer shipped | Branding |
 
 ## Open issues
 

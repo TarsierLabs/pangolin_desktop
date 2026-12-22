@@ -27,6 +27,7 @@ import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/greeter/greeter_controller.dart';
 import 'package:pangolin/greeter/greeter_view.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
 /// The greeter's backend on this machine. greetd passes its socket in
@@ -83,7 +84,7 @@ class _GreeterAppState extends State<GreeterApp> {
     return MaterialApp(
       title: 'Tarsier',
       debugShowCheckedModeBanner: false,
-      theme: createZenitTheme(brightness: Brightness.dark),
+      theme: createZenitTheme(brightness: Brightness.dark, primaryColor: TarsierColors.green),
       home: GreeterView(controller: _controller),
     );
   }

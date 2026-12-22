@@ -190,9 +190,7 @@ class _QsMainState extends State<QsMain> {
     // Action Button Bar
     final List<Widget> qsActionButton = [
       QuickActionButton(
-        leading: const FlutterLogo(
-          size: 18,
-        ),
+        leading: const Icon(Icons.account_circle_outlined, size: 18),
         title: username,
         onPressed: () => QsController.pushRoute(context, "/pages/account"),
         margin: EdgeInsets.zero,

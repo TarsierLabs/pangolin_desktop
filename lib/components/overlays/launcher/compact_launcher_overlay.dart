@@ -18,6 +18,7 @@ import 'dart:async';
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:pangolin/components/overlays/launcher/app_launcher_button.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/shell.dart';
@@ -114,7 +115,7 @@ class CompactLauncher extends StatelessWidget {
             children: [
               const QuickActionButton(
                 margin: EdgeInsets.only(left: 16.0, right: 16.0, top: 16.0),
-                leading: FlutterLogo(),
+                leading: TarsierLogo(size: 24),
               ),
               const Spacer(),
               if (ActionManager.canOpenSettings)

@@ -8,7 +8,8 @@
 set -eu
 
 state="${XDG_STATE_HOME:-$HOME/.local/state}/tarsier/wallpaper"
-default=/usr/share/backgrounds/tarsier/default.jpg
+# The default wallpaper ships inside the shell bundle (no second copy).
+default=/usr/lib/tarsier/shell/data/flutter_assets/assets/images/wallpapers/tarsier-canopy.png
 
 if [ -r "$state" ]; then
 	exec swaybg --mode fill --image "$state"
@@ -16,4 +17,4 @@ fi
 if [ -r "$default" ]; then
 	exec swaybg --mode fill --image "$default"
 fi
-exec swaybg --color '#1e1f24'
+exec swaybg --color '#0b2a1c'

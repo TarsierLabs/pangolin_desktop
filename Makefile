@@ -91,6 +91,11 @@ install-session: check-session
 	install -m644 system/labwc/rc.xml system/labwc/menu.xml system/labwc/environment \
 		system/labwc/autostart system/labwc/shutdown $(DESTDIR)$(PREFIX)/share/tarsier/labwc/
 	install -Dm644 system/themes/Tarsier/labwc/themerc $(DESTDIR)$(PREFIX)/share/themes/Tarsier/labwc/themerc
+	install -Dm644 system/icons/hicolor/scalable/apps/tarsier.svg $(DESTDIR)$(PREFIX)/share/icons/hicolor/scalable/apps/tarsier.svg
+	for s in 16 24 32 48 64 128 256 512; do \
+		install -Dm644 system/icons/hicolor/$${s}x$${s}/apps/tarsier.png \
+			$(DESTDIR)$(PREFIX)/share/icons/hicolor/$${s}x$${s}/apps/tarsier.png || exit 1; \
+	done
 	install -d $(DESTDIR)$(PREFIX)/lib/systemd/user
 	install -m644 system/systemd/user/tarsier-session.target system/systemd/user/tarsier-shell.service \
 		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service \
@@ -103,6 +108,7 @@ install-plymouth:
 	install -d $(DESTDIR)$(PREFIX)/share/plymouth/themes/tarsier
 	install -m644 system/plymouth/tarsier/tarsier.plymouth system/plymouth/tarsier/tarsier.script \
 		system/plymouth/tarsier/progress-box.png system/plymouth/tarsier/progress-bar.png \
+		system/plymouth/tarsier/logo.png \
 		$(DESTDIR)$(PREFIX)/share/plymouth/themes/tarsier/
 
 version: ## Prints the version from debian/changelog

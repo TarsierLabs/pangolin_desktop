@@ -23,7 +23,7 @@ Presentation {
 
     Rectangle {
         anchors.fill: parent
-        color: "#1B2330"
+        color: "#0B2A1C"
         z: -1
     }
 
@@ -41,7 +41,7 @@ Presentation {
             }
             Text {
                 width: parent.width
-                color: "#C8D1DC"
+                color: "#BDEFD0"
                 font.pixelSize: 16
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
@@ -64,7 +64,7 @@ Presentation {
             }
             Text {
                 width: parent.width
-                color: "#C8D1DC"
+                color: "#BDEFD0"
                 font.pixelSize: 16
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
@@ -87,7 +87,7 @@ Presentation {
             }
             Text {
                 width: parent.width
-                color: "#C8D1DC"
+                color: "#BDEFD0"
                 font.pixelSize: 16
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter

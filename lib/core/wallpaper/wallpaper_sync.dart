@@ -100,11 +100,9 @@ class WallpaperSync {
   Future<void> restartUnit() async {
     final String? systemctl = findExecutable('systemctl', pathEnv, runner.isExecutable);
     if (systemctl == null) throw StateError('systemctl not found');
-    final ProcessResult result =
-        await runner.run(systemctl, ['--user', 'restart', unit]);
+    final ProcessResult result = await runner.run(systemctl, ['--user', 'restart', unit]);
     if (result.exitCode != 0) {
-      throw ProcessException(systemctl, ['--user', 'restart', unit],
-          result.stderr.toString().trim(), result.exitCode);
+      throw ProcessException(systemctl, ['--user', 'restart', unit], result.stderr.toString().trim(), result.exitCode);
     }
   }
 }

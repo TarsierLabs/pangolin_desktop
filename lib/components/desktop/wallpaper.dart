@@ -44,11 +44,14 @@ class WallpaperLayer extends StatelessWidget
               final bool blocked =
                   wallpaper.subtype == ImageResourceType.network &&
                       !PrivacyService.current.onlineWallpapers;
+              // A bundled wallpaper that is no longer shipped (saved by an
+              // older version) falls back to the default as well.
+              final bool bundled = wallpaper.subtype == ImageResourceType.dahlia;
               return ResourceImage(
-                resource: blocked
+                resource: blocked || bundled
                     ? ImageResource(
                         type: ImageResourceType.dahlia,
-                        value: bundledWallpapers.last,
+                        value: blocked ? defaultWallpaper : bundledOrDefault(wallpaper.value),
                       )
                     : wallpaper,
                 fit: BoxFit.cover,

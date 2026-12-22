@@ -6,6 +6,105 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Branding — the Tarsier visual identity, in green (branch `feature/branding-green`)
+
+**Implemented**
+- **Logo:** a tarsier face (ears, large amber eyes, small nose) on a green
+  rounded square. It is defined once in
+  `lib/widgets/branding/tarsier_logo.dart`, which provides:
+  - `TarsierLogo`, a vector widget;
+  - `TarsierLockup`, the logo with the wordmark;
+  - a PNG painter;
+  - an SVG writer;
+  - `TarsierColors`, the palette.
+- **Icon theme:** `tarsier` in hicolor (16–512 px and scalable), installed by
+  `make install-session`. The installer's launcher uses it.
+- **Wallpapers:** four new 4K wallpapers: Canopy (the default), Canopy
+  Light, Leaves, and Bohol. Bohol shows the Chocolate Hills of Bohol, home of
+  the Philippine tarsier: haystack hills with chocolate-brown tops in the
+  morning mist.
+  - The dahliaOS wallpapers (`lucerne.png`, `modern.png`) are removed. A
+    saved setting that names one falls back to the default, and the
+    picker's history leaves them out.
+  - `tarsier-wallpaper` falls back to the default inside the shell bundle,
+    so a missing user choice no longer leaves a plain colour. Before, it
+    named a file that nothing installed.
+- **Green theme:**
+  - new accounts get the green accent (`#078D48`) by default, instead of
+    orange;
+  - forest green (`#0B2A1C`) is the dark background of the login screen
+    (which now shows the default wallpaper and the lockup), the boot splash
+    (which now shows the logo, and has a green progress bar), the
+    installer's sidebar and slideshow, and the lock screen (which has green
+    rings);
+  - labwc window decorations are tinted green, with a green active border
+    and menu highlight.
+- **Shell:**
+  - the welcome screen shows the Tarsier lockup, a leaf image and Tarsier
+    text, instead of the dahliaOS logo and the orange Pangolin code image;
+  - the Flutter logo placeholders are replaced: by the Tarsier logo in the
+    compact launcher, and by an account icon in quick settings.
+- **Web demo:** Tarsier icons, favicon, manifest and page metadata (green
+  theme colour; no dahliaOS links).
+- **README** rewritten for Tarsier, with the upstream credit kept.
+  **`docs/BRANDING.md`** documents the logo rules, the palette, the
+  wallpapers and how to regenerate them.
+- **Generator:** `tool/branding/render_branding_test.dart` renders every
+  image with fixed seeds; two runs give byte-identical files. Run it with
+  `flutter test tool/branding/render_branding_test.dart`.
+
+**Files**
+- Added:
+  - `lib/widgets/branding/tarsier_logo.dart`;
+  - `tool/branding/render_branding_test.dart`;
+  - `test/widgets/branding_test.dart`;
+  - `docs/BRANDING.md`;
+  - `assets/images/logos/tarsier.png`;
+  - `assets/images/wallpapers/tarsier-{canopy,canopy-light,leaves,bohol}.png`;
+  - `system/icons/hicolor/**/tarsier.{png,svg}`;
+  - `system/plymouth/tarsier/logo.png`.
+- Modified:
+  - `lib/core/wallpaper/local_wallpapers.dart`;
+  - `lib/components/desktop/{wallpaper,wallpaper_picker}.dart`;
+  - `lib/components/overlays/welcome_overlay.dart`;
+  - `lib/components/overlays/launcher/compact_launcher_overlay.dart`;
+  - `lib/components/overlays/quick_settings/quick_settings_overlay.dart`;
+  - `lib/greeter/{greeter_view,greeter_app}.dart`;
+  - `packages/dahlia/shared/lib/services/customization.dart` (the default
+    accent and wallpaper; recorded in `packages/VENDORED.md`);
+  - `system/libexec/tarsier-wallpaper`, `system/plymouth/tarsier/*`,
+    `system/swaylock/config`, `system/themes/Tarsier/labwc/themerc`;
+  - the Calamares branding and `tarsier-install.desktop`;
+  - `web/*`, `Makefile`, `README.md`, `test/greeter/greeter_test.dart`;
+  - the roadmap and the feature gap analysis.
+- Removed:
+  - `assets/images/logos/{dahliaOS-modern,dahliaOS-white,pangolin}.png`;
+  - `assets/images/wallpapers/{lucerne,modern}.png`;
+  - `assets/images/other/developer-{dark,white}.png`.
+
+  The images in the bundle total about 3 MB less than before.
+
+**Dependencies:** none new. The generator uses Roboto from the Flutter
+SDK.
+
+**Tests:**
+- `flutter test`: 518 passed, 5 skipped. The new tests check:
+  - the logo widget renders and is labelled;
+  - the committed SVG matches the logo code;
+  - every icon size exists;
+  - the bundled wallpapers exist, and the defaults are Tarsier's;
+  - every asset path in `lib/` exists.
+- `flutter analyze`: only the 5 known warnings.
+- `flutter build web` succeeds.
+
+**Known issues**
+- Not yet seen on the VM: the boot splash, the greeter, the installer, the
+  lock screen and the window decorations.
+- The internal `pangolin` package and binary names, the opt-in dahliaOS
+  online wallpaper source, and upstream locale strings that name dahliaOS
+  remain.
+- Accounts that already saved an accent keep it.
+
 ### M8.1 — Security hardening and robustness (branch `feature/m8.1-hardening`)
 
 **Implemented**

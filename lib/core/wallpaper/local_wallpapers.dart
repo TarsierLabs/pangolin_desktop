@@ -17,11 +17,23 @@ limitations under the License.
 import 'package:path/path.dart' as p;
 import 'package:pangolin/core/apps/mime_apps.dart' show DirectoryLister;
 
-/// Wallpapers shipped in the app bundle (paths below `assets/`).
+/// Wallpapers shipped in the app bundle (paths below `assets/`), rendered by
+/// `tool/branding/render_branding_test.dart`.
 const List<String> bundledWallpapers = [
-  'images/wallpapers/modern.png',
-  'images/wallpapers/lucerne.png',
+  defaultWallpaper,
+  'images/wallpapers/tarsier-canopy-light.png',
+  'images/wallpapers/tarsier-leaves.png',
+  'images/wallpapers/tarsier-bohol.png',
 ];
+
+/// The wallpaper of a new account. dahlia_shared's `Preference.wallpaper`
+/// default names the same file, and `tarsier-wallpaper` draws it too.
+const String defaultWallpaper = 'images/wallpapers/tarsier-canopy.png';
+
+/// [assetPath] if it is a bundled wallpaper, else [defaultWallpaper]. A
+/// setting saved by an older version can name a picture that is no longer
+/// shipped (the dahliaOS wallpapers were removed).
+String bundledOrDefault(String assetPath) => bundledWallpapers.contains(assetPath) ? assetPath : defaultWallpaper;
 
 const Set<String> wallpaperExtensions = {'.jpg', '.jpeg', '.png', '.webp'};
 
