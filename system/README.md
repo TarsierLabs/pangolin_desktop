@@ -49,7 +49,8 @@ Debian 13 / Ubuntu 24.04 packages:
 
 ```sh
 sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
-    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice xkb-data foot
+    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice xkb-data foot \
+    packagekit firewalld
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
     libgtk-layer-shell-dev libwayland-dev libxml2-utils
@@ -60,8 +61,22 @@ sudo make install-session
 Log out and pick **Tarsier** in the display manager. Without a display
 manager, run `tarsier-session` from a text console.
 
-## Debugging
+### Updates and firewall
 
+Settings › Updates uses PackageKit (`packagekit`, which also installs the
+`packagekit-offline-update` service). "Restart & Install" downloads the
+updates, then `pk-offline-update` installs them in `system-update.target`
+during the restart, while no desktop application runs.
+
+Settings › Firewall uses firewalld. Debian does not install a firewall by
+default; with `firewalld` installed, the default zone (`public`) blocks
+incoming connections except SSH and DHCPv6. Settings never enables it
+silently: turning it on is a user action, authorized by polkit.
+
+Both daemons ask polkit for every change, through the session's polkit
+agent (`tarsier-polkit-agent`). No Tarsier helper runs as root.
+
+## Debugging
 ```sh
 journalctl --user -u tarsier-shell -f      # shell log
 systemctl --user restart tarsier-shell     # restart only the shell

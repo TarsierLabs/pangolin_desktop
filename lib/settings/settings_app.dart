@@ -30,11 +30,13 @@ import 'package:pangolin/settings/pages/bluetooth_page.dart';
 import 'package:pangolin/settings/pages/datetime_page.dart';
 import 'package:pangolin/settings/pages/default_apps_page.dart';
 import 'package:pangolin/settings/pages/display_page.dart';
+import 'package:pangolin/settings/pages/firewall_page.dart';
 import 'package:pangolin/settings/pages/input_page.dart';
 import 'package:pangolin/settings/pages/network_page.dart';
 import 'package:pangolin/settings/pages/power_page.dart';
 import 'package:pangolin/settings/pages/privacy_page.dart';
 import 'package:pangolin/settings/pages/sound_page.dart';
+import 'package:pangolin/settings/pages/updates_page.dart';
 import 'package:pangolin/settings/pages/users_page.dart';
 import 'package:pangolin/utils/other/logging.dart';
 import 'package:zenit_ui/zenit_ui.dart';
@@ -49,9 +51,11 @@ enum SettingsPageId {
   appearance('appearance', 'Appearance', Icons.palette_rounded),
   power('power', 'Power & Lock', Icons.power_settings_new_rounded),
   privacy('privacy', 'Privacy', Icons.privacy_tip_outlined),
+  firewall('firewall', 'Firewall', Icons.shield_outlined),
   defaultApps('apps', 'Default Apps', Icons.apps_rounded),
   users('users', 'Users', Icons.people_alt_outlined),
   datetime('datetime', 'Date & Time', Icons.schedule_rounded),
+  updates('updates', 'Updates', Icons.system_update_alt_rounded),
   about('about', 'About', Icons.info_outline_rounded);
 
   final String id;
@@ -189,9 +193,11 @@ class _SettingsAppState extends State<SettingsApp> {
         SettingsPageId.appearance => AppearancePage(controller: _appearance),
         SettingsPageId.power => const PowerPage(),
         SettingsPageId.privacy => PrivacyPage(controller: _appearance),
+        SettingsPageId.firewall => const FirewallPage(),
         SettingsPageId.defaultApps => const DefaultAppsPage(),
         SettingsPageId.users => const UsersPage(),
         SettingsPageId.datetime => const DateTimePage(),
+        SettingsPageId.updates => const UpdatesPage(),
         SettingsPageId.about => const AboutPage(),
       };
 }

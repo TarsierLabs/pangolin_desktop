@@ -23,12 +23,15 @@ import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/core/apps/mime_apps.dart';
 import 'package:pangolin/core/dbus/bus.dart';
 import 'package:pangolin/core/display/outputs.dart';
+import 'package:pangolin/core/firewall/firewalld.dart';
 import 'package:pangolin/core/input/input_config.dart';
 import 'package:pangolin/core/launcher/show_in.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/session/idle_config.dart';
+import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/core/system/system_info.dart';
 import 'package:pangolin/core/time/timedate_client.dart';
+import 'package:pangolin/core/updates/packagekit.dart';
 import 'package:path/path.dart' as p;
 import 'package:xdg_directories/xdg_directories.dart' as xdg;
 
@@ -46,6 +49,11 @@ class SettingsBackends {
   final MimeAppsStore? mimeApps;
   final OutputManager? outputs;
   final InputConfigStore? input;
+  final PackageKitClient? packageKit;
+  final FirewalldClient? firewall;
+
+  /// Restarts the computer through logind (polkit may ask).
+  final Future<void> Function()? reboot;
 
   /// Reads `/proc/self/status` (for this process's uid).
   final TextFileReader? read;
@@ -60,6 +68,9 @@ class SettingsBackends {
     this.mimeApps,
     this.outputs,
     this.input,
+    this.packageKit,
+    this.firewall,
+    this.reboot,
     this.read,
   });
 
@@ -99,8 +110,20 @@ class SettingsBackends {
         runner: const SystemProcessRunner(),
         read: readTextFile,
       ),
+      packageKit: PackageKitClient(system, locale: env['LC_ALL'] ?? env['LANG']),
+      firewall: FirewalldClient(system),
+      reboot: _reboot,
       read: readTextFile,
     );
+  }
+}
+
+Future<void> _reboot() async {
+  final SessionController session = SessionController(DBusLogindTransport());
+  try {
+    await session.perform(PowerAction.reboot);
+  } finally {
+    await session.close();
   }
 }
 

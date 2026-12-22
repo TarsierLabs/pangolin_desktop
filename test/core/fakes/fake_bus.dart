@@ -22,10 +22,15 @@ DBusMethodResponseException unknownObject(String path) =>
 class FakeBus implements Bus {
   final Map<String, Map<String, Map<String, DBusValue>>> objects = {};
   final List<String> log = [];
+  final List<({String path, String interface, String method, List<DBusValue> args, bool interactive})> calls = [];
   final Map<String, StreamController<void>> _changed = {};
   final StreamController<void> managedChanged = StreamController.broadcast();
   ManagedObjects managed = {};
   CallHandler? onCall;
+
+  /// Bus names with no owner: every use of their objects fails with
+  /// `ServiceUnknown`, as for a service that is not installed.
+  final Set<String> unknownServices = {};
 
   void setProps(String path, String interface, Map<String, DBusValue> props) {
     objects.putIfAbsent(path, () => {})[interface] = Map.of(props);
@@ -36,11 +41,24 @@ class FakeBus implements Bus {
   /// Simulates a PropertiesChanged signal.
   void emitChanged(String path) => _controller(path).add(null);
 
+  final Map<String, StreamController<List<DBusValue>>> _signals = {};
+
+  StreamController<List<DBusValue>> _signal(String path, String interface, String name) =>
+      _signals.putIfAbsent('$path|$interface|$name', () => StreamController<List<DBusValue>>.broadcast(sync: true));
+
+  /// Simulates a signal [name] of [interface] from the object at [path].
+  void emitSignal(String path, String interface, String name, [List<DBusValue> values = const []]) =>
+      _signal(path, interface, name).add(values);
+
+  /// Whether something listens for that signal.
+  bool hasListener(String path, String interface, String name) =>
+      _signals['$path|$interface|$name']?.hasListener ?? false;
+
   StreamController<void> _controller(String path) =>
       _changed.putIfAbsent(path, () => StreamController<void>.broadcast());
 
   @override
-  BusObject object(String name, String path) => _FakeObject(this, path);
+  BusObject object(String name, String path) => _FakeObject(this, path, name);
 
   @override
   Future<ManagedObjects> managedObjects(String name, String path) async =>
@@ -59,9 +77,20 @@ class _FakeObject implements BusObject {
   @override
   final String path;
 
-  _FakeObject(this.bus, this.path);
+  final String name;
+
+  _FakeObject(this.bus, this.path, this.name);
+
+  void _checkService() {
+    if (bus.unknownServices.contains(name)) {
+      throw DBusServiceUnknownException(
+        DBusMethodErrorResponse('org.freedesktop.DBus.Error.ServiceUnknown', [DBusString(name)]),
+      );
+    }
+  }
 
   Map<String, DBusValue> _iface(String interface) {
+    _checkService();
     final Map<String, DBusValue>? props = bus.objects[path]?[interface];
     if (props == null) throw unknownObject(path);
     return props;
@@ -97,7 +126,9 @@ class _FakeObject implements BusObject {
     List<DBusValue> args = const [],
     bool interactive = false,
   ]) async {
+    _checkService();
     bus.log.add('call $path $method');
+    bus.calls.add((path: path, interface: interface, method: method, args: args, interactive: interactive));
     final CallHandler? handler = bus.onCall;
     if (handler == null) return const [];
     return await handler(path, interface, method, args);
@@ -105,4 +136,7 @@ class _FakeObject implements BusObject {
 
   @override
   Stream<void> get changed => bus._controller(path).stream;
+
+  @override
+  Stream<List<DBusValue>> signal(String interface, String name) => bus._signal(path, interface, name).stream;
 }

@@ -64,14 +64,14 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Power: profiles | ✅ *(cr)* | power-profiles-daemon |
 | Power: screen timeout, auto-suspend, lid | 🟡 | **M4.3:** idle lock and screen-off (swayidle + wlopm, `idle.conf`; `IdleConfigStore` ready for Settings). **M5.1 Settings** Power & Lock page edits them. Auto-suspend and lid → logind ❌. |
 | Users: create/delete/password/admin | 🟡 *(S)* | **M5.2:** accountsservice + polkit: name, password (SHA-512 crypt), account type, add, delete. No avatars, auto-login or language. |
-| Privacy & Security: firewall | ❌ | firewalld D-Bus |
+| Privacy & Security: firewall | 🟡 | **M6.1:** Settings › Firewall over firewalld D-Bus: on/off (systemd unit, polkit), zone for new connections, active zones and interfaces, allowed services (permanent and runtime), panic mode. No rich rules, ports or per-connection zones yet. Needs VM verification. |
 | Privacy & Security: app permissions | ❌ | Flatpak permission store / portals |
 | Privacy: online content | 🟡 *(S)* | **M5.2:** online wallpaper sources are opt-in (S-06). |
 | Default applications | 🟡 *(S)* | **M5.2:** `mimeapps.list` (browser, email, files, text, PDF, images, music, video). The terminal is a system alternative (`x-terminal-emulator`). |
 | Disk encryption status | ❌ | UDisks2 (`org.freedesktop.UDisks2`) |
 | System: OS info, kernel, hardware | 🟡 *(S)* | **M5.1 About:** `os-release`, `/proc`, hostnamed (incl. rename). The unused hard-coded dahliaOS version/kernel strings in `globals.dart` were removed; `username` reads the environment instead of running `whoami`. |
 | System: processes, services, logs | ❌ | `/proc`, systemd D-Bus, journald (`sd-journal` / `journalctl --output=json`) |
-| System updates | ❌ | PackageKit D-Bus |
+| System updates | 🟡 | **M6.1:** Settings › Updates over PackageKit D-Bus: refresh, list (security first), details (CVEs, changelog), install now, or download and install on restart (offline updates), progress, cancel, restart. Background notifications: M6.3. Needs VM verification. |
 | Date & time: zone, NTP | 🟡 *(S)* | **M5.1:** `org.freedesktop.timedate1` (zone, NTP, manual time; polkit). |
 | Language | 🟡 | Shell UI locale only; system locale via `org.freedesktop.locale1` ❌ |
 

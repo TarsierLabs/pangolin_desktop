@@ -78,6 +78,8 @@ void main() {
       expect(find.text('Lock the screen now'), findsNothing);
       await open('Privacy');
       expect(find.textContaining('Privacy settings are only available'), findsOneWidget);
+      await open('Firewall');
+      expect(find.textContaining('needs firewalld'), findsOneWidget);
       await open('Default Apps');
       expect(find.textContaining('only be chosen on Linux'), findsOneWidget);
       await open('Users');
@@ -85,6 +87,9 @@ void main() {
       expect(find.text('Add user'), findsNothing);
       await open('Date & Time');
       expect(find.textContaining('systemd-timedated'), findsOneWidget);
+      await open('Updates');
+      expect(find.textContaining('need PackageKit'), findsOneWidget);
+      expect(find.text('Install Now'), findsNothing);
       await open('About');
       await tester.pump();
       expect(find.textContaining('does not report any details'), findsOneWidget);

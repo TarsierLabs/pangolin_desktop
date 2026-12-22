@@ -6,6 +6,117 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M6.1 — Updates & Firewall (branch `feature/m6.1-updates-firewall`)
+
+Scope: M6 is split into M6.1 (updates and firewall), M6.2 (Software
+Center) and M6.3 (update notifications). M6.1 also settles
+`tarsier-helper`: it is not needed, because every operation has a stock
+daemon that checks polkit (see the roadmap).
+
+**Implemented**
+- **Settings › Updates**, through PackageKit (`lib/core/updates/packagekit.dart`):
+  - at start, lists the updates PackageKit already knows of. Security
+    updates come first and are counted; tapping one shows its description,
+    changelog and CVEs;
+  - Check for Updates refreshes the software sources, with progress
+    (status, package, percent) and Cancel;
+  - Restart & Install (recommended) downloads the updates, prepares an
+    offline update and restarts; `pk-offline-update` installs it during the
+    restart. Ready updates are offered on later visits, with Not Now;
+  - Install Now installs while the system runs, then says whether a
+    restart or sign-out is needed;
+  - transactions are created with `interactive=true` and the locale, and
+    only trusted (signed) packages are accepted;
+  - without PackageKit, the page says how to install it.
+- **Settings › Firewall**, through firewalld (`lib/core/firewall/firewalld.dart`):
+  - not installed / off / on. Turning it on enables and starts
+    `firewalld.service` (systemd, polkit) and waits for it. Turning it off
+    asks first;
+  - the zone for new connections, and the zones in use with their
+    interfaces;
+  - allowed services in the default zone. Each one is blocked with one
+    click, or allowed from a searchable list with explanations of common
+    services. Every change is made in the permanent and runtime
+    configuration, so it applies now and after a reload;
+  - "Block all network traffic" (panic mode), confirmed;
+  - the page follows firewalld's signals.
+- **Bus layer:** `BusObject.signal(interface, name)`, a stream of a signal's
+  arguments, implemented in `DBusBus` and `FakeBus`. `FakeBus` also records
+  structured calls and can simulate an uninstalled service.
+
+**Files**
+- New:
+  - `lib/core/updates/packagekit.dart`, `lib/core/firewall/firewalld.dart`;
+  - `lib/settings/updates_controller.dart`;
+  - `lib/settings/pages/{updates_page,firewall_page}.dart`;
+  - tests: `test/core/updates/packagekit_test.dart`,
+    `test/core/firewall/firewalld_test.dart`,
+    `test/settings/updates_firewall_pages_test.dart`.
+- Modified:
+  - `lib/core/dbus/bus.dart`, `test/core/fakes/fake_bus.dart`;
+  - `lib/settings/{backends,settings_app}.dart`;
+  - `test/settings/settings_app_test.dart`;
+  - `system/README.md`;
+  - docs.
+- Removed: none.
+
+**Dependencies**
+- None new in Dart.
+- Runtime, recommended: `packagekit` (includes offline updates) and
+  `firewalld`. Both are optional: the pages explain what is missing.
+
+**Tests**
+- 410 passed, 4 skipped (the earlier skips). The new tests cover:
+  - PackageKit:
+    - package ids, the version and a missing daemon;
+    - hints (`interactive=true`, locale) and the filter;
+    - sorting by urgency;
+    - update flags (only-trusted, only-download) and the strongest restart;
+    - error text, cancellation, a transaction destroyed without
+      `Finished`;
+    - progress (with 101 as unknown) and `Cancel` on the running
+      transaction;
+    - update details and offline `Trigger`;
+  - the Updates controller: unavailable, listing, check, install on
+    restart (download, then trigger, then reboot), install now, failures;
+  - firewalld:
+    - name validation;
+    - not installed, stopped and running;
+    - reading zones, interfaces, services and panic mode;
+    - allowing and blocking in permanent and runtime configuration,
+      interactively;
+    - "already enabled" tolerated, other errors not;
+    - invalid names never reach the bus;
+    - unit enable/start and stop/disable order;
+    - zone and panic mode, and signals;
+  - pages: the update list and counts, Restart & Install (confirm, then
+    UpdatePackages, Trigger, restart), up to date, missing PackageKit, a
+    failed check, blocking and allowing a service, turning off asks, no
+    firewall installed. Every page still explains what is missing without
+    backends.
+- `flutter analyze`: 0 errors (the 5 earlier warnings remain).
+  `flutter build web`: OK.
+- Not verified: against real PackageKit (aptcc backend) and firewalld on
+  Debian 13. The PackageKit enum values (info, restart, exit, status,
+  transaction flags, filter) follow PackageKit's `pk-enum.h` and need
+  that check.
+
+**Known issues**
+- No automatic checks or notifications yet (M6.3). Debian's apt timers
+  refresh the lists daily, and the page shows what they found.
+- Updates are installed all together; there is no per-package choice.
+- No distribution upgrades (13 → 14).
+- Firewall: no ports, rich rules, sources or per-connection zones.
+- "Restart & Install" restarts after the download without waiting for
+  other applications to close.
+
+**Remaining:**
+- M6.2 Software Center, M6.3 update notifications.
+- The M5–M6 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`, then
+  `sudo apt install packagekit firewalld`.
 ### M5.6 — Text Editor (branch `feature/m5.6-text-editor`)
 
 **Implemented**

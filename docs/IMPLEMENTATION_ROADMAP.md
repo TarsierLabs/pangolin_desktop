@@ -287,11 +287,43 @@ M5.1 exit checks, on Debian 13 + labwc with a polkit agent installed:
   report.
 * Without a polkit agent, protected changes fail with "no authentication
   agent".
-## M6 — Software, updates, security services ⏳
+## M6 — Software, updates, security services 🔄
 
 PackageKit + Flatpak Software Center, System Updater, firewalld UI,
 `tarsier-helper` (polkit) for the few operations without a stock daemon.
 
+**Decision (M6.1): no `tarsier-helper`.** Every operation so far has a stock
+daemon that authorizes callers with polkit: PackageKit (packages,
+offline updates), firewalld (zones, services, panic mode), systemd (the
+firewalld unit), logind (restart), accountsservice and timedated (M5).
+A root helper would only add attack surface. It stays out until an
+operation without such a daemon is needed.
+
+* **M6.1 — Updates & Firewall 🟡 (implemented, needs VM verification).**
+  * Settings › Updates: PackageKit transactions (refresh, list, details,
+    install now, or download and install on restart with
+    `pk-offline-update`), progress, cancel, restart through logind.
+  * Settings › Firewall: firewalld on/off (systemd unit), zone for new
+    connections, active zones, allowed services (permanent + runtime),
+    panic mode.
+* **M6.2 ⏳:** Software Center: search, install and remove Debian
+  packages (PackageKit) and Flatpak apps (Flathub).
+* **M6.3 ⏳:** Update notifications: the shell checks for updates in the
+  background and offers to open Settings › Updates.
+
+M6.1 exit checks, on Debian 13 + labwc:
+* With `packagekit` installed, Settings › Updates lists the same updates as
+  `apt list --upgradable` (after `pkcon refresh`). "Check for Updates"
+  shows progress; Cancel stops it.
+* "Restart & Install" asks for the password, downloads, restarts, installs
+  in `system-update.target` and comes back to the login screen;
+  `apt list --upgradable` is then empty.
+* Without `packagekit`, the page says how to install it.
+* With `firewalld`, turning the firewall off and on asks for the password
+  and `systemctl is-enabled firewalld` follows. Blocking `ssh` makes
+  `ssh` from another machine fail; allowing it again works, also after
+  `firewall-cmd --reload`.
+* Panic mode stops all traffic (`ping` fails) until it is turned off.
 ## M7 — Distribution ⏳
 
 live-build config (Debian 13), Plymouth theme, greetd + Flutter greeter,

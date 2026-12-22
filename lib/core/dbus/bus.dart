@@ -47,6 +47,11 @@ abstract interface class BusObject {
 
   /// Fires whenever any property of this object changes (PropertiesChanged).
   Stream<void> get changed;
+
+  /// The arguments of each [name] signal of [interface] this object emits.
+  /// The bus delivers it from the moment the stream is listened to, so
+  /// listen before calling the method that causes the signal.
+  Stream<List<DBusValue>> signal(String interface, String name);
 }
 
 /// A connection to one bus.
@@ -154,4 +159,8 @@ class _DBusBusObject implements BusObject {
 
   @override
   Stream<void> get changed => _object.propertiesChanged.map((_) {});
+
+  @override
+  Stream<List<DBusValue>> signal(String interface, String name) =>
+      DBusRemoteObjectSignalStream(object: _object, interface: interface, name: name).map((s) => s.values);
 }
