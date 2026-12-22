@@ -66,6 +66,9 @@
     <keybind key="W-l">
       <action name="Execute" command="loginctl lock-session" />
     </keybind>
+    <keybind key="W-i">
+      <action name="Execute" command="tarsier-settings" />
+    </keybind>
     <keybind key="W-Escape">
       <action name="Execute" command="tarsierctl dismiss" />
     </keybind>

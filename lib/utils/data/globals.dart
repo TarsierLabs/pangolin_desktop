@@ -24,61 +24,19 @@ import 'package:pangolin/utils/api_models/bing_wallpaper_api_model.dart';
 import 'package:pangolin/utils/api_models/wallpaper_api_model.dart';
 import 'package:pangolin/utils/wm/wm.dart';
 
-String totalVersionNumber = "220222";
-String headingFeatureString = "dahliaOS Linux $totalVersionNumber ...";
-String longName = "dahliaOS Linux $totalVersionNumber ALPHA";
-String get kernel {
-  if (!kIsWeb) {
-    if (!Platform.isWindows) {
-      final ProcessResult result = Process.runSync('uname', ['-sr']);
-      final String kernelString = result.stdout.toString();
-      return kernelString.replaceAll('\n', '');
-    } else {
-      return "Windows";
-    }
-  } else {
-    return "Web Build";
-  }
-}
-
-String get architecture {
-  if (!kIsWeb) {
-    if (!Platform.isWindows) {
-      final ProcessResult result = Process.runSync('uname', ['-m']);
-      final String architechtureString = result.stdout.toString();
-      return architechtureString.replaceAll('\n', '');
-    } else {
-      return "x86_64 / ARM64 based Windows operating system";
-    }
-  } else {
-    return "x86_64";
-  }
-}
-
+/// The login name, for the account header. From the environment (set by
+/// the login manager / PAM), so no process is spawned on each build.
 String get username {
-  if (!kIsWeb) {
-    if (!Platform.isWindows) {
-      final ProcessResult result = Process.runSync('whoami', []);
-      final String architechtureString = result.stdout.toString();
-      return architechtureString.replaceAll('\n', '');
-    } else {
-      return "Windows user";
-    }
-  } else {
-    return "dahliaOS Live user";
-  }
+  if (kIsWeb) return "User";
+  final Map<String, String> env = Platform.environment;
+  return env['USER'] ?? env['LOGNAME'] ?? env['USERNAME'] ?? "User";
 }
-
-String pangolinCommit = "220222-dahliaOS_linux";
-String fullPangolinVersion = pangolinCommit;
 
 double horizontalPadding(BuildContext context, double size) =>
     WindowHierarchy.of(context).wmBounds.width / 2 - size / 2;
 
 double verticalPadding(BuildContext context, double size) =>
     WindowHierarchy.of(context).wmBounds.height / 2 - size / 3.5;
-
-List<String> timeZones = [];
 
 Future<List<Wallpaper>?> getWallpapers() async {
   final response = await get(

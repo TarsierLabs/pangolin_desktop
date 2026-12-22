@@ -15,11 +15,11 @@ limitations under the License.
 */
 
 import 'package:dahlia_shared/dahlia_shared.dart';
-import 'package:dbus/dbus.dart';
 import 'package:flutter/material.dart';
 import 'package:logging/logging.dart';
 import 'package:pangolin/components/overlays/account_overlay.dart';
 import 'package:pangolin/components/overlays/power_overlay.dart';
+import 'package:pangolin/core/dbus/errors.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/session.dart';
@@ -50,8 +50,9 @@ class ActionManager {
     );
   }
 
-  /// Desktop-file ID of the system settings app.
-  static const String settingsAppId = "io.dahlia.settings";
+  /// Desktop-file ID of Tarsier Settings
+  /// (system/applications/io.tarsier.Settings.desktop).
+  static const String settingsAppId = "io.tarsier.Settings";
 
   /// Whether a settings app is installed, so callers can hide the button
   /// instead of showing one that does nothing.
@@ -102,15 +103,7 @@ class ActionManager {
   /// Logs [error] and shows the user a "Could not [verb]" notification.
   static void reportFailure(String verb, Object error) {
     _log.warning("Could not $verb", error);
-    final String reason = error is DBusMethodResponseException
-        ? (error.errorName == "org.freedesktop.DBus.Error.AccessDenied" ||
-                error.errorName ==
-                    "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired"
-            ? "You are not allowed to do this."
-            : error.response.values.isNotEmpty
-                ? error.response.values.first.toNative().toString()
-                : error.errorName)
-        : error.toString();
+    final String reason = describeError(error);
     NotificationService.current.pushNotification(
       ShellNotification(
         appName: "System",

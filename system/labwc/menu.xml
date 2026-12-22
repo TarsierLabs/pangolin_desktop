@@ -5,6 +5,9 @@
     <item label="Change wallpaper…">
       <action name="Execute" command="tarsierctl wallpaper" />
     </item>
+    <item label="Settings">
+      <action name="Execute" command="tarsier-settings" />
+    </item>
     <item label="Open terminal">
       <action name="Execute" command="x-terminal-emulator" />
     </item>

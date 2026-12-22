@@ -8,6 +8,7 @@ import 'package:pangolin/components/window/window_surface.dart';
 import 'package:pangolin/components/window/window_toolbar.dart';
 import 'package:pangolin/core/launcher/app_launcher.dart';
 import 'package:pangolin/core/launcher/desktop_exec.dart';
+import 'package:pangolin/core/launcher/show_in.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/services/langpacks.dart';
 import 'package:pangolin/services/notifications.dart';
@@ -49,6 +50,9 @@ class _LinuxApplicationService extends ApplicationService {
   List<DesktopEntry> listApplications() => entries.values.toList();
 
   final AppLauncher _launcher = AppLauncher();
+
+  final List<String> _desktops =
+      currentDesktops(Platform.environment['XDG_CURRENT_DESKTOP']);
 
   @override
   Future<void> startApp(String name) async {
@@ -193,11 +197,11 @@ class _LinuxApplicationService extends ApplicationService {
         if (!available) return;
       }
 
-      final List<String> onlyShowIn = entry.onlyShowIn ?? [];
-      final List<String> notShowIn = entry.notShowIn ?? [];
-
-      if (onlyShowIn.isNotEmpty && !onlyShowIn.contains("Pangolin") ||
-          notShowIn.contains("Pangolin")) {
+      if (!shownIn(
+        _desktops,
+        onlyShowIn: entry.onlyShowIn ?? const [],
+        notShowIn: entry.notShowIn ?? const [],
+      )) {
         return;
       }
 

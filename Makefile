@@ -3,8 +3,9 @@
 PREFIX ?= /usr
 DESTDIR ?=
 BUNDLE ?= build/linux/x64/release/bundle
-SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl \
+SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/bin/tarsier-settings \
 	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
+	system/libexec/tarsier-polkit-agent \
 	system/labwc/autostart system/labwc/shutdown
 
 all: lint test build
@@ -49,7 +50,7 @@ check-session: ## Syntax-checks the session scripts and XML configuration
 	@for f in $(SESSION_SCRIPTS); do sh -n $$f || exit 1; done
 	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml
 	@if command -v desktop-file-validate >/dev/null; then \
-		desktop-file-validate system/session/tarsier.desktop; fi
+		desktop-file-validate system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop; fi
 	@echo "Session files OK"
 
 # Installs the Linux bundle and the Tarsier session (labwc config, systemd
@@ -60,9 +61,12 @@ install-session: check-session
 	cp -a $(BUNDLE)/. $(DESTDIR)$(PREFIX)/lib/tarsier/shell/
 	install -Dm755 system/session/tarsier-session $(DESTDIR)$(PREFIX)/bin/tarsier-session
 	install -Dm755 system/bin/tarsierctl $(DESTDIR)$(PREFIX)/bin/tarsierctl
+	install -Dm755 system/bin/tarsier-settings $(DESTDIR)$(PREFIX)/bin/tarsier-settings
+	install -Dm644 system/applications/io.tarsier.Settings.desktop $(DESTDIR)$(PREFIX)/share/applications/io.tarsier.Settings.desktop
 	install -Dm755 system/libexec/tarsier-wallpaper $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-wallpaper
 	install -Dm755 system/libexec/tarsier-idle $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-idle
 	install -Dm755 system/libexec/tarsier-lock $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-lock
+	install -Dm755 system/libexec/tarsier-polkit-agent $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-polkit-agent
 	install -Dm644 system/swaylock/config $(DESTDIR)$(PREFIX)/share/tarsier/swaylock/config
 	install -Dm644 system/session/tarsier.desktop $(DESTDIR)$(PREFIX)/share/wayland-sessions/tarsier.desktop
 	install -d $(DESTDIR)$(PREFIX)/share/tarsier/labwc
@@ -71,7 +75,8 @@ install-session: check-session
 	install -Dm644 system/themes/Tarsier/labwc/themerc $(DESTDIR)$(PREFIX)/share/themes/Tarsier/labwc/themerc
 	install -d $(DESTDIR)$(PREFIX)/lib/systemd/user
 	install -m644 system/systemd/user/tarsier-session.target system/systemd/user/tarsier-shell.service \
-		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
+		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service \
+		system/systemd/user/tarsier-polkit-agent.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
 	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
 
 build: clean

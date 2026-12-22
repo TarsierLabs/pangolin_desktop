@@ -6,6 +6,164 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M5.1 — Tarsier Settings (branch `feature/m5.1-settings`)
+
+**Implemented**
+- **Settings app, its own process.** `pangolin_desktop --settings`
+  (`/usr/bin/tarsier-settings`, `io.tarsier.Settings.desktop`) runs the
+  same bundle as an ordinary window.
+  - `linux/main.cc`, `my_application.cc`: app id and Wayland app_id are
+    `io.tarsier.Settings`. It does not use layer shell or the toplevel
+    protocol.
+  - It is a unique GApplication, so a second launch raises the open
+    window.
+  - Dart `main(args)` hands off to `runSettings`, which starts only
+    Network, Bluetooth, Audio, Brightness and Session.
+  - Errors appear inline in a snack bar (`describeError`), not as shell
+    notifications.
+  - Optional `--page=<id>` picks the first page.
+- **Pages.** Every control is backed by a real interface. When the backend
+  is missing, the page says so instead of showing dead controls.
+  - **Network:** status and connectivity, Wi-Fi on/off (respects the
+    hardware switch), airplane mode (Wi-Fi + WWAN + Bluetooth), network
+    list with connect and the password dialog. Through NetworkManager.
+  - **Bluetooth:** power, paired devices with Connect/Disconnect, and
+    Forget with confirmation. New BlueZ calls: `Device1.Connect`/
+    `Disconnect`, `Adapter1.RemoveDevice`.
+  - **Sound:** output volume and mute (PipeWire via wpctl).
+  - **Display:** panel brightness (sysfs read, logind `SetBrightness`
+    write).
+  - **Appearance:** dark mode, accent color, and "Change the wallpaper…",
+    which opens the shell's picker.
+  - **Power & Lock:** lock and screen-off timeouts, saved to `idle.conf`
+    and applied by restarting `tarsier-idle`; "Lock the screen now" only
+    while a locker runs.
+  - **Date & Time:** network time, time zone (searchable; falls back to
+    `zone1970.tab` when `ListTimezones` is missing) and manual date/time
+    while NTP is off. Through systemd-timedated; every write is
+    interactive (polkit).
+  - **About:** device name (rename via hostnamed: pretty name plus a
+    derived RFC 1123 static name), hardware vendor/model, CPU, memory, OS,
+    version, kernel and website. Read from `os-release`, `/proc` and
+    hostnamed; nothing is hard-coded.
+- **Shell appearance over D-Bus.** `io.tarsier.Shell` gains two typed,
+  read-write properties: `DarkMode` (b) and `AccentColor` (s, built-in
+  names only).
+  - Anything else is refused: wrong type, unknown name, other properties.
+  - The shell emits `PropertiesChanged` when its preferences change, so
+    Settings themes itself from the shell and follows it.
+  - Settings never writes the shell's preference store, because writes
+    are not visible across processes.
+- **polkit agent** (`tarsier-polkit-agent`, `tarsier-polkit-agent.service`,
+  in `tarsier-session.target`). Starts the first installed agent
+  (polkit-gnome, mate-polkit, polkit-kde, lxpolkit), so timedated and
+  hostnamed can ask for a password. Exits 3 without restarting when none
+  is installed.
+- **Shell integration:**
+  - `ActionManager.settingsAppId` is now `io.tarsier.Settings`, so the
+    account/quick-settings Settings buttons appear once it is installed.
+  - Super+I and the desktop menu open Settings.
+- **Fix — `OnlyShowIn`/`NotShowIn`** (`lib/core/launcher/show_in.dart`).
+  These now use `$XDG_CURRENT_DESKTOP` (plus `Tarsier` and `Pangolin`)
+  instead of only `Pangolin`. Before, `OnlyShowIn=Tarsier` entries were
+  hidden in the Tarsier session.
+- Refactor:
+  - the Wi-Fi password dialog is shared (`lib/widgets/wifi_password_dialog.dart`);
+  - `ActionManager.reportFailure` uses `describeError`, which now tells
+    "no polkit agent" apart from "not allowed";
+  - quick settings no longer tell users to "use Settings" for 802.1X.
+
+**Files**
+- New:
+  - `lib/settings/{settings_app,backends,widgets,appearance_controller}.dart`;
+  - `lib/settings/pages/{network,bluetooth,sound,display,appearance,power,datetime,about}_page.dart`;
+  - `lib/core/appearance/appearance.dart`;
+  - `lib/core/system/system_info.dart`;
+  - `lib/core/time/timedate_client.dart`;
+  - `lib/core/dbus/errors.dart`;
+  - `lib/core/launcher/show_in.dart`;
+  - `lib/widgets/wifi_password_dialog.dart`;
+  - `system/bin/tarsier-settings`;
+  - `system/applications/io.tarsier.Settings.desktop`;
+  - `system/libexec/tarsier-polkit-agent`;
+  - `system/systemd/user/tarsier-polkit-agent.service`;
+  - tests: `test/settings/settings_app_test.dart` and
+    `test/core/{system/system_info,time/timedate_client,appearance/appearance,launcher/show_in,dbus/errors}_test.dart`.
+- Modified:
+  - `linux/main.cc`, `linux/my_application.{h,cc}`;
+  - `lib/main.dart`;
+  - `lib/services/{shell_dbus,bluetooth,application}.dart`;
+  - `lib/core/bluetooth/bluez_client.dart`, `lib/core/dbus/bus.dart`
+    (`DBusBus.session`);
+  - `lib/utils/action_manager/action_manager.dart`;
+  - `lib/components/overlays/quick_settings/pages/qs_network_page.dart`;
+  - `system/labwc/{rc,menu}.xml`;
+  - `system/systemd/user/tarsier-session.target`;
+  - `Makefile`, `system/README.md`;
+  - `test/services/shell_dbus_test.dart`;
+  - docs.
+
+**Dependencies**
+- Build: none new.
+- Runtime, recommended: a polkit agent package (`polkit-gnome` or
+  `mate-polkit`). systemd-timedated and systemd-hostnamed ship with
+  systemd (D-Bus activated).
+
+**Tests**
+- 206 passed, 1 skipped (Windows symlink). The new tests cover:
+  - parsing of os-release, cpuinfo (x86/ARM) and meminfo; byte formatting;
+    `SystemInfoReader` with fake files;
+  - hostname validation and derivation; hostnamed read and interactive
+    rename calls;
+  - timedated read, the interactive `SetTimezone`/`SetNTP`/`SetTime`
+    arguments, `ListTimezones` and the `zone1970.tab` fallback;
+  - accent names in step with the shell's colors; the appearance client
+    read/write;
+  - the shell bus object: typed properties, refusal of wrong
+    types/names/interfaces, introspection, change notification without a
+    client;
+  - `OnlyShowIn`/`NotShowIn`;
+  - `describeError`;
+  - `--page` parsing and idle choice labels;
+  - a widget test where every page, with no system services, shows its
+    explanation and no switches;
+  - the Appearance page writing the shell properties through a fake bus.
+- `sh -n` passes for the new scripts. `tarsier-polkit-agent` with no
+  agent installed exits 3 with its message.
+- `flutter analyze`: 0 errors. `flutter build web`: OK.
+- Not verified: the native settings mode (compiled only by CI,
+  `-Werror`), and every page against the real daemons on Debian 13 +
+  labwc.
+
+**Known issues**
+- Bluetooth: no discovery or pairing of new devices yet (that needs a
+  BlueZ `Agent1` for PIN/passkey).
+- Wi-Fi: 802.1X/Enterprise and hidden networks are not supported. There
+  is no editor for saved connections.
+- Sound: default output only; no device selection or input volume.
+- Display: brightness only; output layout and scale come in M5.2
+  (`wlr-output-management`).
+- Date & Time: Dart caches the time zone when the process starts, so
+  after a time-zone change the clock and manual time entry in the open
+  Settings window use the old zone until it is reopened.
+- If the shell starts after Settings, Appearance shows "not running" until
+  the page is opened again.
+- A second `tarsier-settings --page=…` raises the open window but does not
+  switch its page.
+
+**Remaining:**
+- M5.2: displays, users (accountsservice), privacy, default apps, input.
+- M5.3: core apps.
+- Run the Settings exit checks on Debian 13 + labwc along with the
+  M2–M4.4 checks.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`.
+  Install a polkit agent: `sudo apt install polkit-gnome` (or
+  `mate-polkit`).
+- Open Settings with Super+I, the desktop menu, the account/quick-settings
+  buttons, or `tarsier-settings [--page=about]`.
+
 ### M4.4 — One panel per output (branch `feature/m4.4-multi-panel`)
 
 **Implemented**

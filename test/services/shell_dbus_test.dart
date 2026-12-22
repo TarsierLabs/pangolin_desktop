@@ -16,6 +16,21 @@ class FakeActions implements ShellActions {
 
   @override
   void showWallpaperPicker() => log.add('wallpaper');
+
+  @override
+  Appearance appearance = const Appearance(darkMode: false, accentColor: 'blue');
+
+  @override
+  void setDarkMode(bool value) {
+    log.add('dark $value');
+    appearance = Appearance(darkMode: value, accentColor: appearance.accentColor);
+  }
+
+  @override
+  void setAccentColor(String name) {
+    log.add('accent $name');
+    appearance = Appearance(darkMode: appearance.darkMode, accentColor: name);
+  }
 }
 
 DBusMethodCall call(String name, [List<DBusValue> values = const [], String iface = shellInterface]) =>
@@ -62,5 +77,47 @@ void main() {
 
     final methods = object.introspect().single.methods.map((m) => m.name);
     expect(methods, containsAll(['ToggleOverlay', 'ShowOverlay', 'DismissAll', 'ShowWallpaperPicker', 'ListActions']));
+  });
+
+  test('appearance is two typed, validated properties', () async {
+    final all = await object.getAllProperties(shellInterface) as DBusGetAllPropertiesResponse;
+    expect(all.values.single.asStringVariantDict(), {
+      'DarkMode': const DBusBoolean(false),
+      'AccentColor': const DBusString('blue'),
+    });
+    final one = await object.getProperty(shellInterface, 'AccentColor') as DBusGetPropertyResponse;
+    expect(one.values.single, const DBusVariant(DBusString('blue')));
+
+    expect(await object.setProperty(shellInterface, 'DarkMode', const DBusBoolean(true)),
+        isA<DBusMethodSuccessResponse>());
+    expect(await object.setProperty(shellInterface, 'AccentColor', const DBusString('teal')),
+        isA<DBusMethodSuccessResponse>());
+    expect(actions.log, ['dark true', 'accent teal']);
+  });
+
+  test('anything else is refused without touching the shell', () async {
+    final wrongType = await object.setProperty(shellInterface, 'DarkMode', const DBusString('yes'));
+    final hex = await object.setProperty(shellInterface, 'AccentColor', const DBusString('#ff0000'));
+    final unknown = await object.setProperty(shellInterface, 'Wallpaper', const DBusString('/etc/shadow'));
+    final otherIface = await object.setProperty('org.example', 'DarkMode', const DBusBoolean(true));
+    final getUnknown = await object.getProperty(shellInterface, 'Secret');
+
+    expect((wrongType as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
+    expect((hex as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
+    expect((unknown as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.UnknownProperty');
+    expect((otherIface as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.UnknownProperty');
+    expect((getUnknown as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.UnknownProperty');
+    expect(actions.log, isEmpty);
+  });
+
+  test('introspection lists the properties', () {
+    final props = object.introspect().single.properties;
+    expect(props.map((p) => '${p.name}:${p.type.value}'), ['DarkMode:b', 'AccentColor:s']);
+  });
+
+  test('notifyAppearance is safe before registration', () async {
+    await object.notifyAppearance(); // baseline
+    actions.setDarkMode(true);
+    await object.notifyAppearance(); // no client: emitSignal is a no-op
   });
 }

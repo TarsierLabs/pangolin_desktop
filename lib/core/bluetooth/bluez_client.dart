@@ -140,4 +140,20 @@ class BluezClient {
             DBusBoolean(powered),
             interactive: true,
           );
+
+  /// Connects the device's auto-connectable profiles. Fails with
+  /// `org.bluez.Error.*` (e.g. `Failed`, `InProgress`) when out of range.
+  Future<void> connect(String devicePath) =>
+      _bus.object(service, devicePath).call(_deviceInterface, 'Connect');
+
+  Future<void> disconnect(String devicePath) =>
+      _bus.object(service, devicePath).call(_deviceInterface, 'Disconnect');
+
+  /// Unpairs and forgets the device (`Adapter1.RemoveDevice`).
+  Future<void> remove(String adapterPath, String devicePath) =>
+      _bus.object(service, adapterPath).call(
+        _adapterInterface,
+        'RemoveDevice',
+        [DBusObjectPath(devicePath)],
+      );
 }

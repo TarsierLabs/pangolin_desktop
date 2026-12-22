@@ -21,6 +21,7 @@ import 'package:pangolin/services/network.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/widgets/quick_button.dart';
 import 'package:pangolin/widgets/status/system_status.dart';
+import 'package:pangolin/widgets/wifi_password_dialog.dart';
 
 /// Wi-Fi network list backed by NetworkManager over D-Bus. Passwords are
 /// sent to NetworkManager in the connection settings, never on a command
@@ -122,7 +123,7 @@ class _QsNetworkPageState extends State<QsNetworkPage> {
       case WifiSecurity.sae:
         return 'WPA3';
       case WifiSecurity.enterprise:
-        return 'Enterprise — use Settings';
+        return 'Enterprise (802.1X) — not supported yet';
       case WifiSecurity.wep:
         return 'WEP — not supported (insecure)';
     }
@@ -135,7 +136,7 @@ class _QsNetworkPageState extends State<QsNetworkPage> {
       if (!mounted) return;
       password = await showDialog<String>(
         context: context,
-        builder: (_) => _PasswordDialog(network: network),
+        builder: (_) => WifiPasswordDialog(network: network),
       );
       if (password == null) return;
     }
@@ -173,72 +174,6 @@ class _Message extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.all(24),
       child: Center(child: Text(text, textAlign: TextAlign.center)),
-    );
-  }
-}
-
-class _PasswordDialog extends StatefulWidget {
-  final WifiNetwork network;
-
-  const _PasswordDialog({required this.network});
-
-  @override
-  State<_PasswordDialog> createState() => _PasswordDialogState();
-}
-
-class _PasswordDialogState extends State<_PasswordDialog> {
-  final TextEditingController _controller = TextEditingController();
-  bool _obscure = true;
-  String? _error;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _submit() {
-    final String? error =
-        validateWifiPassword(widget.network.security, _controller.text);
-    if (error != null) {
-      setState(() => _error = error);
-      return;
-    }
-    Navigator.of(context).pop(_controller.text);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text('Connect to ${widget.network.ssid}'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        obscureText: _obscure,
-        enableSuggestions: false,
-        autocorrect: false,
-        onSubmitted: (_) => _submit(),
-        decoration: InputDecoration(
-          labelText: 'Password',
-          errorText: _error,
-          suffixIcon: IconButton(
-            tooltip: _obscure ? 'Show password' : 'Hide password',
-            icon: Icon(
-              _obscure
-                  ? Icons.visibility_rounded
-                  : Icons.visibility_off_rounded,
-            ),
-            onPressed: () => setState(() => _obscure = !_obscure),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(onPressed: _submit, child: const Text('Connect')),
-      ],
     );
   }
 }

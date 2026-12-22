@@ -144,13 +144,48 @@ Migration: `utopia_wm` stays in use for overlays. The window-related UI is
 switched over component by component behind a `TARSIER_BACKEND=labwc|inprocess`
 flag, so development on non-Linux hosts keeps working.
 
-## M5 — Tarsier Settings & core apps ⏳
+## M5 — Tarsier Settings & core apps 🟡
 
 Settings first (Appearance, Display, Network, Bluetooth, Sound, Power,
 Users, Date & Time, System, Privacy). Then Files, Terminal, Task Manager /
 System Monitor, Text Editor. Evaluate dahliaOS's existing apps for reuse
 before writing new ones.
 
+* **M5.1 — Settings app 🟡 (implemented, needs VM verification).**
+  * A separate process from the shell bundle (`--settings`, app id
+    `io.tarsier.Settings`).
+  * Pages: Network, Bluetooth, Sound, Display (brightness), Appearance,
+    Power & Lock, Date & Time, About.
+  * Shell-owned appearance changes through the typed `DarkMode` and
+    `AccentColor` properties of `io.tarsier.Shell`.
+  * A polkit agent runs in the session.
+* **M5.2 ⏳:**
+  * Display layout and scale (`wlr-output-management`);
+  * Users (accountsservice);
+  * Privacy (online wallpaper opt-in, S-06);
+  * default apps; keyboard, mouse and touchpad;
+  * Bluetooth pairing (`Agent1`);
+  * Wi-Fi Enterprise and hidden networks.
+* **M5.3 ⏳:** core apps.
+
+M5.1 exit checks, on Debian 13 + labwc with a polkit agent installed:
+* Super+I, the desktop menu and the Settings buttons open one window; a
+  second launch raises it.
+* Turning Wi-Fi, Bluetooth and airplane mode on and off is reflected in
+  quick settings and the taskbar.
+* Connecting to a WPA2 network works; a wrong password gives the
+  check-password message.
+* Volume, mute and brightness move the quick-settings sliders.
+* Dark mode and accent change the shell at once. Changing them in quick
+  settings updates the open Settings window.
+* An idle timeout of 1 minute locks after 1 minute.
+* Changing the time zone prompts for a password and updates `timedatectl`.
+  Turning NTP off allows setting the time.
+* Renaming the device updates `hostnamectl`.
+* About shows the values `/etc/os-release`, `uname -r` and `lscpu`
+  report.
+* Without a polkit agent, protected changes fail with "no authentication
+  agent".
 ## M6 — Software, updates, security services ⏳
 
 PackageKit + Flatpak Software Center, System Updater, firewalld UI,

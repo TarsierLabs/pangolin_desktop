@@ -69,6 +69,7 @@ class DBusBus implements Bus {
   DBusBus(this._client);
 
   factory DBusBus.system() => DBusBus(DBusClient.system());
+  factory DBusBus.session() => DBusBus(DBusClient.session());
 
   @override
   BusObject object(String name, String path) =>

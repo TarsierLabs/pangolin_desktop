@@ -20,7 +20,11 @@ import 'dart:io';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/services/shell.dart';
+
+export 'package:pangolin/core/appearance/appearance.dart'
+    show Appearance, accentColorNames;
 
 const String shellBusName = 'io.tarsier.Shell';
 const String shellInterface = 'io.tarsier.Shell';
@@ -44,10 +48,40 @@ abstract interface class ShellActions {
   Future<void> showOverlay(String overlayId);
   void dismissAll();
   void showWallpaperPicker();
+
+  /// The shell's current appearance (its own preferences).
+  Appearance get appearance;
+  void setDarkMode(bool value);
+
+  /// [name] is one of [accentColorNames] (checked by the bus object).
+  void setAccentColor(String name);
+}
+
+/// Appearance of [service]; an accent that is not a built-in color (e.g. a
+/// hex value set by an older version) is reported as empty.
+Appearance appearanceOf(CustomizationService service) {
+  final ColorResource accent = service.accentColor;
+  return Appearance(
+    darkMode: service.darkMode,
+    accentColor: accent.subtype == ColorResourceType.dahlia &&
+            accentColorNames.contains(accent.value)
+        ? accent.value
+        : '',
+  );
 }
 
 class _ShellServiceActions implements ShellActions {
   const _ShellServiceActions();
+
+  @override
+  Appearance get appearance => appearanceOf(CustomizationService.current);
+
+  @override
+  void setDarkMode(bool value) => CustomizationService.current.darkMode = value;
+
+  @override
+  void setAccentColor(String name) => CustomizationService.current.accentColor =
+      ColorResource(type: ColorResourceType.dahlia, value: name);
 
   @override
   Future<void> toggleOverlay(String id) => ShellService.current.toggleOverlay(id);
@@ -113,6 +147,77 @@ class ShellBusObject extends DBusObject {
     }
   }
 
+  Map<String, DBusValue> _properties() {
+    final Appearance a = actions.appearance;
+    return {
+      darkModeProperty: DBusBoolean(a.darkMode),
+      accentColorProperty: DBusString(a.accentColor),
+    };
+  }
+
+  @override
+  Future<DBusMethodResponse> getProperty(String interface, String name) async {
+    if (interface != shellInterface) {
+      return DBusMethodErrorResponse.unknownProperty();
+    }
+    final DBusValue? value = _properties()[name];
+    if (value == null) return DBusMethodErrorResponse.unknownProperty();
+    return DBusGetPropertyResponse(value);
+  }
+
+  @override
+  Future<DBusMethodResponse> getAllProperties(String interface) async {
+    if (interface != shellInterface) return DBusGetAllPropertiesResponse({});
+    return DBusGetAllPropertiesResponse(_properties());
+  }
+
+  /// The only writable state: two typed appearance values. Anything else is
+  /// refused; the change notification is sent by [notifyAppearance] once
+  /// the shell has applied it.
+  @override
+  Future<DBusMethodResponse> setProperty(
+    String interface,
+    String name,
+    DBusValue value,
+  ) async {
+    if (interface != shellInterface) {
+      return DBusMethodErrorResponse.unknownProperty();
+    }
+    switch (name) {
+      case darkModeProperty:
+        if (value is! DBusBoolean) return DBusMethodErrorResponse.invalidArgs();
+        actions.setDarkMode(value.value);
+        return DBusMethodSuccessResponse();
+      case accentColorProperty:
+        if (value is! DBusString || !accentColorNames.contains(value.value)) {
+          return DBusMethodErrorResponse.invalidArgs(
+            'AccentColor must be one of: ${accentColorNames.join(', ')}',
+          );
+        }
+        actions.setAccentColor(value.value);
+        return DBusMethodSuccessResponse();
+      default:
+        return DBusMethodErrorResponse.unknownProperty();
+    }
+  }
+
+  Appearance? _announced;
+
+  /// Emits PropertiesChanged if the appearance differs from the last one
+  /// announced. Called whenever the shell's preferences change.
+  Future<void> notifyAppearance() async {
+    final Appearance current = actions.appearance;
+    final Appearance? previous = _announced;
+    _announced = current;
+    if (previous == null || previous == current) return;
+    await emitPropertiesChanged(shellInterface, changedProperties: {
+      if (previous.darkMode != current.darkMode)
+        darkModeProperty: DBusBoolean(current.darkMode),
+      if (previous.accentColor != current.accentColor)
+        accentColorProperty: DBusString(current.accentColor),
+    });
+  }
+
   @override
   List<DBusIntrospectInterface> introspect() {
     DBusIntrospectArgument action() => DBusIntrospectArgument(
@@ -135,6 +240,10 @@ class ShellBusObject extends DBusObject {
               name: 'actions',
             ),
           ]),
+        ],
+        properties: [
+          DBusIntrospectProperty(darkModeProperty, DBusSignature('b')),
+          DBusIntrospectProperty(accentColorProperty, DBusSignature('s')),
         ],
       ),
     ];
@@ -165,6 +274,7 @@ class ShellDBusService extends Service {
   @override
   Future<void> start() async {
     if (!_enabled) return;
+    await ServiceManager.waitForService<CustomizationService>();
     final DBusClient client = DBusClient.session();
     final DBusRequestNameReply reply = await client.requestName(
       shellBusName,
@@ -180,12 +290,19 @@ class ShellDBusService extends Service {
     await client.registerObject(object);
     _client = client;
     _object = object;
+    // Baseline, then announce every later appearance change (Settings
+    // follows the shell through PropertiesChanged).
+    await object.notifyAppearance();
+    CustomizationService.current.addListener(_onCustomization);
   }
+
+  void _onCustomization() => _object?.notifyAppearance();
 
   @override
   Future<void> stop() async {
     final DBusClient? client = _client;
     if (client == null) return;
+    CustomizationService.current.removeListener(_onCustomization);
     if (_object != null) await client.unregisterObject(_object!);
     await client.releaseName(shellBusName);
     await client.close();

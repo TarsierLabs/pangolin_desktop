@@ -46,6 +46,13 @@ abstract class BluetoothService extends ListenableService {
   BluetoothState get state;
 
   Future<void> setPowered(bool powered);
+
+  /// [device] must be one of [state]'s devices.
+  Future<void> connect(BluetoothDevice device);
+  Future<void> disconnect(BluetoothDevice device);
+
+  /// Unpairs [device]; it must be paired again to be used.
+  Future<void> forget(BluetoothDevice device);
 }
 
 class BluezBluetoothService extends BluetoothService {
@@ -91,6 +98,26 @@ class BluezBluetoothService extends BluetoothService {
     await _client.setPowered(adapter, powered);
     await _refresh();
   }
+
+  @override
+  Future<void> connect(BluetoothDevice device) async {
+    await _client.connect(device.path);
+    await _refresh();
+  }
+
+  @override
+  Future<void> disconnect(BluetoothDevice device) async {
+    await _client.disconnect(device.path);
+    await _refresh();
+  }
+
+  @override
+  Future<void> forget(BluetoothDevice device) async {
+    final String? adapter = _state.adapterPath;
+    if (adapter == null) throw StateError('No Bluetooth adapter');
+    await _client.remove(adapter, device.path);
+    await _refresh();
+  }
 }
 
 class UnavailableBluetoothService extends BluetoothService {
@@ -104,6 +131,17 @@ class UnavailableBluetoothService extends BluetoothService {
   void stop() {}
 
   @override
-  Future<void> setPowered(bool powered) =>
+  Future<void> setPowered(bool powered) => _unavailable();
+
+  @override
+  Future<void> connect(BluetoothDevice device) => _unavailable();
+
+  @override
+  Future<void> disconnect(BluetoothDevice device) => _unavailable();
+
+  @override
+  Future<void> forget(BluetoothDevice device) => _unavailable();
+
+  static Future<void> _unavailable() =>
       Future.error(UnsupportedError('Bluetooth is not available'));
 }

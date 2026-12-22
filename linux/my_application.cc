@@ -12,13 +12,47 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  gboolean settings;
+  GtkWindow* settings_window;  // Not owned; cleared when destroyed.
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
+// Tarsier Settings: an ordinary toplevel the compositor decorates and
+// manages. It never touches layer shell or the toplevel-list protocol.
+static void activate_settings(MyApplication* self) {
+  if (self->settings_window != nullptr) {
+    // Unique application: a second launch just raises the window.
+    gtk_window_present(self->settings_window);
+    return;
+  }
+  GtkWindow* window =
+      GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(self)));
+  self->settings_window = window;
+  g_object_add_weak_pointer(G_OBJECT(window),
+                            reinterpret_cast<gpointer*>(&self->settings_window));
+  gtk_window_set_title(window, "Settings");
+  gtk_window_set_icon_name(window, "preferences-system");
+  gtk_window_set_default_size(window, 1000, 680);
+  gtk_widget_show(GTK_WIDGET(window));
+
+  g_autoptr(FlDartProject) project = fl_dart_project_new();
+  fl_dart_project_set_dart_entrypoint_arguments(
+      project, self->dart_entrypoint_arguments);
+  FlView* view = fl_view_new(project);
+  gtk_widget_show(GTK_WIDGET(view));
+  gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  fl_register_plugins(FL_PLUGIN_REGISTRY(view));
+  gtk_widget_grab_focus(GTK_WIDGET(view));
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
+  if (self->settings) {
+    activate_settings(self);
+    return;
+  }
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
 
@@ -108,6 +142,12 @@ static gboolean my_application_local_command_line(GApplication* application, gch
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  if (self->settings_window != nullptr) {
+    g_object_remove_weak_pointer(
+        G_OBJECT(self->settings_window),
+        reinterpret_cast<gpointer*>(&self->settings_window));
+    self->settings_window = nullptr;
+  }
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
@@ -119,9 +159,15 @@ static void my_application_class_init(MyApplicationClass* klass) {
 
 static void my_application_init(MyApplication* self) {}
 
-MyApplication* my_application_new() {
-  return MY_APPLICATION(g_object_new(my_application_get_type(),
-                                     "application-id", APPLICATION_ID,
-                                     "flags", G_APPLICATION_NON_UNIQUE,
-                                     nullptr));
+MyApplication* my_application_new(gboolean settings) {
+  // The shell is never unique (each session runs its own); Settings is, so
+  // launching it again raises the open window. (GApplicationFlags)0 is
+  // G_APPLICATION_DEFAULT_FLAGS without needing GLib 2.74.
+  MyApplication* self = MY_APPLICATION(g_object_new(
+      my_application_get_type(), "application-id",
+      settings ? MY_APPLICATION_SETTINGS_ID : APPLICATION_ID, "flags",
+      settings ? static_cast<GApplicationFlags>(0) : G_APPLICATION_NON_UNIQUE,
+      nullptr));
+  self->settings = settings;
+  return self;
 }

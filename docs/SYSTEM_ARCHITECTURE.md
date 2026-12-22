@@ -236,6 +236,23 @@ distribution/        ← live-build config, Calamares branding [M7]
 docs/                ← these documents
 ```
 
-Apps (Settings, Files, …) become separate Flutter packages under `apps/` when
-the first one starts (M5). They share `lib/core` via a `packages/tarsier_core`
-extraction at that point. Doing it now would be speculative.
+**M5.1:** Tarsier Settings lives in `lib/settings/` and ships in the shell's
+bundle, but runs as its own process:
+* `pangolin_desktop --settings` (wrapper `tarsier-settings`), with app id
+  `io.tarsier.Settings`;
+* an ordinary toplevel: no layer shell and no compositor protocols;
+* a unique GApplication.
+
+This shares `lib/core` and the service clients without extracting a
+package, and adds no second engine to the install. Settings never writes
+state the shell owns:
+* shell appearance changes through the typed `DarkMode`/`AccentColor`
+  properties of `io.tarsier.Shell`;
+* system state goes to the owning daemon (NetworkManager, BlueZ,
+  timedated, hostnamed, logind), which asks polkit.
+
+A polkit agent (`tarsier-polkit-agent.service`) runs in the session for
+the password prompts.
+
+Extracting `packages/tarsier_core` and an `apps/` tree is reconsidered when
+a second app (M5.3) needs its own release cycle.

@@ -22,8 +22,11 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `session/tarsier-session` | `/usr/bin/` | Sets `XDG_CURRENT_DESKTOP`, `TARSIER_BACKEND=labwc`, starts labwc |
 | `labwc/*` | `/usr/share/tarsier/labwc/` | labwc config: `rc.xml` (keybinds, theme), `menu.xml`, `autostart`, `shutdown`, `environment` |
 | `themes/Tarsier/labwc/themerc` | `/usr/share/themes/Tarsier/labwc/` | Window decoration colours |
-| `systemd/user/*` | `/usr/lib/systemd/user/` | Session target, shell and wallpaper services |
+| `systemd/user/*` | `/usr/lib/systemd/user/` | Session target; shell, wallpaper, idle and polkit-agent services |
 | `bin/tarsierctl` | `/usr/bin/` | Calls the shell's `io.tarsier.Shell` D-Bus interface |
+| `bin/tarsier-settings` | `/usr/bin/` | Starts Tarsier Settings (`--page=<id>` optional) |
+| `applications/io.tarsier.Settings.desktop` | `/usr/share/applications/` | Settings launcher entry |
+| `libexec/tarsier-polkit-agent` | `/usr/lib/tarsier/` | Runs the installed polkit authentication agent |
 | `libexec/tarsier-wallpaper` | `/usr/lib/tarsier/` | Starts swaybg with the user's wallpaper |
 | `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings |
 | `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
@@ -38,7 +41,7 @@ Debian 13 / Ubuntu 24.04 packages:
 
 ```sh
 sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
-    pipewire wireplumber network-manager bluez
+    pipewire wireplumber network-manager bluez polkit-gnome
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
     libgtk-layer-shell-dev libwayland-dev libxml2-utils
@@ -56,6 +59,9 @@ journalctl --user -u tarsier-shell -f      # shell log
 systemctl --user restart tarsier-shell     # restart only the shell
 tarsierctl list                            # is the shell on the bus?
 tarsierctl toggle launcher
+tarsier-settings --page=about              # Settings on a page
+journalctl --user -u tarsier-polkit-agent   # is an agent running?
+busctl --user get-property io.tarsier.Shell /io/tarsier/Shell io.tarsier.Shell DarkMode
 ```
 
 Run the shell as an ordinary window on any desktop (no layer-shell, draws
@@ -70,6 +76,7 @@ its own wallpaper) by leaving `TARSIER_BACKEND` unset.
 | Super+Tab | Overview |
 | Super+Esc | Close shell surfaces |
 | Super+L | Lock the screen (`loginctl lock-session`) |
+| Super+I | Settings (`tarsier-settings`) |
 | Super+Up / Down / Left / Right | Maximise / minimise / snap left / snap right |
 | Super+Enter | Terminal (`x-terminal-emulator`) |
 | Alt+Tab, Alt+F4, … | labwc defaults |

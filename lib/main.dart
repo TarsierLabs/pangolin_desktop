@@ -41,13 +41,20 @@ import 'package:pangolin/services/shell_surface.dart';
 import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/services/wm.dart';
+import 'package:pangolin/settings/settings_app.dart';
 import 'package:pangolin/utils/other/logging.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:yatl_flutter/yatl_flutter.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Same bundle, separate process: see linux/main.cc.
+  if (args.contains('--settings')) {
+    runSettings(args);
+    return;
+  }
 
   setupLogger();
 
