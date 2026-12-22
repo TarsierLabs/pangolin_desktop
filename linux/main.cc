@@ -1,7 +1,8 @@
 #include "my_application.h"
 
-// `pangolin_desktop --settings` runs Tarsier Settings and
-// `pangolin_desktop --system-monitor` the System Monitor: the same bundle as
+// `pangolin_desktop --settings` runs Tarsier Settings,
+// `pangolin_desktop --system-monitor` the System Monitor and
+// `pangolin_desktop --files [PATH]` the file manager: the same bundle as
 // the shell, but ordinary application windows (own app id, no layer shell,
 // no compositor protocols). The flag is also passed on to Dart.
 int main(int argc, char** argv) {

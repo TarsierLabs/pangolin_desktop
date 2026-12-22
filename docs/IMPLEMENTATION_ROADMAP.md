@@ -186,10 +186,25 @@ before writing new ones.
   * Only your own processes can be signalled.
   * Terminal: `foot` is packaged as `x-terminal-emulator` instead of a
     Flutter terminal.
-* **M5.5 ⏳:** Files.
+* **M5.5 — Files 🟡 (implemented, needs VM verification).**
+  * A separate process from the same bundle (`--files [PATH]`, app id
+    `io.tarsier.Files`, a window per launch, Super+E).
+  * Places, volumes, list and grid views, copy/move/rename/new folder,
+    trash with restore, Open With, Open in Terminal.
+  * `gio` opens, launches, detects types and trashes; file operations are
+    in Dart and never follow symlinks.
 * **M5.6 ⏳:** Text Editor.
 
-M5.4 exit checks, on Debian 13 + labwc:
+M5.5 exit checks, on Debian 13 + labwc:
+* Super+E opens Files at home; `tarsier-files /etc` opens a second window
+  at `/etc`.
+* Double-clicking a text file opens it in the default editor; Open With
+  lists the other installed editors.
+* Copying a large folder shows progress; Cancel stops it.
+* A file on a USB stick goes to the stick's `.Trash-<uid>`; one from home
+  appears in Trash and Restore puts it back.
+* Choosing Files for folders in Settings › Default Apps makes
+  `gio open ~/Documents` open Files.
 * Ctrl+Shift+Esc and the launcher open one System Monitor window; a second
   launch raises it.
 * `yes > /dev/null &` shows about 100 % of one CPU (100 / number of CPUs

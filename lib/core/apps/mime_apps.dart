@@ -135,18 +135,22 @@ class MimeHandler {
   final String? icon;
   final Set<String> mimeTypes;
 
+  /// The desktop file, when read from disk.
+  final String? path;
+
   const MimeHandler({
     required this.desktopId,
     required this.name,
     this.icon,
     this.mimeTypes = const {},
+    this.path,
   });
 }
 
 /// Minimal desktop-entry reading for handler discovery: `[Desktop Entry]`
 /// `Name`, `Icon`, `MimeType`, `NoDisplay`, `Hidden`, `Type`. Returns null
 /// for entries that must not be offered.
-MimeHandler? parseMimeHandler(String desktopId, String text) {
+MimeHandler? parseMimeHandler(String desktopId, String text, {String? path}) {
   final Map<String, String> keys = {};
   bool inEntry = false;
   for (final String raw in text.split('\n')) {
@@ -173,6 +177,7 @@ MimeHandler? parseMimeHandler(String desktopId, String text) {
     name: keys['Name']!,
     icon: keys['Icon'],
     mimeTypes: mimes,
+    path: path,
   );
 }
 
@@ -233,7 +238,7 @@ class MimeAppsStore {
         if (result.containsKey(id)) continue;
         final String? text = await read(file);
         if (text == null) continue;
-        final MimeHandler? h = parseMimeHandler(id, text);
+        final MimeHandler? h = parseMimeHandler(id, text, path: file);
         if (h != null) result[id] = h;
       }
     }

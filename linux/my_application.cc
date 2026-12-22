@@ -25,13 +25,29 @@ typedef struct {
   const char* icon;
   int width;
   int height;
+  // A unique app raises its open window on a second launch; otherwise
+  // every launch opens its own window (and process).
+  gboolean unique;
 } AppInfo;
 
-static const AppInfo kSettings = {"--settings", MY_APPLICATION_SETTINGS_ID,
-                                  "Settings", "preferences-system", 1000, 680};
-static const AppInfo kSystemMonitor = {
-    "--system-monitor", MY_APPLICATION_SYSTEM_MONITOR_ID, "System Monitor",
-    "utilities-system-monitor", 960, 660};
+static const AppInfo kSettings = {"--settings",         MY_APPLICATION_SETTINGS_ID,
+                                  "Settings",           "preferences-system",
+                                  1000,                 680,
+                                  TRUE};
+static const AppInfo kSystemMonitor = {"--system-monitor",
+                                       MY_APPLICATION_SYSTEM_MONITOR_ID,
+                                       "System Monitor",
+                                       "utilities-system-monitor",
+                                       960,
+                                       660,
+                                       TRUE};
+static const AppInfo kFiles = {"--files",
+                               MY_APPLICATION_FILES_ID,
+                               "Files",
+                               "system-file-manager",
+                               1000,
+                               680,
+                               FALSE};
 
 static const AppInfo* app_info(MyApplicationMode mode) {
   switch (mode) {
@@ -39,6 +55,8 @@ static const AppInfo* app_info(MyApplicationMode mode) {
       return &kSettings;
     case MY_APPLICATION_SYSTEM_MONITOR:
       return &kSystemMonitor;
+    case MY_APPLICATION_FILES:
+      return &kFiles;
     case MY_APPLICATION_SHELL:
       break;
   }
@@ -51,6 +69,7 @@ MyApplicationMode my_application_mode_from_args(int argc, char** argv) {
     if (g_strcmp0(argv[i], kSystemMonitor.flag) == 0) {
       return MY_APPLICATION_SYSTEM_MONITOR;
     }
+    if (g_strcmp0(argv[i], kFiles.flag) == 0) return MY_APPLICATION_FILES;
   }
   return MY_APPLICATION_SHELL;
 }
@@ -204,15 +223,15 @@ static void my_application_class_init(MyApplicationClass* klass) {
 static void my_application_init(MyApplication* self) {}
 
 MyApplication* my_application_new(MyApplicationMode mode) {
-  // The shell is never unique (each session runs its own); the apps are, so
-  // launching one again raises its open window. (GApplicationFlags)0 is
+  // The shell is never unique (each session runs its own); unique apps
+  // raise their open window when launched again. (GApplicationFlags)0 is
   // G_APPLICATION_DEFAULT_FLAGS without needing GLib 2.74.
   const AppInfo* info = app_info(mode);
   MyApplication* self = MY_APPLICATION(g_object_new(
       my_application_get_type(), "application-id",
       info != nullptr ? info->id : APPLICATION_ID, "flags",
-      info != nullptr ? static_cast<GApplicationFlags>(0)
-                      : G_APPLICATION_NON_UNIQUE,
+      info != nullptr && info->unique ? static_cast<GApplicationFlags>(0)
+                                      : G_APPLICATION_NON_UNIQUE,
       nullptr));
   self->mode = mode;
   return self;

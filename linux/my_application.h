@@ -10,13 +10,15 @@ G_DECLARE_FINAL_TYPE(MyApplication, my_application, MY, APPLICATION,
 // must match its desktop file in system/applications/.
 #define MY_APPLICATION_SETTINGS_ID "io.tarsier.Settings"
 #define MY_APPLICATION_SYSTEM_MONITOR_ID "io.tarsier.SystemMonitor"
+#define MY_APPLICATION_FILES_ID "io.tarsier.Files"
 
 // What this process runs. The shell is the default; the others are
-// ordinary, unique application windows selected by a command-line flag.
+// ordinary application windows selected by a command-line flag.
 typedef enum {
   MY_APPLICATION_SHELL,
-  MY_APPLICATION_SETTINGS,        // --settings
-  MY_APPLICATION_SYSTEM_MONITOR,  // --system-monitor
+  MY_APPLICATION_SETTINGS,        // --settings (unique)
+  MY_APPLICATION_SYSTEM_MONITOR,  // --system-monitor (unique)
+  MY_APPLICATION_FILES,           // --files [PATH] (a window per launch)
 } MyApplicationMode;
 
 /**

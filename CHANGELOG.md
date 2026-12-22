@@ -6,6 +6,132 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M5.5 — Files (branch `feature/m5.5-files`)
+
+**Implemented**
+- **Files**, a separate process from the same bundle:
+  - `pangolin_desktop --files [PATH|file://URI]`;
+  - `/usr/bin/tarsier-files`;
+  - app id `io.tarsier.Files`. It is not unique: every launch opens a new
+    window at the folder given (a file opens its folder), else at home;
+  - Super+E and a launcher entry. The entry declares `inode/directory`, so
+    it can be chosen as the folder handler in Settings › Default Apps.
+- **Browsing:**
+  - a sidebar with Home, the XDG folders that exist (`user-dirs.dirs`),
+    Computer (`/`), Trash, and volumes mounted under `/media`,
+    `/run/media` or `/mnt`;
+  - back, forward and up; up selects the folder you came from;
+  - breadcrumbs, and an editable path (Ctrl+L or double-click; `~` works);
+  - a list view (name, size, date) and a grid view;
+  - a filter field;
+  - sort by name (natural order, folders first), size, date or type;
+  - hidden files toggle (Ctrl+H);
+  - the folder reloads when it changes (inotify, coalesced over 300 ms).
+- **Selection:** click, Ctrl+click and Shift+click (range), Ctrl+A, Esc.
+  Selection happens on press, without waiting out the double-click delay.
+- **Opening:**
+  - double-click or Enter opens a folder, or a file with its default
+    application (`gio open`);
+  - Open With lists the installed applications for the file's MIME type
+    (`gio info`) and launches the chosen desktop file (`gio launch`);
+  - Open in Terminal starts `x-terminal-emulator` (or `foot`) in the
+    folder.
+- **File operations:**
+  - Cut, Copy and Paste (Ctrl+X/C/V), Paste Into Folder;
+  - a clash gets a free name ("a (2).txt"), never an overwrite;
+  - a move is a rename, or across file systems a copy and then a delete;
+  - copy and move show a progress bar with Cancel;
+  - New Folder (Ctrl+Shift+N) and Rename (F2), with name validation;
+  - Move to Trash (Delete), through `gio trash`, which picks the right
+    trash on other volumes;
+  - Delete Permanently (Shift+Delete), confirmed;
+  - Properties: location, type, size (counted for folders), date and
+    permissions.
+- **Trash view** for the home trash (`$XDG_DATA_HOME/Trash`):
+  - items newest first, with original folder and deletion date;
+  - Restore, which refuses to overwrite something new at the original
+    place;
+  - Delete Permanently and Empty Trash, each confirmed.
+- **Safety rules in the core** (`lib/core/files/`):
+  - symlinks are copied as links and never followed when copying, deleting
+    or measuring;
+  - a folder cannot be copied or moved into itself;
+  - sockets, pipes and devices are not copied.
+- **Native:** a third app mode in `my_application` (`kFiles`). The mode
+  table gained a `unique` flag; Files is the first non-unique app.
+
+**Files**
+- New:
+  - `lib/core/files/{file_ops,places,trash,file_actions}.dart`;
+  - `lib/files/{files_app,browser_controller,browser_view}.dart`;
+  - `system/bin/tarsier-files`, `system/applications/io.tarsier.Files.desktop`;
+  - tests: `test/core/files/{file_ops_test,places_trash_actions_test}.dart`,
+    `test/files/{browser_controller_test,browser_view_test}.dart`.
+- Modified:
+  - `linux/{main.cc,my_application.cc,my_application.h}`;
+  - `lib/main.dart`;
+  - `lib/core/apps/mime_apps.dart` (a handler remembers its desktop file);
+  - `test/core/fakes/fake_runner.dart` (records detached starts);
+  - `system/labwc/rc.xml` (Super+E), `system/README.md`, `Makefile`;
+  - docs.
+- Removed: none.
+
+**Dependencies**
+- None new in Dart.
+- Runtime: `gio` from `libglib2.0-bin` (already a dependency); `foot` for
+  Open in Terminal.
+
+**Tests**
+- 347 passed, 3 skipped (2 symlink tests and the earlier one; symlinks need
+  privileges on Windows, so they run only in CI). The new tests cover:
+  - core, on real temporary folders:
+    - natural sort, extensions, name validation, free names, `isWithin`,
+      permissions text, folders-first sorting;
+    - listing with and without hidden files;
+    - copying trees with clashes, into itself (refused), cancelled, and
+      symlinks copied as links;
+    - moving, and moving into itself (refused);
+    - renaming without overwriting, creating folders, deleting trees, and
+      deleting a link without its target;
+    - measuring;
+  - `user-dirs.dirs`, places, `/proc/mounts` (escaped spaces, duplicates),
+    breadcrumbs;
+  - trash: `.trashinfo` parsing (percent-encoding, relative paths, bad
+    escapes), listing newest first without stale entries, restoring under
+    the original name, refusing to overwrite, delete and empty;
+  - `gio` argv: `--` before every file, relative paths and non-desktop
+    launchers refused, stderr reported, missing `gio`, content type,
+    terminal in the folder;
+  - the controller: listing, filter, sort, history including the trash,
+    errors, selection, copy/cut/paste, new folder, rename, delete, trash,
+    and the trash view;
+  - widgets: listing, selecting, double-click into a folder and back,
+    filter, New Folder with validation, permanent delete asks first, an
+    unreadable folder.
+- `flutter analyze`: 0 errors (the 5 earlier warnings remain).
+  `flutter build web`: OK. `sh -n` on the launcher and an XML check of
+  `rc.xml`: OK.
+- Not verified: the native change and the app on Debian 13 + labwc.
+
+**Known issues**
+- Each window is its own process, so cut, copy and paste work only inside
+  one window. There is no system clipboard (`text/uri-list`) and no drag and
+  drop.
+- No thumbnails: icons come from the file extension.
+- Only the home trash is listed; items trashed on other volumes
+  (`.Trash-<uid>`) can be trashed but not restored from Files.
+- Volumes must already be mounted (no udisks mount or eject), and there are
+  no network locations, bookmarks, search below the folder or undo.
+- A clash always gets a new name; there is no Replace or Skip choice.
+  Progress is a busy bar with the current file, not a percentage.
+- Permissions and owner are shown, not edited.
+
+**Remaining:**
+- M5.6 Text Editor.
+- The M5.1–M5.5 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`.
 ### M5.4 — System Monitor (branch `feature/m5.4-system-monitor`)
 
 Scope: M5 was "core apps". M5.4 delivers the System Monitor and decides the

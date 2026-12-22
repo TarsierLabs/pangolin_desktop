@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Manager
+Comment=Browse, copy, move, rename and trash files and folders
+Exec=tarsier-files %U
+TryExec=tarsier-files
+Icon=system-file-manager
+Terminal=false
+Categories=System;FileTools;FileManager;
+Keywords=folder;directory;explorer;browse;trash;copy;move;
+MimeType=inode/directory;
+OnlyShowIn=Tarsier;
+StartupNotify=false

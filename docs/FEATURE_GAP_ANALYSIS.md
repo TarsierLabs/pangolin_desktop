@@ -89,7 +89,7 @@ Progress:
 | Settings | 🟡 | **M5.1–M5.3** (see section 3). |
 | System Monitor / Task Manager | 🟡 | **M5.4:** processes (search, sort, own or all users; end, kill, stop, continue your own), CPU per core with history, memory and swap, network rates, file systems. Reads `/proc` and `df`. Ctrl+Shift+Esc. |
 | Terminal | 🟡 | **M5.4 decision:** not written in Flutter (it would need a PTY bridge and a VT emulator). The session depends on `foot`, a Wayland-native terminal, as `x-terminal-emulator` (Super+Enter). |
-| Files | ❌ | M5.5. |
+| Files | 🟡 | **M5.5:** places and mounted volumes; list and grid views; filter, sort and hidden files; copy, move, rename, new folder, permanent delete; trash (through `gio trash`) with restore and empty; Open, Open With (by MIME type), Open in Terminal; properties. No thumbnails, drag and drop, system clipboard, mounting or network locations yet. Needs VM verification. |
 | Text Editor | ❌ | M5.6. |
 | Others (calculator, notes, …) | ❌ | Later. |
 

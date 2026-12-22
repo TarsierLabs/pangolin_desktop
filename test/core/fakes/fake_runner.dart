@@ -6,6 +6,7 @@ import 'package:pangolin/core/process/process_runner.dart';
 class FakeRunner implements ProcessRunner {
   final Set<String> executables;
   final List<List<String>> calls = [];
+  final List<({String executable, List<String> arguments, String? workingDirectory})> detached = [];
   ProcessResult Function(List<String> args) respond;
 
   FakeRunner({
@@ -31,6 +32,8 @@ class FakeRunner implements ProcessRunner {
     String executable,
     List<String> arguments, {
     String? workingDirectory,
-  }) async =>
-      throw UnimplementedError();
+  }) async {
+    detached.add((executable: executable, arguments: arguments, workingDirectory: workingDirectory));
+    return 4242;
+  }
 }

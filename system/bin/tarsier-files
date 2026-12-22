@@ -1,0 +1,10 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts Tarsier Files: the shell's bundle in files mode, an ordinary
+# window with app id io.tarsier.Files. Every launch opens a new window, at
+# the folder (or file:// URI) given, else at home.
+set -eu
+
+exec /usr/lib/tarsier/shell/pangolin_desktop --files "$@"

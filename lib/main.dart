@@ -23,6 +23,7 @@ import 'package:pangolin/components/shell/desktop.dart';
 import 'package:pangolin/components/shell/secondary_panel.dart';
 import 'package:pangolin/components/shell/shell_views.dart';
 import 'package:pangolin/core/shell_surface/shell_surface.dart' show ShellModality;
+import 'package:pangolin/files/files_app.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
@@ -59,6 +60,10 @@ Future<void> main(List<String> args) async {
   }
   if (args.contains('--system-monitor')) {
     await runSystemMonitor(args);
+    return;
+  }
+  if (args.contains('--files')) {
+    runFiles(args);
     return;
   }
 
