@@ -31,6 +31,7 @@ import 'package:pangolin/core/system/system_info.dart';
 import 'package:pangolin/files/browser_view.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:path/path.dart' as p;
 import 'package:xdg_directories/xdg_directories.dart' as xdg;
 import 'package:zenit_ui/zenit_ui.dart';
@@ -148,7 +149,8 @@ class _FilesAppState extends State<FilesApp> {
       listenable: _appearance,
       builder: (context, _) {
         final Appearance? a = _appearance.appearance;
-        final Color? accent = a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value;
+        // The brand green until the shell is reachable or names an accent.
+        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
         return MaterialApp(
           title: 'Files',
           debugShowCheckedModeBanner: false,

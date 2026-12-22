@@ -38,22 +38,22 @@ class _WelcomeOverlayState extends ShellOverlayState<WelcomeOverlay> {
               color: Colors.black38,
             ),
           ),
-          Center(child: _WelcomeScreen()),
+          Center(child: WelcomeCard()),
         ],
       ),
     );
   }
 }
 
-class _WelcomeScreen extends StatefulWidget {
-  const _WelcomeScreen();
+/// The welcome card the overlay shows on first login.
+class WelcomeCard extends StatefulWidget {
+  const WelcomeCard({super.key});
 
   @override
-  State<_WelcomeScreen> createState() => _WelcomeScreenState();
+  State<WelcomeCard> createState() => _WelcomeCardState();
 }
 
-class _WelcomeScreenState extends State<_WelcomeScreen>
-    with StateServiceListener<CustomizationService, _WelcomeScreen> {
+class _WelcomeCardState extends State<WelcomeCard> with StateServiceListener<CustomizationService, WelcomeCard> {
   bool showAtStartup = true;
 
   @override
@@ -110,14 +110,16 @@ class _WelcomeScreenState extends State<_WelcomeScreen>
                     style: TextStyle(
                       fontSize: 48,
                       fontWeight: FontWeight.w100,
-                      fontFamily: "Roboto",
                     ),
                   ),
                   Text(
                     "\nTarsier is pre-release software. Some features are incomplete, and applications may not yet work as expected on every device.\n\nYour feedback helps: tell us what works and what does not. Have fun!",
+                    // The zenit theme ellipsizes by default; this paragraph wraps.
+                    softWrap: true,
+                    overflow: TextOverflow.visible,
                     style: TextStyle(
                       fontSize: 16,
-                      fontFamily: "Roboto",
+                      height: 1.4,
                     ),
                   ),
                 ],

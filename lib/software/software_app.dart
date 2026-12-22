@@ -30,6 +30,7 @@ import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/software/software_controller.dart';
 import 'package:pangolin/software/software_view.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
 SoftwareBackend softwareBackendForPlatform() {
@@ -87,7 +88,8 @@ class _SoftwareAppState extends State<SoftwareApp> {
       listenable: _appearance,
       builder: (context, _) {
         final Appearance? a = _appearance.appearance;
-        final Color? accent = a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value;
+        // The brand green until the shell is reachable or names an accent.
+        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
         return MaterialApp(
           title: 'Software',
           debugShowCheckedModeBanner: false,

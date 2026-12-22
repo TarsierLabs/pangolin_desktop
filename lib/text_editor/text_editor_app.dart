@@ -27,6 +27,7 @@ import 'package:pangolin/services/app_window.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/text_editor/editor_view.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:path/path.dart' as p;
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -115,7 +116,8 @@ class _TextEditorAppState extends State<TextEditorApp> {
       listenable: _appearance,
       builder: (context, _) {
         final Appearance? a = _appearance.appearance;
-        final Color? accent = a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value;
+        // The brand green until the shell is reachable or names an accent.
+        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
         return MaterialApp(
           title: 'Text Editor',
           debugShowCheckedModeBanner: false,

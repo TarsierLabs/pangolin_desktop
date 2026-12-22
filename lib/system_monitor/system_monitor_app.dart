@@ -27,6 +27,7 @@ import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/system_monitor/pages.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
 /// What the System Monitor reads and controls. Null members mean "not
@@ -130,10 +131,8 @@ class SystemMonitorApp extends StatefulWidget {
 }
 
 class _SystemMonitorAppState extends State<SystemMonitorApp> {
-  late final AppearanceController _appearance =
-      AppearanceController(widget.backend.appearance)..start();
-  late final MonitorController _monitor =
-      MonitorController(widget.backend, interval: widget.interval)..start();
+  late final AppearanceController _appearance = AppearanceController(widget.backend.appearance)..start();
+  late final MonitorController _monitor = MonitorController(widget.backend, interval: widget.interval)..start();
 
   @override
   void dispose() {
@@ -148,7 +147,8 @@ class _SystemMonitorAppState extends State<SystemMonitorApp> {
       listenable: _appearance,
       builder: (context, _) {
         final Appearance? a = _appearance.appearance;
-        final Color? accent = a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value;
+        // The brand green until the shell is reachable or names an accent.
+        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
         return MaterialApp(
           title: 'System Monitor',
           debugShowCheckedModeBanner: false,

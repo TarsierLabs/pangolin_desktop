@@ -40,6 +40,7 @@ import 'package:pangolin/settings/pages/sound_page.dart';
 import 'package:pangolin/settings/pages/updates_page.dart';
 import 'package:pangolin/settings/pages/users_page.dart';
 import 'package:pangolin/utils/other/logging.dart';
+import 'package:pangolin/widgets/branding/tarsier_logo.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
 /// The pages, in sidebar order. [id] is what `--page=<id>` selects.
@@ -77,8 +78,7 @@ enum SettingsPageId {
 SettingsPageId? pageFromArgs(List<String> args) {
   for (final String arg in args) {
     if (arg.startsWith('--page=')) {
-      final SettingsPageId? page =
-          SettingsPageId.fromId(arg.substring('--page='.length));
+      final SettingsPageId? page = SettingsPageId.fromId(arg.substring('--page='.length));
       if (page != null) return page;
     }
   }
@@ -86,8 +86,7 @@ SettingsPageId? pageFromArgs(List<String> args) {
 }
 
 /// The first page to show for the process arguments (`--page=<id>`).
-SettingsPageId initialPageFor(List<String> args) =>
-    pageFromArgs(args) ?? SettingsPageId.network;
+SettingsPageId initialPageFor(List<String> args) => pageFromArgs(args) ?? SettingsPageId.network;
 
 /// Entry point of Tarsier Settings (`pangolin_desktop --settings`).
 /// A separate process from the shell, with only the services it needs; it
@@ -104,8 +103,7 @@ void runSettings(List<String> args) {
         ServiceEntry<BrightnessService>.critical(BrightnessServiceFactory()),
         ServiceEntry<SessionService>.critical(SessionServiceFactory()),
       ],
-      builder: (context, loaded, child) =>
-          loaded ? child! : const ColoredBox(color: Color(0xFF202020)),
+      builder: (context, loaded, child) => loaded ? child! : const ColoredBox(color: Color(0xFF202020)),
       child: SettingsApp(
         backends: SettingsBackends.forPlatform(),
         initialPage: initialPageFor(args),
@@ -135,8 +133,7 @@ class SettingsApp extends StatefulWidget {
 }
 
 class _SettingsAppState extends State<SettingsApp> {
-  late final AppearanceController _appearance =
-      AppearanceController(widget.backends.appearance)..start();
+  late final AppearanceController _appearance = AppearanceController(widget.backends.appearance)..start();
   late SettingsPageId _page = widget.initialPage;
 
   @override
@@ -168,9 +165,8 @@ class _SettingsAppState extends State<SettingsApp> {
       listenable: _appearance,
       builder: (context, _) {
         final Appearance? a = _appearance.appearance;
-        final Color? accent = a == null
-            ? null
-            : BuiltinColor.getFromName(a.accentColor)?.value;
+        // The brand green until the shell is reachable or names an accent.
+        final Color accent = (a == null ? null : BuiltinColor.getFromName(a.accentColor)?.value) ?? TarsierColors.green;
         return MaterialApp(
           title: 'Settings',
           debugShowCheckedModeBanner: false,
@@ -180,9 +176,7 @@ class _SettingsAppState extends State<SettingsApp> {
             primaryColor: accent,
           ),
           // Follows the shell; the system default until it is reachable.
-          themeMode: a == null
-              ? ThemeMode.system
-              : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
+          themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
           home: SettingsScope(
             backends: widget.backends,
             child: Scaffold(

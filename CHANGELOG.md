@@ -49,6 +49,15 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 - **README** rewritten for Tarsier, with the upstream credit kept.
   **`docs/BRANDING.md`** documents the logo rules, the palette, the
   wallpapers and how to regenerate them.
+- **Visual check without a VM:** `tool/screenshots/render_screens_test.dart`
+  renders the login screen, the welcome card and Settings to PNG files. It
+  found three problems, now fixed:
+  - the welcome paragraph was cut off after one line, because the zenit
+    theme ellipsizes text by default;
+  - the welcome card asked for Roboto, which is not bundled; it now uses the
+    theme's Inter;
+  - the apps fell back to zenit's brighter green (`#00B26E`) until they
+    reached the shell; they now fall back to the brand green.
 - **Generator:** `tool/branding/render_branding_test.dart` renders every
   image with fixed seeds; two runs give byte-identical files. Run it with
   `flutter test tool/branding/render_branding_test.dart`.

@@ -85,3 +85,14 @@ installer's wordmark uses the Roboto font that ships with the Flutter SDK
 (Apache-2.0). If `FLUTTER_ROOT` is not set, the tool works out the SDK path
 from the test runner. Commit the regenerated files together with the code
 change.
+
+## Checking the screens without a VM
+
+```sh
+flutter test tool/screenshots/render_screens_test.dart
+```
+
+This renders the login screen (the user list and the password prompt), the
+welcome card (light and dark) and Settings to `build/screenshots/`, with the
+real fonts, assets and theme. The panel, the compositor, the boot splash and
+the lock screen need a running system.
