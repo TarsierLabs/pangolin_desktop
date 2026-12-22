@@ -56,6 +56,13 @@ static const AppInfo kTextEditor = {"--text-editor",
                                     900,
                                     680,
                                     FALSE};
+static const AppInfo kSoftware = {"--software",
+                                  MY_APPLICATION_SOFTWARE_ID,
+                                  "Software",
+                                  "system-software-install",
+                                  1000,
+                                  700,
+                                  TRUE};
 
 static const AppInfo* app_info(MyApplicationMode mode) {
   switch (mode) {
@@ -67,6 +74,8 @@ static const AppInfo* app_info(MyApplicationMode mode) {
       return &kFiles;
     case MY_APPLICATION_TEXT_EDITOR:
       return &kTextEditor;
+    case MY_APPLICATION_SOFTWARE:
+      return &kSoftware;
     case MY_APPLICATION_SHELL:
       break;
   }
@@ -83,6 +92,7 @@ MyApplicationMode my_application_mode_from_args(int argc, char** argv) {
     if (g_strcmp0(argv[i], kTextEditor.flag) == 0) {
       return MY_APPLICATION_TEXT_EDITOR;
     }
+    if (g_strcmp0(argv[i], kSoftware.flag) == 0) return MY_APPLICATION_SOFTWARE;
   }
   return MY_APPLICATION_SHELL;
 }
@@ -92,7 +102,7 @@ const char* my_application_app_id(MyApplicationMode mode) {
   return info == nullptr ? nullptr : info->id;
 }
 
-// A bundled app (Settings, System Monitor, Files, Text Editor): an ordinary toplevel the
+// A bundled app (Settings, System Monitor, Files, Text Editor, Software): an ordinary toplevel the
 // compositor decorates and manages. It never touches layer shell or the
 // toplevel-list protocol.
 static void activate_app(MyApplication* self, const AppInfo* info) {

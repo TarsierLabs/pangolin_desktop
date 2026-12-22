@@ -79,6 +79,103 @@ class PackageUpdate {
   const PackageUpdate(this.id, this.summary, this.severity);
 }
 
+/// A search result.
+class PackageResult {
+  final PackageId id;
+  final String summary;
+  final bool installed;
+
+  const PackageResult(this.id, this.summary, {required this.installed});
+}
+
+class PackageDetails {
+  final PackageId id;
+  final String summary;
+  final String description;
+  final String url;
+  final String license;
+
+  /// Download or installed size in bytes; 0 if unknown.
+  final int size;
+
+  const PackageDetails({
+    required this.id,
+    this.summary = '',
+    this.description = '',
+    this.url = '',
+    this.license = '',
+    this.size = 0,
+  });
+}
+
+/// What a simulated transaction would do to one package.
+enum PlannedAction {
+  install,
+  update,
+  remove;
+
+  /// PkInfoEnum: UPDATING=11, INSTALLING=12, REMOVING=13, OBSOLETING=15,
+  /// REINSTALLING=19, DOWNGRADING=20.
+  static PlannedAction? fromInfo(int info) => switch (info) {
+        12 || 19 => install,
+        11 || 20 => update,
+        13 || 15 => remove,
+        _ => null,
+      };
+}
+
+class PlannedChange {
+  final PackageId id;
+  final PlannedAction action;
+
+  const PlannedChange(this.id, this.action);
+}
+
+/// Packages the desktop cannot work without. A removal that would take
+/// any of them away is refused, whatever asked for it.
+const List<String> protectedPackagePatterns = [
+  'apt',
+  'dpkg',
+  'libc6',
+  'libc-bin',
+  'base-files',
+  'base-passwd',
+  'bash',
+  'coreutils',
+  'login',
+  'passwd',
+  'sudo',
+  'systemd',
+  'systemd-sysv',
+  'udev',
+  'dbus',
+  'dbus-broker',
+  'dbus-daemon',
+  'init',
+  'polkitd',
+  'packagekit',
+  'network-manager',
+  'labwc',
+  'linux-image-*',
+  'grub-*',
+  'tarsier-*',
+];
+
+bool isProtectedPackage(String name) => protectedPackagePatterns.any(
+      (p) => p.endsWith('*') ? name.startsWith(p.substring(0, p.length - 1)) : name == p,
+    );
+
+/// Throws [PackageKitException] if [plan] removes a protected package.
+void checkRemovalAllowed(List<PlannedChange> plan) {
+  final List<String> blocked = [
+    for (final PlannedChange c in plan)
+      if (c.action == PlannedAction.remove && isProtectedPackage(c.id.name)) c.id.name,
+  ];
+  if (blocked.isNotEmpty) {
+    throw PackageKitException('This would remove ${blocked.join(', ')}, which the system needs. Nothing was removed.');
+  }
+}
+
 /// What has to restart for an update to take effect.
 enum RestartKind {
   none,
@@ -214,10 +311,18 @@ class PackageKitClient {
 
   /// PkTransactionFlag bit values (1 << PkTransactionFlagEnum).
   static const int flagOnlyTrusted = 1 << 1;
+  static const int flagSimulate = 1 << 2;
   static const int flagOnlyDownload = 1 << 3;
 
   /// PkFilterEnum NONE, as a bitfield.
   static const int filterNone = 1 << 1;
+
+  /// PkFilterEnum NEWEST and ARCH, as bits.
+  static const int filterNewest = 1 << 16;
+  static const int filterArch = 1 << 18;
+
+  /// PkInfoEnum INSTALLED.
+  static const int infoInstalled = 1;
 
   /// PkExitEnum.
   static const int exitSuccess = 1;
@@ -317,6 +422,101 @@ class PackageKitClient {
     return UpdateOutcome(restart, ids.length);
   }
 
+  /// Packages whose name matches [query], newest version for this
+  /// architecture, installed or not.
+  Future<List<PackageResult>> searchNames(String query) async {
+    final List<String> terms = query.trim().split(RegExp(r'\s+')).where((s) => s.isNotEmpty).toList();
+    if (terms.isEmpty) return const [];
+    final List<_Signal> signals =
+        await _run('SearchNames', [const DBusUint64(filterNewest | filterArch), DBusArray.string(terms)]);
+    final Map<String, PackageResult> byName = {};
+    for (final _Signal s in signals) {
+      if (s.name != 'Package') continue;
+      final PackageId id = PackageId.parse(s.values[1].asString());
+      final bool installed = s.values[0].asUint32() == infoInstalled;
+      final PackageResult r = PackageResult(id, s.values[2].asString(), installed: installed);
+      // One entry per name; the installed one wins.
+      final PackageResult? old = byName[id.name];
+      if (old == null || (installed && !old.installed)) byName[id.name] = r;
+    }
+    return byName.values.toList();
+  }
+
+  /// Descriptions, sizes and licences. PackageKit ≥ 1.2 sends a dict;
+  /// older versions six positional values.
+  Future<List<PackageDetails>> getDetails(List<PackageId> ids) async {
+    if (ids.isEmpty) return const [];
+    final List<_Signal> signals = await _run('GetDetails', [DBusArray.string(ids.map((i) => i.raw))]);
+    final List<PackageDetails> result = [];
+    for (final _Signal s in signals) {
+      if (s.name != 'Details') continue;
+      if (s.values.length == 1 && s.values.first is DBusDict) {
+        final Map<String, Object?> d = {
+          for (final MapEntry<DBusValue, DBusValue> e in s.values.first.asDict().entries)
+            e.key.asString(): e.value.asVariant().toNative(),
+        };
+        result.add(PackageDetails(
+          id: PackageId.parse('${d['package-id'] ?? ''}'),
+          summary: '${d['summary'] ?? ''}',
+          description: '${d['description'] ?? ''}',
+          url: '${d['url'] ?? ''}',
+          license: '${d['license'] ?? ''}',
+          size: d['size'] is int ? d['size']! as int : 0,
+        ));
+      } else if (s.values.length >= 6) {
+        result.add(PackageDetails(
+          id: PackageId.parse(s.values[0].asString()),
+          license: s.values[1].asString(),
+          description: s.values[3].asString(),
+          url: s.values[4].asString(),
+          size: s.values[5].asUint64(),
+        ));
+      }
+    }
+    return result;
+  }
+
+  /// What installing [ids] would change, without changing anything.
+  Future<List<PlannedChange>> planInstall(List<PackageId> ids) async => _changes(await _run(
+      'InstallPackages', [const DBusUint64(flagOnlyTrusted | flagSimulate), DBusArray.string(ids.map((i) => i.raw))]));
+
+  /// What removing [ids] would change (dependent packages included).
+  Future<List<PlannedChange>> planRemove(List<PackageId> ids) async => _changes(await _run('RemovePackages', [
+        const DBusUint64(flagSimulate),
+        DBusArray.string(ids.map((i) => i.raw)),
+        const DBusBoolean(true),
+        const DBusBoolean(false),
+      ]));
+
+  /// Installs [ids] and the packages they need. Only trusted packages.
+  Future<void> install(List<PackageId> ids, {TransactionProgressCallback? progress, PackageKitCancel? cancel}) async {
+    await _run(
+      'InstallPackages',
+      [const DBusUint64(flagOnlyTrusted), DBusArray.string(ids.map((i) => i.raw))],
+      progress: progress,
+      cancel: cancel,
+    );
+  }
+
+  /// Removes [ids] and the packages that depend on them, after
+  /// [checkRemovalAllowed] on the plan; nothing is auto-removed.
+  Future<void> remove(List<PackageId> ids, {TransactionProgressCallback? progress, PackageKitCancel? cancel}) async {
+    checkRemovalAllowed(await planRemove(ids));
+    await _run(
+      'RemovePackages',
+      [const DBusUint64(0), DBusArray.string(ids.map((i) => i.raw)), const DBusBoolean(true), const DBusBoolean(false)],
+      progress: progress,
+      cancel: cancel,
+    );
+  }
+
+  static List<PlannedChange> _changes(List<_Signal> signals) => [
+        for (final _Signal s in signals)
+          if (s.name == 'Package')
+            if (PlannedAction.fromInfo(s.values[0].asUint32()) case final PlannedAction a)
+              PlannedChange(PackageId.parse(s.values[1].asString()), a),
+      ];
+
   /// Whether downloaded updates wait to be installed at the next restart.
   Future<bool> offlineUpdatePrepared() async {
     try {
@@ -390,6 +590,7 @@ class PackageKitClient {
     });
     on('RequireRestart');
     on('UpdateDetail');
+    on('Details');
     on('Finished', (v) {
       if (!finished.isCompleted) finished.complete(v[0].asUint32());
     });

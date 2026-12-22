@@ -32,6 +32,8 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `applications/io.tarsier.Files.desktop` | `/usr/share/applications/` | Files launcher entry; handles `inode/directory` |
 | `bin/tarsier-text-editor` | `/usr/bin/` | Starts the Text Editor (a new window; files or `file://` URIs as tabs) |
 | `applications/io.tarsier.TextEditor.desktop` | `/usr/share/applications/` | Text Editor launcher entry; handles `text/plain` and common text types |
+| `bin/tarsier-software` | `/usr/bin/` | Starts Software (unique: a second launch raises the window) |
+| `applications/io.tarsier.Software.desktop` | `/usr/share/applications/` | Software launcher entry |
 | `libexec/tarsier-polkit-agent` | `/usr/lib/tarsier/` | Runs the installed polkit authentication agent |
 | `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login and on hotplug |
 | `libexec/tarsier-labwc-config` | `/usr/lib/tarsier/` | Builds the session's labwc directory with the input settings (`input.conf`) |
@@ -50,7 +52,7 @@ Debian 13 / Ubuntu 24.04 packages:
 ```sh
 sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
     pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice xkb-data foot \
-    packagekit firewalld
+    packagekit firewalld flatpak
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
     libgtk-layer-shell-dev libwayland-dev libxml2-utils
@@ -75,6 +77,16 @@ silently: turning it on is a user action, authorized by polkit.
 
 Both daemons ask polkit for every change, through the session's polkit
 agent (`tarsier-polkit-agent`). No Tarsier helper runs as root.
+
+### Software
+
+Software (`tarsier-software`) searches Debian packages through PackageKit
+and Flatpak apps through the `flatpak` command. Every Debian install or
+removal is simulated first and shown for confirmation; a removal that
+would take away a package the system needs (apt, dpkg, libc6, systemd,
+labwc, the kernel, `tarsier-*`, …) is refused. Debian's `flatpak` package
+adds no remote: **Add Flathub** in Software adds it for the current user,
+so Flatpak apps install into `~/.local/share/flatpak` without a password.
 
 ## Debugging
 ```sh

@@ -48,6 +48,116 @@ class FakePackageKit {
 }
 
 void main() {
+  group('software', () {
+    test('searchNames: newest+arch filter, one row per name, installed wins', () async {
+      final FakePackageKit f = FakePackageKit();
+      f.script['SearchNames'] = (tx, _) {
+        f.package(tx, 2, 'gimp;2.10.38-1;amd64;debian', 'GNU Image Manipulation Program');
+        f.package(tx, 1, 'gimp;2.10.38-1;amd64;installed', 'GNU Image Manipulation Program');
+        f.package(tx, 2, 'gimp-data;2.10.38-1;all;debian', 'data files');
+        f.finished(tx);
+      };
+      final List<PackageResult> r = await PackageKitClient(f.bus).searchNames('  gimp  ');
+      expect(r.map((x) => (x.id.name, x.installed)), [('gimp', true), ('gimp-data', false)]);
+      final call = f.bus.calls.firstWhere((c) => c.method == 'SearchNames');
+      expect(call.args[0].asUint64(), PackageKitClient.filterNewest | PackageKitClient.filterArch);
+      expect(call.args[1].asStringArray(), ['gimp']);
+      expect(await PackageKitClient(f.bus).searchNames('   '), isEmpty);
+    });
+
+    test('getDetails reads the dict form and the legacy positional form', () async {
+      final FakePackageKit f = FakePackageKit();
+      f.script['GetDetails'] = (tx, _) {
+        f.bus.emitSignal(tx, txIface, 'Details', [
+          DBusDict.stringVariant({
+            'package-id': const DBusString('gimp;2.10;amd64;debian'),
+            'summary': const DBusString('Image editor'),
+            'description': const DBusString('GIMP is …'),
+            'url': const DBusString('https://www.gimp.org'),
+            'license': const DBusString('GPL-3+'),
+            'size': const DBusUint64(20000000),
+          }),
+        ]);
+        f.bus.emitSignal(tx, txIface, 'Details', [
+          const DBusString('nano;7.2;amd64;debian'),
+          const DBusString('GPL-3'),
+          const DBusUint32(0),
+          const DBusString('small editor'),
+          const DBusString('https://nano-editor.org'),
+          const DBusUint64(1234),
+        ]);
+        f.finished(tx);
+      };
+      final List<PackageDetails> d =
+          await PackageKitClient(f.bus).getDetails([PackageId.parse('gimp;2.10;amd64;debian')]);
+      expect(d[0].id.name, 'gimp');
+      expect(d[0].license, 'GPL-3+');
+      expect(d[0].size, 20000000);
+      expect(d[0].url, 'https://www.gimp.org');
+      expect(d[1].description, 'small editor');
+      expect(d[1].size, 1234);
+    });
+
+    test('planInstall simulates; install is trusted-only and interactive', () async {
+      final FakePackageKit f = FakePackageKit();
+      f.script['InstallPackages'] = (tx, args) {
+        if (args[0].asUint64() & PackageKitClient.flagSimulate != 0) {
+          f.package(tx, 12, 'gimp;2;amd64;debian');
+          f.package(tx, 12, 'libgegl;1;amd64;debian');
+          f.package(tx, 11, 'libc6;2;amd64;debian');
+        }
+        f.finished(tx);
+      };
+      final PackageKitClient c = PackageKitClient(f.bus);
+      final List<PlannedChange> plan = await c.planInstall([PackageId.parse('gimp;2;amd64;debian')]);
+      expect(plan.map((p) => (p.id.name, p.action)), [
+        ('gimp', PlannedAction.install),
+        ('libgegl', PlannedAction.install),
+        ('libc6', PlannedAction.update),
+      ]);
+      expect(f.bus.calls.lastWhere((c) => c.method == 'InstallPackages').args[0].asUint64(),
+          PackageKitClient.flagOnlyTrusted | PackageKitClient.flagSimulate);
+
+      await c.install([PackageId.parse('gimp;2;amd64;debian')]);
+      final call = f.bus.calls.lastWhere((c) => c.method == 'InstallPackages');
+      expect(call.args[0].asUint64(), PackageKitClient.flagOnlyTrusted);
+      expect(call.interactive, isTrue);
+    });
+
+    test('remove simulates first and refuses to take away protected packages', () async {
+      final FakePackageKit f = FakePackageKit();
+      bool takesSystemd = false;
+      f.script['RemovePackages'] = (tx, args) {
+        f.package(tx, 13, 'gimp;2;amd64;installed');
+        if (takesSystemd) f.package(tx, 13, 'systemd;257;amd64;installed');
+        f.finished(tx);
+      };
+      final PackageKitClient c = PackageKitClient(f.bus);
+      await c.remove([PackageId.parse('gimp;2;amd64;installed')]);
+      final removes = f.bus.calls.where((c) => c.method == 'RemovePackages').toList();
+      expect(removes.map((c) => c.args[0].asUint64()), [PackageKitClient.flagSimulate, 0]);
+      expect(removes.last.args[2].asBoolean(), isTrue, reason: 'allow_deps');
+      expect(removes.last.args[3].asBoolean(), isFalse, reason: 'no autoremove');
+
+      takesSystemd = true;
+      await expectLater(
+        c.remove([PackageId.parse('gimp;2;amd64;installed')]),
+        throwsA(isA<PackageKitException>().having((e) => e.message, 'message', contains('systemd'))),
+      );
+      expect(f.bus.calls.where((c) => c.method == 'RemovePackages'), hasLength(3), reason: 'only the simulation ran');
+    });
+
+    test('protected packages', () {
+      for (final String n in ['apt', 'libc6', 'systemd', 'labwc', 'linux-image-6.12.0-amd64', 'tarsier-session']) {
+        expect(isProtectedPackage(n), isTrue, reason: n);
+      }
+      for (final String n in ['gimp', 'aptitude', 'systemd-container', 'linux-headers-6.12']) {
+        expect(isProtectedPackage(n), isFalse, reason: n);
+      }
+      expect(() => checkRemovalAllowed([PlannedChange(PackageId.parse('dpkg;1;amd64;x'), PlannedAction.update)]),
+          returnsNormally);
+    });
+  });
   test('PackageId parses name;version;arch;data', () {
     final PackageId id = PackageId.parse('openssl;3.0.15-1;amd64;debian-security');
     expect([id.name, id.version, id.arch, id.data], ['openssl', '3.0.15-1', 'amd64', 'debian-security']);

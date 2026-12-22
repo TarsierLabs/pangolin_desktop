@@ -306,8 +306,11 @@ operation without such a daemon is needed.
   * Settings › Firewall: firewalld on/off (systemd unit), zone for new
     connections, active zones, allowed services (permanent + runtime),
     panic mode.
-* **M6.2 ⏳:** Software Center: search, install and remove Debian
-  packages (PackageKit) and Flatpak apps (Flathub).
+* **M6.2 — Software 🟡 (implemented, needs VM verification).** One search
+  over Debian packages (PackageKit) and Flatpak apps; details; Debian
+  install/remove simulated and confirmed first, removal of packages the
+  system needs refused; Flatpak per-user installs, Update All, Add Flathub;
+  progress and cancel.
 * **M6.3 ⏳:** Update notifications: the shell checks for updates in the
   background and offers to open Settings › Updates.
 
@@ -324,6 +327,15 @@ M6.1 exit checks, on Debian 13 + labwc:
   `ssh` from another machine fail; allowing it again works, also after
   `firewall-cmd --reload`.
 * Panic mode stops all traffic (`ping` fails) until it is turned off.
+
+M6.2 exit checks, on Debian 13 + labwc:
+* Searching `gimp` lists the Debian package and, after Add Flathub, the
+  Flatpak app. Installing the Debian package shows the plan, asks for the
+  password and `dpkg -l gimp` shows it installed; removing it works.
+* Removing `bash` or `systemd` from search is impossible (button disabled),
+  and a removal whose plan includes `systemd` is refused.
+* Installing a Flathub app needs no password and it starts from the
+  launcher; Update All and Remove work; Cancel stops a download.
 ## M7 — Distribution ⏳
 
 live-build config (Debian 13), Plymouth theme, greetd + Flutter greeter,

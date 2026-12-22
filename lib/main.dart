@@ -44,6 +44,7 @@ import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/settings/settings_app.dart';
+import 'package:pangolin/software/software_app.dart';
 import 'package:pangolin/system_monitor/system_monitor_app.dart';
 import 'package:pangolin/text_editor/text_editor_app.dart';
 import 'package:pangolin/utils/other/logging.dart';
@@ -69,6 +70,10 @@ Future<void> main(List<String> args) async {
   }
   if (args.contains('--text-editor')) {
     runTextEditor(args);
+    return;
+  }
+  if (args.contains('--software')) {
+    runSoftware(args);
     return;
   }
 

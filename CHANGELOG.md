@@ -6,7 +6,95 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
-### M6.1 — Updates & Firewall (branch `feature/m6.1-updates-firewall`)
+### M6.2 — Software (branch `feature/m6.2-software`)
+
+**Implemented**
+- **Software** (`tarsier-software`, `pangolin_desktop --software`, app id
+  `io.tarsier.Software`, one window): one search over Debian packages
+  (PackageKit) and Flatpak apps (the `flatpak` command):
+  - results from both sources together (2 or more characters, at most 50
+    per source). Debian names rank exact, then prefix matches first; an
+    installed Flatpak app shows where it is installed. If one source
+    fails, its error is shown and the other's results stay;
+  - details: description, homepage, licence and size (PackageKit
+    `GetDetails`, both signal forms), or the Flatpak app id and source;
+  - **Debian install and remove are simulated first**: a dialog lists what
+    would be installed, updated and removed, and only Confirm runs the
+    real transaction (trusted packages only; removal takes dependent
+    packages, never auto-removes). A removal that would take away a
+    package the system needs (apt, dpkg, libc6, systemd, dbus, sudo,
+    polkitd, PackageKit, NetworkManager, labwc, `linux-image-*`, `grub-*`,
+    `tarsier-*`, …) is refused, both in the dialog and in the client;
+  - **Flatpak**: install into the user installation when the remote is
+    configured there (no password), else system-wide (polkit); remove from
+    the installation the app is in; Installed tab with update marks and
+    Update All; **Add Flathub** for the user when no remote exists;
+  - one change at a time, with progress (PackageKit status, package and
+    percent; flatpak's progress lines) and Cancel; the lists refresh
+    afterwards.
+- `ProcessStarter` (`lib/core/process/process_starter.dart`): processes with
+  streamed output, split at `\n`, `\r\n` and `\r`, and terminate. Like
+  `ProcessRunner`, never a shell.
+
+**Files**
+- New:
+  - `lib/core/process/process_starter.dart`, `lib/core/software/flatpak.dart`;
+  - `lib/software/{software_app,software_controller,software_view}.dart`;
+  - `system/bin/tarsier-software`, `system/applications/io.tarsier.Software.desktop`;
+  - tests: `test/core/software/flatpak_test.dart`, `test/software/software_test.dart`.
+- Modified:
+  - `lib/core/updates/packagekit.dart` (search, details, simulate, install,
+    remove, protected packages), `test/core/updates/packagekit_test.dart`;
+  - `lib/main.dart`, `linux/{main.cc,my_application.cc,my_application.h}`;
+  - `Makefile`, `system/README.md`;
+  - docs.
+- Removed: none.
+
+**Dependencies**
+- None new in Dart.
+- Runtime, recommended: `flatpak` (and `packagekit`, from M6.1). Both are
+  optional; with neither, Software says what to install.
+
+**Tests**
+- 441 passed, 4 skipped (the earlier skips). The new tests cover:
+  - Flatpak: id and remote validation, progress parsing, column parsing,
+    not installed, `--` before the search text, installations of apps and
+    remotes, updates, stderr errors, install/uninstall/update argv,
+    invalid input refused before anything runs, a failed install's
+    message, cancel terminating the process, Add Flathub;
+  - line splitting across chunks;
+  - PackageKit: SearchNames filter and de-duplication, both Details
+    forms, simulate-then-install flags, remove simulating first with
+    allow-deps and no autoremove, protected-package refusal (the real
+    removal never runs), the protected list;
+  - controller: start, merged and ranked search, a failing source, user
+    vs system installation, plan then install, protected item refused,
+    failures, Add Flathub;
+  - view: nothing available, search and install through the plan dialog
+    (bash's Remove disabled), Installed tab and Update All, Flathub banner.
+- `flutter analyze`: 0 errors (the 5 earlier warnings remain).
+  `flutter build web`: OK. `sh -n system/bin/tarsier-software`: OK.
+- Not verified: against real PackageKit (aptcc) and flatpak 1.16 on
+  Debian 13. The flatpak `--columns` output and PackageKit's simulate
+  `Package` infos need that check.
+
+**Known issues**
+- No app icons, screenshots, ratings or categories (no AppStream reader
+  yet); Debian results are packages, not apps.
+- The Installed tab lists Flatpak apps only; installed Debian packages
+  appear, marked, in search.
+- Flatpak installs are not simulated (flatpak has no dry run); they need
+  no password when installed for the user.
+- Searching Debian takes a few seconds on a cold PackageKit cache.
+
+**Remaining:**
+- M6.3 update notifications.
+- The M5–M6 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`, then
+  `sudo apt install packagekit flatpak`.
+ `feature/m6.1-updates-firewall`)
 
 Scope: M6 is split into M6.1 (updates and firewall), M6.2 (Software
 Center) and M6.3 (update notifications). M6.1 also settles
