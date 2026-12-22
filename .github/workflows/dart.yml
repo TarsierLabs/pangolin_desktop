@@ -19,6 +19,8 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
+      - name: Audit vendored packages
+        run: sh tool/audit-vendored
       # Vendored packages/ are excluded in analysis_options.yaml.
       - name: Analyze
         run: flutter analyze --no-fatal-infos lib test

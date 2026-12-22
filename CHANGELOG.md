@@ -6,6 +6,86 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M8.1 — Security hardening and robustness (branch `feature/m8.1-hardening`)
+
+**Implemented**
+- **Images from D-Bus peers are validated** (S-26). Any session-bus client
+  can send a notification `image-data` hint or a tray `IconPixmap`.
+  - Before, sizes were not checked: wrong dimensions could freeze the shell
+    in huge loops, or pass a too-short buffer to the image decoder. An empty
+    pixmap list crashed the tray.
+  - Now `rawImageFromNotification` and `parseTrayPixmap` (in
+    `lib/services/dbus/image.dart`) check:
+    - 8 bits per sample;
+    - channels match the alpha flag;
+    - each side is 1–1024 pixels;
+    - the row stride is at least one row and at most 64 bytes of padding;
+    - there is enough data.
+  - Valid images are converted once to packed RGBA. Invalid ones are dropped,
+    and the named or generic icon is shown instead.
+  - A PNG icon that fails to decode shows the generic icon.
+- **wlr-randr JSON:** fields of the wrong type, or non-finite numbers, count
+  as missing instead of throwing a TypeError.
+- **Uncaught errors are logged.** `installErrorHandlers()` (called from
+  `setupLogger`) logs framework errors and uncaught asynchronous errors at
+  SEVERE, as `[Unhandled]`. Before, release builds lost them. Debug builds
+  still show Flutter's error output.
+- **Fuzz tests** (`test/fuzz/untrusted_input_fuzz_test.dart`):
+  - inputs are seeded mutations of valid samples, plus random text and bytes;
+  - targets:
+    - 32 parsers of files, command output and D-Bus data;
+    - the greetd frame decoder;
+    - the image checks;
+  - a parser may refuse input, but it must not crash.
+    `TARSIER_FUZZ_ITERATIONS` sets the run length; the default is 400 per
+    parser.
+  - `shell_dbus_test` sends 2,000 random calls, property reads and writes to
+    `io.tarsier.Shell`.
+- **Vendored packages reviewed** (S-10 resolved):
+  - `packages/VENDORED.md` records each package's upstream, version and
+    licence, and the local changes;
+  - `tool/audit-vendored` (`make check-vendored`, and a CI step) fails when
+    an unreviewed vendored file uses processes, FFI, sockets or HTTP.
+- **Fix in the vendored dbus.dart:** when `DBUS_SESSION_BUS_ADDRESS` is
+  unset, the session bus is found through `XDG_RUNTIME_DIR`. Upstream read
+  `XDG_USER_DIR`, which is never set.
+
+**Files**
+- Added:
+  - `test/fuzz/untrusted_input_fuzz_test.dart`;
+  - `test/utils/error_handlers_test.dart`;
+  - `packages/VENDORED.md`;
+  - `tool/audit-vendored`.
+- Modified:
+  - `lib/services/dbus/{image,status_item}.dart`,
+    `lib/services/notifications.dart`;
+  - `lib/widgets/dbus/image.dart`, `lib/core/display/outputs.dart`,
+    `lib/utils/other/logging.dart`;
+  - `packages/dbus.dart/lib/src/dbus_client.dart`;
+  - `test/services/shell_dbus_test.dart`;
+  - `Makefile`, `.github/workflows/dart.yml`;
+  - the roadmap (M8 is now M8.1–M8.3, with exit checks), the feature gap
+    analysis and the security audit (S-10, S-26).
+- Removed: none (two copies of an unchecked image converter were removed
+  from the code).
+
+**Dependencies:** none new.
+
+**Tests:**
+- `flutter test`: 512 passed, 5 skipped;
+- the fuzz suite also passes with `TARSIER_FUZZ_ITERATIONS=5000`;
+- `flutter analyze`: only the 5 known warnings;
+- `flutter build web` succeeds;
+- `tool/audit-vendored` passes, and was checked to fail on a file that
+  calls `Process.run`.
+
+**Known issues**
+- The fuzzing is seeded random mutation, not coverage-guided.
+- The `yatl_flutter` licence file is an unfilled template. Upstream must
+  confirm it before a stable release.
+- Upstream security fixes to vendored packages are tracked by hand.
+- Nothing has been verified on the VM yet (see the M8.1 exit checks).
+
 ### M7.3 — Installer, signed APT repository and release signing (branch `feature/m7.3-installer-repo`)
 
 This completes M7. The installer and the repository are checked in CI

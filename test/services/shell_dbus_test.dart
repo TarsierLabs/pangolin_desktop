@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/services/shell_dbus.dart';
@@ -134,5 +136,37 @@ void main() {
     await object.notifyAppearance(); // baseline
     actions.setDarkMode(true);
     await object.notifyAppearance(); // no client: emitSignal is a no-op
+  });
+
+  test('fuzz: any peer call gets a reply, never an exception', () async {
+    final Random r = Random(23);
+    final List<String> names = [
+      ...object.introspect().single.methods.map((m) => m.name),
+      ...object.introspect().single.properties.map((p) => p.name),
+      'Exec',
+      '',
+    ];
+    List<DBusValue> args() => [
+          for (int i = r.nextInt(3); i > 0; i--)
+            switch (r.nextInt(6)) {
+              0 => DBusString(String.fromCharCodes(List.generate(r.nextInt(12), (_) => 32 + r.nextInt(90)))),
+              1 => const DBusString('launcher'),
+              2 => DBusBoolean(r.nextBool()),
+              3 => DBusInt32(r.nextInt(1 << 31) - (1 << 30)),
+              4 => DBusArray.string(['a', 'b']),
+              _ => DBusVariant(DBusString(r.nextBool() ? 'blue' : '#zz')),
+            },
+        ];
+    for (int i = 0; i < 2000; i++) {
+      final String name = names[r.nextInt(names.length)];
+      expect(await object.handleMethodCall(call(name, args())), isA<DBusMethodResponse>());
+      if (r.nextBool()) {
+        final List<DBusValue> a = args();
+        if (a.isNotEmpty) {
+          expect(await object.setProperty(shellInterface, name, a.first), isA<DBusMethodResponse>());
+        }
+      }
+      expect(await object.getProperty(shellInterface, name), isA<DBusMethodResponse>());
+    }
   });
 }

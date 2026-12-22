@@ -1,4 +1,4 @@
-.PHONY: all test run_unit clean format lint run_web run build check-session install-session install-plymouth version check-version deb
+.PHONY: all test run_unit clean format lint run_web run build check-session install-session install-plymouth version check-version check-vendored deb
 
 PREFIX ?= /usr
 DESTDIR ?=
@@ -111,6 +111,9 @@ version: ## Prints the version from debian/changelog
 check-version: ## Checks the version scheme and tests the version tool
 	@sh tool/tarsier-version >/dev/null
 	@sh tool/test-tarsier-version
+
+check-vendored: ## Fails on unreviewed risky APIs in vendored packages (see packages/VENDORED.md)
+	@sh tool/audit-vendored
 
 # Builds the tarsier-desktop .deb into the parent directory (Debian 13,
 # Flutter SDK on PATH; see debian/README.source).

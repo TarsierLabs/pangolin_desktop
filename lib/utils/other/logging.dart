@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/foundation.dart';
@@ -26,11 +27,41 @@ String formatLogRecord(LogRecord record) {
   return out.toString();
 }
 
+final Logger _unhandled = Logger('Unhandled');
+bool _errorHandlersInstalled = false;
+
+/// Logs errors nothing else caught, at SEVERE: framework errors (build,
+/// layout, paint, gestures) and uncaught asynchronous errors. In release
+/// builds they would otherwise vanish; with these handlers they reach the
+/// journal (`journalctl --user -u tarsier-shell`). Debug builds still show
+/// the framework's own error output.
+void installErrorHandlers() {
+  if (_errorHandlersInstalled) return;
+  _errorHandlersInstalled = true;
+  final FlutterExceptionHandler? previous = FlutterError.onError;
+  FlutterError.onError = (FlutterErrorDetails details) {
+    _unhandled.severe(
+      '${details.library ?? 'Flutter'}: ${details.exceptionAsString()}',
+      details.exception,
+      details.stack,
+    );
+    if (kDebugMode) previous?.call(details);
+  };
+  PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+    _unhandled.severe('Uncaught asynchronous error', error, stack);
+    return true; // handled: the process keeps running
+  };
+}
+
+@visibleForTesting
+void resetErrorHandlersForTest() => _errorHandlersInstalled = false;
+
 void setupLogger([
   Level baseLoggingLevel = Level.ALL,
   Level notificationLoggingLevel = Level.WARNING,
   Level releaseLoggingLevel = Level.INFO,
 ]) {
+  installErrorHandlers();
   Logger.root.level = baseLoggingLevel;
   Logger.root.onRecord.listen((record) {
     if (!kDebugMode) {
@@ -73,14 +104,11 @@ void _pushShellNotification(LogRecord record) {
   NotificationService.current.pushNotification(
     ShellNotification(
       appName: record.loggerName,
-      summary:
-          "Logged a ${record.level.name.toLowerCase()} for ${record.loggerName}",
+      summary: "Logged a ${record.level.name.toLowerCase()} for ${record.loggerName}",
       body: record.message,
       actions: [
-        if (record.error != null)
-          const NotificationAction("error", "Show error"),
-        if (record.stackTrace != null &&
-            record.stackTrace.toString().isNotEmpty)
+        if (record.error != null) const NotificationAction("error", "Show error"),
+        if (record.stackTrace != null && record.stackTrace.toString().isNotEmpty)
           const NotificationAction("stackTrace", "Show stack trace"),
       ],
       onAction: (action) {

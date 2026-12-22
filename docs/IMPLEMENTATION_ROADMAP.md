@@ -426,9 +426,39 @@ M7.3 exit checks:
 
 ## M8 — Production hardening ⏳
 
-Hardware matrix (Intel/AMD/NVIDIA GPU, Wi-Fi chipsets, laptops for
-suspend/lid), performance budget, fuzzing of D-Bus inputs, security review of
-`packages/`, accessibility, documentation, release.
+* **M8.1 — Security hardening and robustness** (branch
+  `feature/m8.1-hardening`):
+  * validate D-Bus images from session-bus peers (S-26);
+  * seeded fuzz tests for every parser of untrusted input and for the
+    shell's bus object;
+  * log uncaught errors in release builds;
+  * review the vendored packages: `packages/VENDORED.md`, plus
+    `tool/audit-vendored` in CI (S-10).
+* **M8.2 — Accessibility:**
+  * semantics labels on the panel, launcher, overlays and bundled apps;
+  * keyboard navigation and visible focus everywhere;
+  * an Orca screen-reader check under labwc;
+  * high-contrast and large-text settings;
+  * reduced motion;
+  * greeter accessibility options.
+* **M8.3 — Performance, hardware and release documentation:**
+  * measure the budgets below on reference hardware and fix regressions;
+  * a hardware matrix: Intel, AMD and NVIDIA GPUs, common Wi-Fi chipsets,
+    and laptops for suspend, lid and backlight;
+  * user and administrator guides;
+  * the first stable release (`2027.01`).
+
+M8.1 exit checks:
+* CI: `tool/audit-vendored` passes, and the full test suite (including
+  `test/fuzz/`) passes. `TARSIER_FUZZ_ITERATIONS=20000 flutter test
+  test/fuzz` also passes.
+* On the VM, `notify-send` with an `image-data` hint whose width, height
+  and data length do not match shows the notification with the app's icon,
+  and the shell keeps running.
+* `journalctl --user -u tarsier-shell` shows a SEVERE `[Unhandled]` line
+  after an error is forced in a debug build.
+* With `DBUS_SESSION_BUS_ADDRESS` unset, Settings still reaches the shell
+  through `$XDG_RUNTIME_DIR/bus`.
 
 ## Performance targets (to be measured in M4 on reference hardware)
 

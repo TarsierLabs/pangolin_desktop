@@ -56,9 +56,7 @@ class OutputMode {
   String get label => '$width × $height, ${refresh.toStringAsFixed(refresh.truncateToDouble() == refresh ? 0 : 2)} Hz';
 
   bool sameAs(OutputMode other) =>
-      width == other.width &&
-      height == other.height &&
-      (refresh * 100).round() == (other.refresh * 100).round();
+      width == other.width && height == other.height && (refresh * 100).round() == (other.refresh * 100).round();
 
   @override
   bool operator ==(Object other) => other is OutputMode && sameAs(other);
@@ -167,42 +165,48 @@ class OutputInfo {
 
 bool isValidOutputName(String name) => RegExp(r'^[A-Za-z0-9_.\-]{1,64}$').hasMatch(name);
 
-/// `wlr-randr --json` (wlr-randr ≥ 0.4).
+/// `wlr-randr --json` (wlr-randr ≥ 0.4). Fields of the wrong type are
+/// treated as missing: a mode without a usable size or refresh is skipped,
+/// other fields fall back to their defaults.
 List<OutputInfo> parseWlrRandrJson(String text) {
   final Object? decoded = jsonDecode(text);
   if (decoded is! List) throw const FormatException('expected a JSON list');
+  String? str(Object? v) => v is String ? v : null;
+  int? integer(Object? v) => v is num && v.isFinite ? v.toInt() : null;
+  double? real(Object? v) => v is num && v.isFinite ? v.toDouble() : null;
   final List<OutputInfo> outputs = [];
   for (final Object? o in decoded) {
     if (o is! Map) continue;
-    final String? name = o['name'] as String?;
+    final String? name = str(o['name']);
     if (name == null || !isValidOutputName(name)) continue;
     final List<OutputMode> modes = [];
     OutputMode? current;
-    for (final Object? m in (o['modes'] as List?) ?? const []) {
+    final Object? rawModes = o['modes'];
+    for (final Object? m in rawModes is List ? rawModes : const []) {
       if (m is! Map) continue;
-      final OutputMode mode = OutputMode(
-        (m['width'] as num).toInt(),
-        (m['height'] as num).toInt(),
-        (m['refresh'] as num).toDouble(),
-        preferred: m['preferred'] == true,
-      );
+      final int? width = integer(m['width']), height = integer(m['height']);
+      final double? refresh = real(m['refresh']);
+      if (width == null || height == null || refresh == null || width <= 0 || height <= 0) continue;
+      final OutputMode mode = OutputMode(width, height, refresh, preferred: m['preferred'] == true);
       modes.add(mode);
       if (m['current'] == true) current = mode;
     }
-    final Map? pos = o['position'] as Map?;
+    final Object? rawPos = o['position'];
+    final Map pos = rawPos is Map ? rawPos : const {};
+    final double? scale = real(o['scale']);
     outputs.add(OutputInfo(
       name: name,
-      description: (o['description'] as String?) ?? '',
-      make: (o['make'] as String?) ?? '',
-      model: (o['model'] as String?) ?? '',
+      description: str(o['description']) ?? '',
+      make: str(o['make']) ?? '',
+      model: str(o['model']) ?? '',
       modes: modes,
       config: OutputConfig(
         enabled: o['enabled'] == true,
         mode: current,
-        x: (pos?['x'] as num?)?.toInt() ?? 0,
-        y: (pos?['y'] as num?)?.toInt() ?? 0,
+        x: integer(pos['x']) ?? 0,
+        y: integer(pos['y']) ?? 0,
         transform: outputTransforms.contains(o['transform']) ? o['transform'] as String : 'normal',
-        scale: (o['scale'] as num?)?.toDouble() ?? 1.0,
+        scale: scale != null && scale > 0 ? scale : 1.0,
       ),
     ));
   }
@@ -324,8 +328,7 @@ List<OutputInfo> layoutLeftToRight(List<OutputInfo> outputs) {
 }
 
 /// Orders outputs by their current position (left to right, then top).
-List<OutputInfo> sortByPosition(List<OutputInfo> outputs) => [...outputs]
-  ..sort((a, b) {
+List<OutputInfo> sortByPosition(List<OutputInfo> outputs) => [...outputs]..sort((a, b) {
     if (a.config.enabled != b.config.enabled) return a.config.enabled ? -1 : 1;
     final int byX = a.config.x.compareTo(b.config.x);
     return byX != 0 ? byX : a.config.y.compareTo(b.config.y);

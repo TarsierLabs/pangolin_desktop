@@ -114,8 +114,9 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 | Concern | Status |
 |---|---|
 | Automated tests | ❌ → started in M1 |
-| Release-mode logging | 💥 (logs only in debug) |
-| Crash reporting | ❌ |
-| Reproducible dependency resolution | 🟡 git deps vendored on `feature/initial`; `pubspec.lock` still git-ignored |
+| Release-mode logging | ✅ **M2:** INFO and above go to stdout, which the journal captures under the systemd user unit. |
+| Crash reporting | 🟡 **M8.1:** errors the code does not catch (framework and asynchronous) are logged at SEVERE to the journal, and systemd restarts a crashed shell. Nothing is sent off the machine, and there is no core-dump collection. |
+| Reproducible dependency resolution | ✅ All dependencies are vendored in `packages/` (see `packages/VENDORED.md`), and the root `pubspec.lock` is committed. |
+| Robustness against hostile input | 🟡 **M8.1:** seeded fuzz tests for the parsers and D-Bus entry points, and validated D-Bus images. No coverage-guided fuzzing. |
 | Tarsier branding | ❌ (all dahliaOS/Pangolin) |
 | Changelog | ❌ → started in M1 |

@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:dahlia_shared/dahlia_shared.dart';
@@ -69,8 +68,7 @@ List<int> notificationsToEvict(
     final int count = perApp[n.appName] = (perApp[n.appName] ?? 0) + 1;
     if (count > maxPerApp) evict.add(n.id);
   }
-  final List<UserNotification> kept =
-      notifications.where((n) => !evict.contains(n.id)).toList();
+  final List<UserNotification> kept = notifications.where((n) => !evict.contains(n.id)).toList();
   for (int i = 0; i < kept.length - maxTotal; i++) {
     evict.add(kept[i].id);
   }
@@ -80,11 +78,9 @@ List<int> notificationsToEvict(
   ];
 }
 
-class _DbusNotificationService extends NotificationService
-    with DBusService<NotificationService> {
+class _DbusNotificationService extends NotificationService with DBusService<NotificationService> {
   final List<UserNotification> _notifications = [];
-  final StreamController<NotificationServiceEvent> _controller =
-      StreamController.broadcast();
+  final StreamController<NotificationServiceEvent> _controller = StreamController.broadcast();
 
   @override
   late final _DBusNotificationBackend backend = _DBusNotificationBackend(this);
@@ -99,8 +95,7 @@ class _DbusNotificationService extends NotificationService
 
   @override
   void closeNotification(int id, NotificationCloseReason reason) {
-    final UserNotification? notif =
-        _notifications.firstWhereOrNull((e) => e.id == id);
+    final UserNotification? notif = _notifications.firstWhereOrNull((e) => e.id == id);
 
     if (notif == null) return;
 
@@ -194,12 +189,10 @@ class _DummyNotificationService extends NotificationService {
   }
 }
 
-class _DBusNotificationBackend extends NotificationsBase
-    with DBusServiceBackend {
+class _DBusNotificationBackend extends NotificationsBase with DBusServiceBackend {
   final _DbusNotificationService service;
 
-  _DBusNotificationBackend(this.service)
-      : super(path: DBusObjectPath('/org/freedesktop/Notifications'));
+  _DBusNotificationBackend(this.service) : super(path: DBusObjectPath('/org/freedesktop/Notifications'));
 
   @override
   Future<DBusMethodResponse> doGetServerInformation() async {
@@ -294,19 +287,16 @@ class _DBusNotificationBackend extends NotificationsBase
 
     final List<DBusValue> struct = data.asStruct();
 
-    final int width = struct[0].asInt32();
-    final int height = struct[1].asInt32();
-    final int rowStride = struct[2].asInt32();
-    final bool hasAlpha = struct[3].asBoolean();
-    final Uint8List bytes =
-        Uint8List.fromList(struct[6].asByteArray().toList());
-
-    return RawDBusImage(
-      width: width,
-      height: height,
-      rowStride: rowStride,
-      hasAlpha: hasAlpha,
-      bytes: bytes,
+    // Any session-bus client can send this: checked and converted before
+    // anything is allocated or decoded.
+    return rawImageFromNotification(
+      width: struct[0].asInt32(),
+      height: struct[1].asInt32(),
+      rowStride: struct[2].asInt32(),
+      hasAlpha: struct[3].asBoolean(),
+      bitsPerSample: struct[4].asInt32(),
+      channels: struct[5].asInt32(),
+      data: struct[6].asByteArray().toList(),
     );
   }
 
@@ -510,8 +500,7 @@ class NotificationAction {
   int get hashCode => Object.hash(key, label);
 
   @override
-  bool operator ==(Object other) =>
-      other is NotificationAction && key == other.key && label == other.label;
+  bool operator ==(Object other) => other is NotificationAction && key == other.key && label == other.label;
 }
 
 /// Id for an incoming `Notify` call (Desktop Notifications spec 1.2):
