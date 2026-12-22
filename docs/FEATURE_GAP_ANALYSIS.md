@@ -82,6 +82,18 @@ dahliaOS ships some of them (settings, files, terminal, calculator, notes)
 in separate upstream repos. Each must be evaluated for reuse (licence,
 quality, build health) in M5 before Tarsier writes its own.
 
+Progress:
+
+| App | Status | Notes |
+|---|---|---|
+| Settings | 🟡 | **M5.1–M5.3** (see section 3). |
+| System Monitor / Task Manager | 🟡 | **M5.4:** processes (search, sort, own or all users; end, kill, stop, continue your own), CPU per core with history, memory and swap, network rates, file systems. Reads `/proc` and `df`. Ctrl+Shift+Esc. |
+| Terminal | 🟡 | **M5.4 decision:** not written in Flutter (it would need a PTY bridge and a VT emulator). The session depends on `foot`, a Wayland-native terminal, as `x-terminal-emulator` (Super+Enter). |
+| Files | ❌ | M5.5. |
+| Text Editor | ❌ | M5.6. |
+| Others (calculator, notes, …) | ❌ | Later. |
+
+dahliaOS's apps live in separate upstream repositories and are not vendored here. None was reused for M5.4.
 ## 5. Session, boot and OS
 
 | Feature | Status |

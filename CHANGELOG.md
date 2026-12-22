@@ -6,6 +6,105 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M5.4 — System Monitor (branch `feature/m5.4-system-monitor`)
+
+Scope: M5 was "core apps". M5.4 delivers the System Monitor and decides the
+terminal. Files moves to M5.5 and the Text Editor to M5.6. No dahliaOS app
+is vendored in this repository, so nothing was reused.
+
+**Implemented**
+- **System Monitor**, a separate process from the same bundle:
+  - `pangolin_desktop --system-monitor`;
+  - `/usr/bin/tarsier-system-monitor`;
+  - app id `io.tarsier.SystemMonitor`, unique (a second launch raises the
+    window);
+  - Ctrl+Shift+Esc and a launcher entry.
+- **Processes tab:**
+  - name, user, CPU, memory and PID columns, sortable;
+  - search by name, command or PID;
+  - your own processes by default, all users on request;
+  - End (TERM), Kill (KILL), Stop and Continue, each confirmed;
+  - session-critical processes (labwc, the shell, PipeWire, D-Bus, …) get
+    an extra warning;
+  - only your own processes can be signalled. Others, init, kernel threads
+    and the monitor itself are refused, with the reason shown.
+- **Resources tab:**
+  - CPU in total and per core, with a 2-minute history;
+  - memory ("used" is total minus `MemAvailable`, as `free` shows it) and
+    swap, with history;
+  - receive and send rate per network interface.
+- **File Systems tab:** `df` without pseudo file systems; a device mounted
+  twice is listed once.
+- **How it reads the system** (`lib/core/monitor/`):
+  - `/proc/stat`, `/proc/meminfo`, `/proc/net/dev`, `/proc/<pid>/{stat,status,cmdline}`
+    and `/etc/passwd`, sampled every 2 s;
+  - CPU per process is a share of the whole machine, so one busy core of
+    eight shows 12.5 %;
+  - a reused pid is told apart by its start time;
+  - a process that exits mid-sample is skipped;
+  - invalid UTF-8 in command lines is replaced.
+- **Native:** `my_application` now has a mode table (shell, Settings, System
+  Monitor) instead of a Settings flag. Each app sets its id, title, icon
+  and size, so adding the next app (Files) is one table entry.
+- **Terminal decision:** a Flutter terminal would need a PTY bridge and a
+  VT emulator. The session uses `foot`, a Wayland-native terminal, as
+  `x-terminal-emulator` (Super+Enter).
+
+**Files**
+- New:
+  - `lib/core/monitor/{procfs,system_monitor}.dart`;
+  - `lib/system_monitor/{system_monitor_app,pages}.dart`;
+  - `system/bin/tarsier-system-monitor`;
+  - `system/applications/io.tarsier.SystemMonitor.desktop`;
+  - tests: `test/core/monitor/system_monitor_test.dart`,
+    `test/system_monitor/system_monitor_app_test.dart`.
+- Modified:
+  - `linux/{main.cc,my_application.cc,my_application.h}`;
+  - `lib/main.dart`;
+  - `system/labwc/rc.xml` (Ctrl+Shift+Esc), `system/README.md`,
+    `Makefile`;
+  - docs.
+
+**Dependencies**
+- None new in Dart.
+- Runtime: `foot` (terminal); `df` from coreutils.
+
+**Tests**
+- 296 passed, 1 skipped (Windows symlink). The new tests cover:
+  - parsers:
+    - `/proc/stat` usage from deltas;
+    - `MemAvailable`-based memory;
+    - `stat` with spaces and `)` in the name;
+    - `status`, `cmdline` and `passwd`;
+    - `net/dev` without loopback;
+    - `df` with spaces in mount points and duplicate devices;
+  - the sampler: first sample at zero, CPU and network rates from deltas,
+    pid reuse, a process exiting mid-sample;
+  - process control: only your own processes are signalled; init, kernel
+    threads, the monitor itself and other users' processes are refused
+    with nothing sent; a vanished process is reported;
+  - `df` with fixed arguments, partial output with exit 1, missing `df`;
+  - widgets: no `/proc` message; own processes by default; End after
+    confirming sends TERM; a root process cannot be ended.
+- `flutter analyze`: 0 errors (the 5 earlier warnings remain).
+  `flutter build web`: OK.
+- Not verified: the native change and the app on Debian 13 (see the VM
+  run below, if any).
+
+**Known issues**
+- No process tree view, per-process disk or network I/O, priority (nice)
+  changes or open-files list.
+- Disk activity (I/O rate) is not shown; File Systems refreshes on demand.
+- GPU use is not shown.
+
+**Remaining:**
+- M5.5 Files, M5.6 Text Editor.
+- The M5.1–M5.4 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`, then
+  `sudo apt install foot`.
+
 ### M5.3 — Input, Bluetooth pairing, Wi-Fi Enterprise/hidden, display hotplug (branch `feature/m5.3-settings`)
 
 **Implemented**

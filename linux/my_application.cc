@@ -12,28 +12,71 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
-  gboolean settings;
-  GtkWindow* settings_window;  // Not owned; cleared when destroyed.
+  MyApplicationMode mode;
+  GtkWindow* app_window;  // Not owned; cleared when destroyed.
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// Tarsier Settings: an ordinary toplevel the compositor decorates and
-// manages. It never touches layer shell or the toplevel-list protocol.
-static void activate_settings(MyApplication* self) {
-  if (self->settings_window != nullptr) {
+typedef struct {
+  const char* flag;
+  const char* id;
+  const char* title;
+  const char* icon;
+  int width;
+  int height;
+} AppInfo;
+
+static const AppInfo kSettings = {"--settings", MY_APPLICATION_SETTINGS_ID,
+                                  "Settings", "preferences-system", 1000, 680};
+static const AppInfo kSystemMonitor = {
+    "--system-monitor", MY_APPLICATION_SYSTEM_MONITOR_ID, "System Monitor",
+    "utilities-system-monitor", 960, 660};
+
+static const AppInfo* app_info(MyApplicationMode mode) {
+  switch (mode) {
+    case MY_APPLICATION_SETTINGS:
+      return &kSettings;
+    case MY_APPLICATION_SYSTEM_MONITOR:
+      return &kSystemMonitor;
+    case MY_APPLICATION_SHELL:
+      break;
+  }
+  return nullptr;
+}
+
+MyApplicationMode my_application_mode_from_args(int argc, char** argv) {
+  for (int i = 1; i < argc; i++) {
+    if (g_strcmp0(argv[i], kSettings.flag) == 0) return MY_APPLICATION_SETTINGS;
+    if (g_strcmp0(argv[i], kSystemMonitor.flag) == 0) {
+      return MY_APPLICATION_SYSTEM_MONITOR;
+    }
+  }
+  return MY_APPLICATION_SHELL;
+}
+
+const char* my_application_app_id(MyApplicationMode mode) {
+  const AppInfo* info = app_info(mode);
+  return info == nullptr ? nullptr : info->id;
+}
+
+// A bundled app (Settings, System Monitor): an ordinary toplevel the
+// compositor decorates and manages. It never touches layer shell or the
+// toplevel-list protocol.
+static void activate_app(MyApplication* self, const AppInfo* info) {
+  if (self->app_window != nullptr) {
     // Unique application: a second launch just raises the window.
-    gtk_window_present(self->settings_window);
+    gtk_window_present(self->app_window);
     return;
   }
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(self)));
-  self->settings_window = window;
+  self->app_window = window;
   g_object_add_weak_pointer(G_OBJECT(window),
-                            reinterpret_cast<gpointer*>(&self->settings_window));
-  gtk_window_set_title(window, "Settings");
-  gtk_window_set_icon_name(window, "preferences-system");
-  gtk_window_set_default_size(window, 1000, 680);
+                            reinterpret_cast<gpointer*>(&self->app_window));
+  gtk_window_set_title(window, info->title);
+  gtk_window_set_icon_name(window, info->icon);
+  gtk_window_set_default_size(window, info->width, info->height);
   gtk_widget_show(GTK_WIDGET(window));
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
@@ -49,8 +92,9 @@ static void activate_settings(MyApplication* self) {
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
-  if (self->settings) {
-    activate_settings(self);
+  const AppInfo* info = app_info(self->mode);
+  if (info != nullptr) {
+    activate_app(self, info);
     return;
   }
   GtkWindow* window =
@@ -142,11 +186,11 @@ static gboolean my_application_local_command_line(GApplication* application, gch
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
-  if (self->settings_window != nullptr) {
+  if (self->app_window != nullptr) {
     g_object_remove_weak_pointer(
-        G_OBJECT(self->settings_window),
-        reinterpret_cast<gpointer*>(&self->settings_window));
-    self->settings_window = nullptr;
+        G_OBJECT(self->app_window),
+        reinterpret_cast<gpointer*>(&self->app_window));
+    self->app_window = nullptr;
   }
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
@@ -159,15 +203,17 @@ static void my_application_class_init(MyApplicationClass* klass) {
 
 static void my_application_init(MyApplication* self) {}
 
-MyApplication* my_application_new(gboolean settings) {
-  // The shell is never unique (each session runs its own); Settings is, so
-  // launching it again raises the open window. (GApplicationFlags)0 is
+MyApplication* my_application_new(MyApplicationMode mode) {
+  // The shell is never unique (each session runs its own); the apps are, so
+  // launching one again raises its open window. (GApplicationFlags)0 is
   // G_APPLICATION_DEFAULT_FLAGS without needing GLib 2.74.
+  const AppInfo* info = app_info(mode);
   MyApplication* self = MY_APPLICATION(g_object_new(
       my_application_get_type(), "application-id",
-      settings ? MY_APPLICATION_SETTINGS_ID : APPLICATION_ID, "flags",
-      settings ? static_cast<GApplicationFlags>(0) : G_APPLICATION_NON_UNIQUE,
+      info != nullptr ? info->id : APPLICATION_ID, "flags",
+      info != nullptr ? static_cast<GApplicationFlags>(0)
+                      : G_APPLICATION_NON_UNIQUE,
       nullptr));
-  self->settings = settings;
+  self->mode = mode;
   return self;
 }

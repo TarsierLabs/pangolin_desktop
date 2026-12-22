@@ -26,6 +26,8 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `bin/tarsierctl` | `/usr/bin/` | Calls the shell's `io.tarsier.Shell` D-Bus interface |
 | `bin/tarsier-settings` | `/usr/bin/` | Starts Tarsier Settings (`--page=<id>` optional) |
 | `applications/io.tarsier.Settings.desktop` | `/usr/share/applications/` | Settings launcher entry |
+| `bin/tarsier-system-monitor` | `/usr/bin/` | Starts the System Monitor |
+| `applications/io.tarsier.SystemMonitor.desktop` | `/usr/share/applications/` | System Monitor launcher entry |
 | `libexec/tarsier-polkit-agent` | `/usr/lib/tarsier/` | Runs the installed polkit authentication agent |
 | `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login and on hotplug |
 | `libexec/tarsier-labwc-config` | `/usr/lib/tarsier/` | Builds the session's labwc directory with the input settings (`input.conf`) |
@@ -43,7 +45,7 @@ Debian 13 / Ubuntu 24.04 packages:
 
 ```sh
 sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
-    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice xkb-data
+    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice xkb-data foot
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
     libgtk-layer-shell-dev libwayland-dev libxml2-utils
@@ -79,8 +81,9 @@ its own wallpaper) by leaving `TARSIER_BACKEND` unset.
 | Super+Esc | Close shell surfaces |
 | Super+L | Lock the screen (`loginctl lock-session`) |
 | Super+I | Settings (`tarsier-settings`) |
+| Ctrl+Shift+Esc | System Monitor (`tarsier-system-monitor`) |
 | Super+Up / Down / Left / Right | Maximise / minimise / snap left / snap right |
-| Super+Enter | Terminal (`x-terminal-emulator`) |
+| Super+Enter | Terminal (`x-terminal-emulator`; install `foot`) |
 | Alt+Tab, Alt+F4, … | labwc defaults |
 
 User overrides: copy `/usr/share/tarsier/labwc` to

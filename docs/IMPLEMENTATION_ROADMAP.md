@@ -179,7 +179,25 @@ before writing new ones.
   * Wi-Fi Enterprise (PEAP/TTLS, server domain required) and hidden
     networks.
   * The display layout is re-applied when monitors are plugged in or out.
-* **M5.4 ⏳:** core apps.
+* **M5.4 — System Monitor 🟡 (implemented, needs VM verification).**
+  * A separate process from the same bundle (`--system-monitor`, app id
+    `io.tarsier.SystemMonitor`, Ctrl+Shift+Esc).
+  * Processes, CPU/memory/network, file systems, from `/proc` and `df`.
+  * Only your own processes can be signalled.
+  * Terminal: `foot` is packaged as `x-terminal-emulator` instead of a
+    Flutter terminal.
+* **M5.5 ⏳:** Files.
+* **M5.6 ⏳:** Text Editor.
+
+M5.4 exit checks, on Debian 13 + labwc:
+* Ctrl+Shift+Esc and the launcher open one System Monitor window; a second
+  launch raises it.
+* `yes > /dev/null &` shows about 100 % of one CPU (100 / number of CPUs
+  in total). Ending it from the Processes tab stops it.
+* A root process (e.g. `sshd`) is listed under "All users" and cannot be
+  ended.
+* Copying a large file shows network or disk changes. File Systems lists
+  `/` with the same numbers as `df -h`.
 
 M5.3 exit checks, on Debian 13 + labwc:
 * Changing the repeat rate or tap-to-click takes effect without logging

@@ -76,6 +76,9 @@
     <keybind key="W-i">
       <action name="Execute" command="tarsier-settings" />
     </keybind>
+    <keybind key="C-S-Escape">
+      <action name="Execute" command="tarsier-system-monitor" />
+    </keybind>
     <keybind key="W-Escape">
       <action name="Execute" command="tarsierctl dismiss" />
     </keybind>
