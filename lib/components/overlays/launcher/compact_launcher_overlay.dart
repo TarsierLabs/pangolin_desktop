@@ -117,21 +117,22 @@ class CompactLauncher extends StatelessWidget {
                 leading: FlutterLogo(),
               ),
               const Spacer(),
-              const QuickActionButton(
-                margin: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                leading: Icon(Icons.edit_rounded),
-              ),
+              if (ActionManager.canOpenSettings)
+                QuickActionButton(
+                  margin: const EdgeInsets.symmetric(
+                    horizontal: 16.0,
+                    vertical: 8.0,
+                  ),
+                  leading: const Icon(Icons.settings_outlined),
+                  onPressed: () => ActionManager.openSettings(context),
+                ),
               QuickActionButton(
                 margin: const EdgeInsets.symmetric(
                   horizontal: 16.0,
                   vertical: 8.0,
                 ),
-                leading: const Icon(Icons.settings_outlined),
-                onPressed: () => ActionManager.openSettings(context),
-              ),
-              const QuickActionButton(
-                margin: EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
-                leading: Icon(Icons.exit_to_app_rounded),
+                leading: const Icon(Icons.exit_to_app_rounded),
+                onPressed: () => ActionManager.showAccountMenu(context),
               ),
               QuickActionButton(
                 margin: const EdgeInsets.only(

@@ -97,7 +97,8 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
       controller: notification.controller,
     );
 
-    notifications.remove(oldId);
+    // A spec-compliant replace keeps the same id; don't drop the new entry.
+    if (oldId != id) notifications.remove(oldId);
     setState(() {});
   }
 

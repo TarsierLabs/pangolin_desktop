@@ -188,7 +188,13 @@ class _DBusNotificationBackend extends NotificationsBase
     Map<String, DBusValue> hints,
     int timeout,
   ) async {
-    final int id = service.getId();
+    // Spec: when replaces_id names an existing notification, the
+    // notification keeps that id; otherwise a new id is allocated.
+    final int id = resolveNotificationId(
+      replaces: replaces,
+      exists: (id) => service.notifications.any((e) => e.id == id),
+      nextId: service.getId,
+    );
 
     final UserNotification notification = UserNotification(
       owner: this,
@@ -202,10 +208,8 @@ class _DBusNotificationBackend extends NotificationsBase
       image: _getImage(hints),
     );
 
-    if (replaces > 0) {
-      final bool replaced = service.replaceNotification(replaces, notification);
-
-      if (!replaced) service.addNotification(notification);
+    if (id == replaces) {
+      service.replaceNotification(replaces, notification);
     } else {
       service.addNotification(notification);
     }
@@ -421,12 +425,19 @@ class NotificationAction {
   int get hashCode => Object.hash(key, label);
 
   @override
-  bool operator ==(Object other) {
-    if (other is NotificationAction) {
-      return key == other.key && label == other.label;
-    }
-    return true;
-  }
+  bool operator ==(Object other) =>
+      other is NotificationAction && key == other.key && label == other.label;
+}
+
+/// Id for an incoming `Notify` call (Desktop Notifications spec 1.2):
+/// reuse [replaces] if it names a live notification, otherwise allocate.
+int resolveNotificationId({
+  required int replaces,
+  required bool Function(int id) exists,
+  required int Function() nextId,
+}) {
+  if (replaces > 0 && exists(replaces)) return replaces;
+  return nextId();
 }
 
 enum NotificationCloseReason {

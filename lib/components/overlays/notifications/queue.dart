@@ -87,13 +87,20 @@ class _NotificationQueueState extends State<NotificationQueue>
       return;
     }
 
+    // Restart the expiry countdown for the replaced content: cancel the old
+    // timer (it would dismiss the new notification early) and start a new one.
+    notification.timer?.cancel();
+    if (oldId != id) incomingNotifications.remove(oldId);
+
+    final PausableTimer timer = _newTimer(id);
     incomingNotifications[id] = NotificationWrapperData.incoming(
       notification: newNotification,
       controller: notification.controller,
-      timer: _newTimer(id),
+      timer: timer,
     );
 
     setState(() {});
+    timer.start();
   }
 
   @override

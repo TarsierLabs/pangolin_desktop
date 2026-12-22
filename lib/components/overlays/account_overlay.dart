@@ -18,6 +18,7 @@ import 'dart:async';
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/utils/data/globals.dart';
@@ -110,25 +111,24 @@ class _AccountOverlayState extends ShellOverlayState<AccountOverlay> {
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           children: [
-                            PowerAccountMenuButton(
-                              title: "Sign out",
-                              icon: Icons.logout_rounded,
-                              context: context,
-                              onPressed: ActionManager.logout,
-                            ),
-                            PowerAccountMenuButton(
-                              title: "Lock",
-                              icon: Icons.lock_outline,
-                              context: context,
-                              onPressed: ActionManager.lock,
-                            ),
-                            PowerAccountMenuButton(
-                              title: "Account Settings",
-                              icon: Icons.settings_outlined,
-                              context: context,
-                              onPressed: () =>
-                                  ActionManager.openSettings(context),
-                            ),
+                            if (SessionService.current.canLogout)
+                              PowerAccountMenuButton(
+                                title: "Sign out",
+                                icon: Icons.logout_rounded,
+                                context: context,
+                                onPressed: ActionManager.logout,
+                              ),
+                            // "Lock" returns with the ext-session-lock lock
+                            // screen (roadmap M4). Until then nothing would
+                            // lock the screen, so the button is not shown.
+                            if (ActionManager.canOpenSettings)
+                              PowerAccountMenuButton(
+                                title: "Account Settings",
+                                icon: Icons.settings_outlined,
+                                context: context,
+                                onPressed: () =>
+                                    ActionManager.openSettings(context),
+                              ),
                           ],
                         ),
                       ),

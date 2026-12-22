@@ -6,7 +6,11 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/window/window_surface.dart';
 import 'package:pangolin/components/window/window_toolbar.dart';
+import 'package:pangolin/core/launcher/app_launcher.dart';
+import 'package:pangolin/core/launcher/desktop_exec.dart';
+import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/services/langpacks.dart';
+import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
 import 'package:pangolin/utils/wm/wm.dart';
@@ -44,8 +48,10 @@ class _LinuxApplicationService extends ApplicationService {
   @override
   List<DesktopEntry> listApplications() => entries.values.toList();
 
+  final AppLauncher _launcher = AppLauncher();
+
   @override
-  void startApp(String name) {
+  Future<void> startApp(String name) async {
     final DesktopEntry? app = getApp(name);
 
     if (app == null) {
@@ -55,15 +61,56 @@ class _LinuxApplicationService extends ApplicationService {
       return;
     }
 
-    final List<String> commandParts = app.exec!.split(" ");
-    commandParts.removeWhere((e) => e.startsWith(RegExp("%[fuFU]")));
+    final String? exec = app.exec;
+    if (exec == null || exec.isEmpty) {
+      _reportLaunchFailure(
+        app,
+        LaunchException('"${app.name.main}" has no command to run'),
+      );
+      return;
+    }
 
-    Process.run(
-      commandParts.first,
-      commandParts.sublist(1),
-      environment: {
-        ...Platform.environment,
-      },
+    final LaunchSpec spec = LaunchSpec(
+      id: app.id,
+      exec: exec,
+      workingDirectory: app.path,
+      terminal: app.terminal ?? false,
+      icon: app.icon?.main,
+      name: app.name.main,
+      desktopFilePath: app.filePath,
+    );
+
+    try {
+      final int pid;
+      if (Platform.isLinux) {
+        pid = await _launcher.launch(spec);
+      } else {
+        // Development hosts: no $PATH/systemd semantics; run the parsed argv.
+        final List<String> argv = parseDesktopExec(exec);
+        pid = await const SystemProcessRunner().startDetached(
+          argv.first,
+          argv.sublist(1),
+          workingDirectory: spec.workingDirectory,
+        );
+      }
+      logger.info("Launched ${app.id} (pid $pid)");
+    } on LaunchException catch (e) {
+      _reportLaunchFailure(app, e);
+    } on FormatException catch (e) {
+      _reportLaunchFailure(app, LaunchException("Invalid Exec line", e));
+    } on ProcessException catch (e) {
+      _reportLaunchFailure(app, LaunchException("Could not start", e));
+    }
+  }
+
+  void _reportLaunchFailure(DesktopEntry app, LaunchException error) {
+    logger.warning("Failed to launch ${app.id}", error);
+    NotificationService.current.pushNotification(
+      ShellNotification(
+        appName: "Applications",
+        summary: "Couldn't open ${app.name.main}",
+        body: error.message,
+      ),
     );
   }
 
@@ -74,10 +121,10 @@ class _LinuxApplicationService extends ApplicationService {
 
     if (Platform.isLinux) {
         _loadFolder(p.join(xdg.dataHome.path, "applications"));
+        // xdg.dataDirs already defaults to /usr/local/share:/usr/share.
         for (final Directory dir in xdg.dataDirs) {
           _loadFolder(p.join(dir.path, "applications"));
         }
-        _loadFolder("/usr/share/applications");
     } else {
        final dataHome = getDataHome();
       _loadFolder(p.join(dataHome.path, "applications"));
@@ -137,7 +184,14 @@ class _LinuxApplicationService extends ApplicationService {
       final DesktopEntry entry = DesktopEntry.fromIni(entity.path, content);
       if (entry.noDisplay == true || entry.hidden == true) return;
 
-      if (entry.tryExec != null && !File(entry.tryExec!).existsSync()) return;
+      // TryExec may be a bare program name; resolve it on $PATH (spec).
+      final String? tryExec = entry.tryExec;
+      if (tryExec != null && tryExec.isNotEmpty) {
+        final bool available = Platform.isLinux
+            ? _launcher.isAvailable(tryExec)
+            : File(tryExec).existsSync();
+        if (!available) return;
+      }
 
       final List<String> onlyShowIn = entry.onlyShowIn ?? [];
       final List<String> notShowIn = entry.notShowIn ?? [];

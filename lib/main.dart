@@ -27,6 +27,7 @@ import 'package:pangolin/services/langpacks.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/power.dart';
 import 'package:pangolin/services/search.dart';
+import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/wm.dart';
@@ -55,6 +56,7 @@ Future<void> main() async {
         ServiceEntry<TrayService>(TrayServiceFactory()),
         ServiceEntry<NotificationService>(NotificationServiceFactory()),
         ServiceEntry<PowerService>(PowerServiceFactory()),
+        ServiceEntry<SessionService>(SessionServiceFactory()),
         ServiceEntry<CustomizationService>.critical(
           CustomizationServiceFactory(),
         ),

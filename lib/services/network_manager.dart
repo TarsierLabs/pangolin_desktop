@@ -98,8 +98,13 @@ Widget networkTile({
             ),
             actions: <Widget>[
               TextButton(
-                onPressed: () {
-                  Process.runSync(
+                onPressed: () async {
+                  Navigator.of(ctx).pop();
+                  final messenger = ScaffoldMessenger.of(context);
+                  // SECURITY (S-01, open): the PSK is still passed in argv.
+                  // M3 replaces this with NetworkManager's D-Bus API.
+                  // Async so the UI isolate does not freeze while connecting.
+                  final ProcessResult result = await Process.run(
                     "nmcli",
                     [
                       "dev",
@@ -107,28 +112,17 @@ Widget networkTile({
                       "connect",
                       title,
                       "password",
-                      passwordController.text
+                      passwordController.text,
                     ],
                   );
-                  // print("Connecting to: " + title);
-                  Navigator.of(ctx).pop();
-                  final String networkConnection = Process.runSync('curl', [
-                    'https://packages.dahliaos.io/validation.get'
-                  ]).stdout.toString().replaceAll('\n', '');
-                  if (networkConnection == "true") {
-                    final snackBar = SnackBar(
-                      content: Text("Successfully connected to $title"),
-                    );
-
-                    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                  } else {
-                    final snackBar = SnackBar(
-                      content: Text("$title does not have internet access."),
-                    );
-
-                    ScaffoldMessenger.of(context).showSnackBar(snackBar);
-                  }
-                  //TODO: Set state here to indicate connection/fail
+                  passwordController.clear();
+                  // Report nmcli's own result. The former check fetched a
+                  // dahliaOS-owned URL after every connect (S-02).
+                  final String message = result.exitCode == 0
+                      ? "Connected to $title"
+                      : "Could not connect to $title: "
+                          "${result.stderr.toString().trim()}";
+                  messenger.showSnackBar(SnackBar(content: Text(message)));
                 },
                 child: const Text("Connect"),
               ),

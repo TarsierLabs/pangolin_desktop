@@ -198,10 +198,11 @@ class _QsMainState extends State<QsMain>
         ),
       ),
       const Spacer(),
-      QuickActionButton(
-        leading: const Icon(Icons.settings),
-        onPressed: () => ActionManager.openSettings(context),
-      ),
+      if (ActionManager.canOpenSettings)
+        QuickActionButton(
+          leading: const Icon(Icons.settings),
+          onPressed: () => ActionManager.openSettings(context),
+        ),
     ];
 
     return Material(

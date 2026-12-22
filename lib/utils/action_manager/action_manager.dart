@@ -14,19 +14,21 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-// ignore_for_file: avoid_print
-
-import 'dart:io';
-
 import 'package:dahlia_shared/dahlia_shared.dart';
+import 'package:dbus/dbus.dart';
 import 'package:flutter/material.dart';
+import 'package:logging/logging.dart';
 import 'package:pangolin/components/overlays/account_overlay.dart';
 import 'package:pangolin/components/overlays/power_overlay.dart';
 import 'package:pangolin/services/application.dart';
+import 'package:pangolin/services/notifications.dart';
+import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
 
 class ActionManager {
   const ActionManager._();
+
+  static final Logger _log = Logger("ActionManager");
 
   static ShellService get _shell => ShellService.current;
 
@@ -48,30 +50,63 @@ class ActionManager {
     );
   }
 
+  /// Desktop-file ID of the system settings app.
+  static const String settingsAppId = "io.dahlia.settings";
+
+  /// Whether a settings app is installed, so callers can hide the button
+  /// instead of showing one that does nothing.
+  static bool get canOpenSettings =>
+      ApplicationService.current.getApp(settingsAppId) != null;
+
   static void openSettings(BuildContext context) {
     _shell.dismissEverything();
-    ApplicationService.current.startApp("io.dahlia.settings");
+    ApplicationService.current.startApp(settingsAppId);
   }
 
-  static void powerOff() {
-    if (Platform.isLinux) {
-      Process.run("poweroff", []);
-    } else {
-      print("Not supported on this Platform");
+  static Future<void> powerOff() => _power(PowerAction.powerOff, "power off");
+
+  static Future<void> reboot() => _power(PowerAction.reboot, "restart");
+
+  static Future<void> suspend() => _power(PowerAction.suspend, "sleep");
+
+  static Future<void> hibernate() =>
+      _power(PowerAction.hibernate, "hibernate");
+
+  static Future<void> logout() async {
+    _shell.dismissEverything();
+    try {
+      await SessionService.current.logout();
+    } catch (e) {
+      _reportFailure("sign out", e);
     }
   }
 
-  static void reboot() {
-    if (Platform.isLinux) {
-      Process.run("reboot", []);
-    } else {
-      print("Not supported on this Platform");
+  static Future<void> _power(PowerAction action, String verb) async {
+    _shell.dismissEverything();
+    try {
+      await SessionService.current.perform(action);
+    } catch (e) {
+      _reportFailure(verb, e);
     }
   }
 
-  static void suspend() {}
-
-  static void lock() {}
-
-  static void logout() {}
+  static void _reportFailure(String verb, Object error) {
+    _log.warning("Could not $verb", error);
+    final String reason = error is DBusMethodResponseException
+        ? (error.errorName == "org.freedesktop.DBus.Error.AccessDenied" ||
+                error.errorName ==
+                    "org.freedesktop.DBus.Error.InteractiveAuthorizationRequired"
+            ? "You are not allowed to do this."
+            : error.response.values.isNotEmpty
+                ? error.response.values.first.toNative().toString()
+                : error.errorName)
+        : error.toString();
+    NotificationService.current.pushNotification(
+      ShellNotification(
+        appName: "System",
+        summary: "Could not $verb",
+        body: reason,
+      ),
+    );
+  }
 }

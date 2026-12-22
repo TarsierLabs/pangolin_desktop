@@ -13,7 +13,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned.
 * `docs/ARCHITECTURE_AUDIT.md`, `FEATURE_GAP_ANALYSIS.md`,
   `SYSTEM_ARCHITECTURE.md`, `SECURITY_AUDIT.md`, this file.
 
-## M1 — Build hygiene & test harness 🔄
+## M1 — Build hygiene & test harness ✅ (Linux CI run pending)
 
 * Exclude `packages/**` from root analysis.
 * Stop ignoring `/test` and `pubspec.lock`. Commit the lock file.
@@ -24,7 +24,7 @@ Legend: ✅ done · 🔄 in progress · ⏳ planned.
 
 Exit: CI green on `ubuntu-latest`.
 
-## M2 — Tarsier Core foundation 🔄
+## M2 — Tarsier Core foundation 🔄 (code + unit tests done; Linux VM verification pending)
 
 * `lib/core/process/`: injectable `ProcessRunner`. No shell, ever.
 * `lib/core/launcher/`: XDG `Exec` parser (quoting, escapes, all field
