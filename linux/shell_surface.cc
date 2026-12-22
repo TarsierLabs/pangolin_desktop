@@ -22,6 +22,11 @@ typedef struct {
   // exclusive zone itself (wlr-layer-shell spec).
   GtkWindow* reserver;
   FlMethodChannel* channel;
+  // The output both surfaces are on; null lets the compositor choose (only
+  // while no output exists). Compared by address, never dereferenced after
+  // removal.
+  GdkMonitor* monitor;
+  guint remap_source;
 } ShellSurface;
 
 gboolean tarsier_shell_surface_wants_layer_shell(void) {
@@ -52,11 +57,101 @@ static gboolean draw_clear(GtkWidget* widget, cairo_t* cr, gpointer data) {
   return TRUE;
 }
 
-static GtkWindow* create_reserver(void) {
+// --- outputs ---------------------------------------------------------------
+//
+// GTK 3 does not expose connector names (eDP-1) on Wayland, so
+// TARSIER_OUTPUT matches the monitor's model, or "manufacturer model".
+
+static gboolean monitor_matches(GdkMonitor* monitor, const gchar* wanted) {
+  const gchar* model = gdk_monitor_get_model(monitor);
+  const gchar* maker = gdk_monitor_get_manufacturer(monitor);
+  if (model == nullptr) return FALSE;
+  if (g_ascii_strcasecmp(model, wanted) == 0) return TRUE;
+  if (maker == nullptr) return FALSE;
+  g_autofree gchar* full = g_strdup_printf("%s %s", maker, model);
+  return g_ascii_strcasecmp(full, wanted) == 0;
+}
+
+// TARSIER_OUTPUT, else the primary monitor, else the first one; never
+// `removed`.
+static GdkMonitor* pick_monitor(GdkDisplay* display, GdkMonitor* removed) {
+  const int n = gdk_display_get_n_monitors(display);
+  const gchar* wanted = g_getenv("TARSIER_OUTPUT");
+  if (wanted != nullptr && *wanted != '\0') {
+    for (int i = 0; i < n; i++) {
+      GdkMonitor* m = gdk_display_get_monitor(display, i);
+      if (m != removed && monitor_matches(m, wanted)) return m;
+    }
+  }
+  GdkMonitor* primary = gdk_display_get_primary_monitor(display);
+  if (primary != nullptr && primary != removed) return primary;
+  for (int i = 0; i < n; i++) {
+    GdkMonitor* m = gdk_display_get_monitor(display, i);
+    if (m != removed) return m;
+  }
+  return nullptr;
+}
+
+static void place(ShellSurface* self, GdkMonitor* removed) {
+  GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(self->window));
+  GdkMonitor* monitor = pick_monitor(display, removed);
+  if (monitor == self->monitor) return;
+  self->monitor = monitor;
+  g_message("shell_surface: using output %s",
+            monitor != nullptr && gdk_monitor_get_model(monitor) != nullptr
+                ? gdk_monitor_get_model(monitor)
+                : "(compositor's choice)");
+  gtk_layer_set_monitor(self->window, monitor);
+  if (self->reserver != nullptr) gtk_layer_set_monitor(self->reserver, monitor);
+}
+
+static void on_monitor_added(GdkDisplay* display,
+                             GdkMonitor* monitor,
+                             gpointer data) {
+  place(static_cast<ShellSurface*>(data), nullptr);
+}
+
+static void on_monitor_removed(GdkDisplay* display,
+                               GdkMonitor* monitor,
+                               gpointer data) {
+  ShellSurface* self = static_cast<ShellSurface*>(data);
+  if (self->monitor == monitor) self->monitor = nullptr;
+  place(self, monitor);
+}
+
+static void remap(GtkWidget* widget) {
+  if (widget == nullptr) return;
+  gtk_widget_hide(widget);
+  gtk_widget_show(widget);
+}
+
+static gboolean remap_cb(gpointer data) {
+  ShellSurface* self = static_cast<ShellSurface*>(data);
+  self->remap_source = 0;
+  self->monitor = nullptr;
+  place(self, nullptr);
+  remap(GTK_WIDGET(self->window));
+  remap(self->reserver != nullptr ? GTK_WIDGET(self->reserver) : nullptr);
+  return G_SOURCE_REMOVE;
+}
+
+// gtk-layer-shell turns the compositor's `closed` event (sent when the
+// surface's output goes away) into a window close. The shell must outlive
+// its outputs: put the surfaces back on another output instead.
+static gboolean on_delete(GtkWidget* widget, GdkEvent* event, gpointer data) {
+  ShellSurface* self = static_cast<ShellSurface*>(data);
+  g_message("shell_surface: the compositor closed a layer surface; remapping");
+  if (self->remap_source == 0) self->remap_source = g_idle_add(remap_cb, self);
+  return TRUE;
+}
+
+static GtkWindow* create_reserver(ShellSurface* self) {
   GtkWindow* reserver = GTK_WINDOW(gtk_window_new(GTK_WINDOW_TOPLEVEL));
   make_transparent(reserver);
   g_signal_connect(reserver, "draw", G_CALLBACK(draw_clear), nullptr);
+  g_signal_connect(reserver, "delete-event", G_CALLBACK(on_delete), self);
   gtk_layer_init_for_window(reserver);
+  gtk_layer_set_monitor(reserver, self->monitor);
   gtk_layer_set_layer(reserver, GTK_LAYER_SHELL_LAYER_BOTTOM);
   gtk_layer_set_namespace(reserver, "tarsier-shell-reserve");
   gtk_layer_set_keyboard_mode(reserver, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
@@ -188,7 +283,7 @@ static FlMethodResponse* set_exclusive_zone(ShellSurface* self, FlValue* args) {
   }
 #ifdef HAVE_GTK_LAYER_SHELL
   if (self->layer_shell) {
-    if (self->reserver == nullptr) self->reserver = create_reserver();
+    if (self->reserver == nullptr) self->reserver = create_reserver(self);
     const int size = (int)ceil(zone);
     gtk_widget_set_size_request(GTK_WIDGET(self->reserver), -1,
                                 size > 0 ? size : 1);
@@ -211,6 +306,12 @@ static void method_call_cb(FlMethodChannel* channel,
     fl_value_set_string_take(
         info, "backend",
         fl_value_new_string(self->layer_shell ? "layer-shell" : "window"));
+    const gchar* model = self->monitor != nullptr
+                             ? gdk_monitor_get_model(self->monitor)
+                             : nullptr;
+    fl_value_set_string_take(
+        info, "output",
+        model != nullptr ? fl_value_new_string(model) : fl_value_new_null());
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(info));
   } else if (strcmp(method, "setInputRegion") == 0) {
     response = set_input_region(self, args);
@@ -230,7 +331,13 @@ static void method_call_cb(FlMethodChannel* channel,
 
 static void shell_surface_free(gpointer data) {
   ShellSurface* self = static_cast<ShellSurface*>(data);
-  if (self->reserver != nullptr) gtk_widget_destroy(GTK_WIDGET(self->reserver));
+  if (self->remap_source != 0) g_source_remove(self->remap_source);
+  GdkDisplay* display = gdk_display_get_default();
+  if (display != nullptr) g_signal_handlers_disconnect_by_data(display, self);
+  if (self->reserver != nullptr) {
+    g_signal_handlers_disconnect_by_data(self->reserver, self);
+    gtk_widget_destroy(GTK_WIDGET(self->reserver));
+  }
   g_clear_object(&self->channel);
   g_free(self);
 }
@@ -247,6 +354,16 @@ void tarsier_shell_surface_register(GtkWindow* window,
     // nothing (the desktop area).
     GdkRGBA transparent = {0, 0, 0, 0};
     fl_view_set_background_color(view, &transparent);
+
+#ifdef HAVE_GTK_LAYER_SHELL
+    GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window));
+    place(self, nullptr);
+    g_signal_connect(display, "monitor-added", G_CALLBACK(on_monitor_added),
+                     self);
+    g_signal_connect(display, "monitor-removed",
+                     G_CALLBACK(on_monitor_removed), self);
+    g_signal_connect(window, "delete-event", G_CALLBACK(on_delete), self);
+#endif
   }
 
   FlEngine* engine = fl_view_get_engine(view);

@@ -39,6 +39,12 @@ class _AccountOverlayState extends ShellOverlayState<AccountOverlay> {
   @override
   FutureOr<void> requestShow(Map<String, dynamic> args) async {
     controller.showing = true;
+    // The idle service may have started or stopped since the last look.
+    unawaited(
+      SessionService.current.refreshLock().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     await animationController.forward();
   }
 
@@ -118,9 +124,15 @@ class _AccountOverlayState extends ShellOverlayState<AccountOverlay> {
                                 context: context,
                                 onPressed: ActionManager.logout,
                               ),
-                            // "Lock" returns with the ext-session-lock lock
-                            // screen (roadmap M4). Until then nothing would
-                            // lock the screen, so the button is not shown.
+                            // Shown only while a locker (tarsier-idle →
+                            // swaylock) answers logind's Lock signal.
+                            if (SessionService.current.canLock)
+                              PowerAccountMenuButton(
+                                title: "Lock",
+                                icon: Icons.lock_outline_rounded,
+                                context: context,
+                                onPressed: ActionManager.lock,
+                              ),
                             if (ActionManager.canOpenSettings)
                               PowerAccountMenuButton(
                                 title: "Account Settings",

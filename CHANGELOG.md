@@ -6,6 +6,104 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M4.3 — Lock, idle, outputs (branch `feature/m4.3-lock-idle-outputs`)
+
+**Implemented**
+- **Screen lock** (`system/libexec/tarsier-lock`, `system/swaylock/config`).
+  swaylock, an `ext-session-lock-v1` client with Tarsier colours and the
+  user's wallpaper, starts in its own systemd scope. That means:
+  - restarting the shell or the idle daemon cannot end the lock;
+  - a crash leaves the session locked (compositor-enforced);
+  - the script is idempotent and returns once locked.
+- **Idle** (`system/libexec/tarsier-idle`, `tarsier-idle.service`, added to
+  `tarsier-session.target`). swayidle (`ext-idle-notify-v1`; apps' idle
+  inhibitors are respected):
+  - locks after `lock_after` seconds;
+  - turns screens off after `screen_off_after` seconds with wlopm, and
+    back on with input;
+  - locks before sleep;
+  - answers logind's `Lock` signal.
+
+  There is deliberately no unlock handler. Settings live in
+  `~/.config/tarsier/idle.conf`, which is parsed and never sourced: only
+  `key=digits` lines, `0` = never, and 1–29 is raised to 30.
+- **Every lock path goes through logind:** Super+L (`loginctl
+  lock-session`, new keybind), the account menu's new **Lock** button and
+  idle.
+  - `SessionService` gained `canLock`, `refreshLock` and `lock`.
+  - Lock is offered only while `tarsier-idle.service` is active, checked
+    with `systemctl --user is-active` when the account menu opens. The
+    shell never starts the locker itself.
+- **Core** (`lib/core/session/`):
+  - `ScreenLockerProbe`;
+  - `IdleConfig`: parse/format, the same rules as the script;
+  - `IdleConfigStore`: atomic save plus `systemctl --user try-restart
+    tarsier-idle.service`. It is ready for Settings › Power (M5).
+- **Outputs** (`linux/shell_surface.cc`):
+  - The shell surface and its reserver sit on one output: `TARSIER_OUTPUT`
+    (model or "manufacturer model"), else the primary, else the first
+    monitor.
+  - They move on monitor hotplug.
+  - The compositor's `closed` event, which used to quit the shell when its
+    output disappeared, is caught and the surfaces are remapped.
+  - `getInfo` reports the output.
+  - `TARSIER_OUTPUT` is exported to systemd by the labwc autostart.
+- **Install:** `make install-session` installs the new scripts, unit and
+  swaylock config; `check-session` checks the new scripts.
+
+**Files**
+- New:
+  - `system/libexec/tarsier-idle`, `system/libexec/tarsier-lock`;
+  - `system/systemd/user/tarsier-idle.service`;
+  - `system/swaylock/config`;
+  - `lib/core/session/{screen_locker,idle_config}.dart`;
+  - `test/core/session/lock_idle_test.dart`.
+- Modified:
+  - `linux/shell_surface.cc`;
+  - `lib/services/session.dart`;
+  - `lib/utils/action_manager/action_manager.dart`;
+  - `lib/components/overlays/account_overlay.dart`;
+  - `system/labwc/{rc.xml,autostart}`;
+  - `system/systemd/user/tarsier-session.target`;
+  - `system/README.md`, `Makefile`;
+  - docs (roadmap, feature gap, system architecture, security audit S-13).
+
+**Dependencies:** runtime `swayidle`, `swaylock`, `wlopm` (optional;
+without it, screens stay on). No new build or Dart dependencies.
+
+**Tests:**
+- 162 passed, 1 skipped (Windows symlink). The new tests cover:
+  - idle-config parsing: CRLF, last line wins, injection attempts ignored,
+    clamping, round trip;
+  - the store's atomic save and restart;
+  - the locker probe;
+  - `SessionService.lock`, which refuses without a locker and notifies on
+    change.
+- `flutter analyze`: 0 errors. `sh -n` passes for the new scripts.
+- `tarsier-idle` was run against stub `swayidle`/`wlopm`. The generated
+  arguments are correct for the defaults and for a hostile
+  `idle.conf`.
+- Not yet run on labwc:
+  - real locking and idle;
+  - hotplug;
+  - the native code, which is compiled only by CI.
+
+**Known issues**
+- The lock screen is swaylock, not Flutter-drawn: GTK 3 cannot create
+  `ext-session-lock` surfaces.
+- One panel only: per-output panels need a multi-view shell (M4.4).
+- `TARSIER_OUTPUT` matches model names, not connectors (GTK 3 limitation).
+- No idle-settings UI yet (M5).
+- After a locker crash, recovering needs `loginctl lock-session` from a
+  text console (documented in `system/README.md`).
+
+**Remaining:** run the M4.3 exit checks on Debian 13 + labwc; M4.4 (one
+panel per output); M5 Settings (Display via `wlr-output-management`, and
+Power using `IdleConfigStore`).
+
+**Build:** unchanged. Runtime packages: `sudo apt install swayidle swaylock
+wlopm`, then `sudo make install-session`.
+
 ### M4.2 — Real windows (branch `feature/m4.2-real-windows`)
 
 **Implemented**

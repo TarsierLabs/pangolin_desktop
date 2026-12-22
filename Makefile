@@ -4,7 +4,8 @@ PREFIX ?= /usr
 DESTDIR ?=
 BUNDLE ?= build/linux/x64/release/bundle
 SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl \
-	system/libexec/tarsier-wallpaper system/labwc/autostart system/labwc/shutdown
+	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
+	system/labwc/autostart system/labwc/shutdown
 
 all: lint test build
 
@@ -60,6 +61,9 @@ install-session: check-session
 	install -Dm755 system/session/tarsier-session $(DESTDIR)$(PREFIX)/bin/tarsier-session
 	install -Dm755 system/bin/tarsierctl $(DESTDIR)$(PREFIX)/bin/tarsierctl
 	install -Dm755 system/libexec/tarsier-wallpaper $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-wallpaper
+	install -Dm755 system/libexec/tarsier-idle $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-idle
+	install -Dm755 system/libexec/tarsier-lock $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-lock
+	install -Dm644 system/swaylock/config $(DESTDIR)$(PREFIX)/share/tarsier/swaylock/config
 	install -Dm644 system/session/tarsier.desktop $(DESTDIR)$(PREFIX)/share/wayland-sessions/tarsier.desktop
 	install -d $(DESTDIR)$(PREFIX)/share/tarsier/labwc
 	install -m644 system/labwc/rc.xml system/labwc/menu.xml system/labwc/environment \
@@ -67,7 +71,7 @@ install-session: check-session
 	install -Dm644 system/themes/Tarsier/labwc/themerc $(DESTDIR)$(PREFIX)/share/themes/Tarsier/labwc/themerc
 	install -d $(DESTDIR)$(PREFIX)/lib/systemd/user
 	install -m644 system/systemd/user/tarsier-session.target system/systemd/user/tarsier-shell.service \
-		system/systemd/user/tarsier-wallpaper.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
+		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service $(DESTDIR)$(PREFIX)/lib/systemd/user/
 	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
 
 build: clean

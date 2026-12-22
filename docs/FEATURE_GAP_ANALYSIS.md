@@ -28,10 +28,10 @@ Legend:
 | Notification centre UI | ✅ | |
 | System tray (SNI) | 🟡 | Item eviction bug (**fixed in M2**). |
 | Quick settings | 🟡 | **M3:** Wi-Fi (NetworkManager), Bluetooth power (BlueZ), airplane mode, DND, volume/mute (WirePlumber), brightness (logind). Tiles hide when their backend is missing; dead shortcuts and the fake auto-brightness were removed. Needs Linux VM verification. |
-| Lock screen | ❌ 🏗 | Needs `ext-session-lock-v1` compositor protocol. |
+| Lock screen | 🟡 | **M4.3:** swaylock (`ext-session-lock-v1`) via logind: Super+L, account menu, idle, before sleep. Tarsier-themed swaylock, not yet a Flutter-drawn lock screen. Needs Linux VM verification. |
 | Login screen | ❌ 🏗 | Needs a greeter (greetd). |
 | Keyboard shortcuts | ❌ 🏗 | Global shortcuts must be grabbed by the compositor. |
-| Multi-monitor | ❌ 🏗 | One GTK window. |
+| Multi-monitor | 🟡 🏗 | **M4.3:** the shell picks an output (`TARSIER_OUTPUT`/primary/first) and survives hotplug. One panel per output → M4.4. |
 | Alt+Tab / overview | 🟡 | Alt+Tab is labwc's switcher. **M4.2:** the overview lists real windows (icon, title, app) and can focus or close them. Live thumbnails ❌ (need a screencopy protocol). |
 
 ## 2. Window management
@@ -61,7 +61,7 @@ unless noted.
 | Sound: devices, volume, mic, per-app, profiles | 🟡 | Default-sink volume and mute via `wpctl` (M3). Device choice, mic, per-app, live change events ❌. |
 | Power: battery | ✅ *(cr)* | UPower |
 | Power: profiles | ✅ *(cr)* | power-profiles-daemon |
-| Power: screen timeout, auto-suspend, lid | ❌ | logind `HandleLidSwitch` (polkit), `ext-idle-notify-v1` |
+| Power: screen timeout, auto-suspend, lid | 🟡 | **M4.3:** idle lock and screen-off (swayidle + wlopm, `idle.conf`; `IdleConfigStore` ready for Settings). No UI yet (M5). Auto-suspend and lid → logind. |
 | Users: create/delete/password/admin | ❌ | `org.freedesktop.Accounts` (accountsservice) + polkit |
 | Privacy & Security: firewall | ❌ | firewalld D-Bus |
 | Privacy & Security: app permissions | ❌ | Flatpak permission store / portals |

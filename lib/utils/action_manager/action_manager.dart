@@ -81,6 +81,15 @@ class ActionManager {
     }
   }
 
+  static Future<void> lock() async {
+    _shell.dismissEverything();
+    try {
+      await SessionService.current.lock();
+    } catch (e) {
+      reportFailure("lock the screen", e);
+    }
+  }
+
   static Future<void> _power(PowerAction action, String verb) async {
     _shell.dismissEverything();
     try {

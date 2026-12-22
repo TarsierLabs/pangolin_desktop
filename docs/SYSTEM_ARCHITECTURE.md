@@ -133,7 +133,14 @@ How the shell maps onto labwc:
   - app_id → desktop-entry matching;
   - the taskbar click rules.
 
-  Window output (`output_enter`) is ignored until multi-monitor (M4.3).
+  Window output (`output_enter`) is ignored: the single panel lists all
+  windows (per-output panels: M4.4).
+* Outputs (M4.3). The shell surface and its reserver sit on one output:
+  `TARSIER_OUTPUT` (model or `manufacturer model`; GTK 3 has no
+  connector names), else the primary, else the first monitor. GDK monitor
+  hotplug moves them. The compositor's `closed` event is caught and the
+  surfaces are remapped on another output. Without that, gtk-layer-shell
+  would close the window and quit the shell.
 * Workspaces come from `ext-workspace-v1`. Snapping, edge tiling, focus
   and decorations come from the labwc config Tarsier ships
   (`system/labwc/`).
@@ -160,9 +167,20 @@ systemd → greetd → tarsier-greeter (Flutter, cage kiosk)
   `StartLimitBurst`. If it crashes, labwc and the apps keep running and the
   panel reappears. After repeated failures a fallback panel (`waybar`) and a
   user notification take over.
-* Lock: the shell takes `ext-session-lock-v1`. If the shell dies while locked,
-  the compositor keeps the screen locked. That behaviour is required by the
-  protocol.
+* Lock (M4.3): every request goes through logind (`loginctl lock-session`,
+  Super+L, the shell's Lock button). `tarsier-idle.service` (swayidle)
+  handles logind's `Lock` signal, idle timeouts and before-sleep. It runs
+  `tarsier-lock`, which starts swaylock, an `ext-session-lock-v1` client,
+  in its own systemd scope. As a result:
+  - a shell or idle-daemon restart never ends the lock;
+  - if the locker crashes, the compositor keeps the session locked, as the
+    protocol requires;
+  - there is no unlock hook: only the password unlocks.
+
+  The shell offers Lock only while that service is active. A Flutter-drawn
+  lock surface (the runner would need `ext-session-lock` surfaces, which
+  GTK 3 does not provide) is a later option. Any replacement must keep
+  these properties.
 * Boot splash: Plymouth theme `tarsier`. Bootloader: GRUB on BIOS, systemd-boot
   or shim+GRUB on UEFI with Secure Boot.
 

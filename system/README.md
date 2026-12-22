@@ -10,7 +10,8 @@ that draws the taskbar, launcher, quick settings and notifications.
 greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
   labwc autostart → systemctl --user start tarsier-session.target
     ├─ tarsier-shell.service      the Flutter shell (Restart=on-failure)
-    └─ tarsier-wallpaper.service  swaybg on the background layer
+    ├─ tarsier-wallpaper.service  swaybg on the background layer
+    └─ tarsier-idle.service       swayidle: lock, screen off, lock before sleep
 ```
 
 ## Files
@@ -24,6 +25,9 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `systemd/user/*` | `/usr/lib/systemd/user/` | Session target, shell and wallpaper services |
 | `bin/tarsierctl` | `/usr/bin/` | Calls the shell's `io.tarsier.Shell` D-Bus interface |
 | `libexec/tarsier-wallpaper` | `/usr/lib/tarsier/` | Starts swaybg with the user's wallpaper |
+| `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings |
+| `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
+| `swaylock/config` | `/usr/share/tarsier/swaylock/` | Lock screen colours |
 
 The Linux bundle (`flutter build linux --release`) goes to
 `/usr/lib/tarsier/shell/`.
@@ -33,11 +37,11 @@ The Linux bundle (`flutter build linux --release`) goes to
 Debian 13 / Ubuntu 24.04 packages:
 
 ```sh
-sudo apt install labwc swaybg libgtk-layer-shell0 libglib2.0-bin \
+sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
     pipewire wireplumber network-manager bluez
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
-    libgtk-layer-shell-dev libxml2-utils
+    libgtk-layer-shell-dev libwayland-dev libxml2-utils
 TARSIER_REQUIRE_LAYER_SHELL=1 flutter build linux --release
 sudo make install-session
 ```
@@ -65,6 +69,7 @@ its own wallpaper) by leaving `TARSIER_BACKEND` unset.
 | Super+S / Super+A / Super+N | Search / Quick settings / Notifications |
 | Super+Tab | Overview |
 | Super+Esc | Close shell surfaces |
+| Super+L | Lock the screen (`loginctl lock-session`) |
 | Super+Up / Down / Left / Right | Maximise / minimise / snap left / snap right |
 | Super+Enter | Terminal (`x-terminal-emulator`) |
 | Alt+Tab, Alt+F4, … | labwc defaults |
@@ -72,3 +77,34 @@ its own wallpaper) by leaving `TARSIER_BACKEND` unset.
 User overrides: copy `/usr/share/tarsier/labwc` to
 `~/.config/tarsier/labwc` and edit. labwc reads only one configuration
 directory.
+
+## Locking and idle
+
+Every lock request goes through logind: `loginctl lock-session`, Super+L
+and the shell's Lock button. tarsier-idle (swayidle) handles logind's
+`Lock` signal and runs tarsier-lock. That script starts swaylock, an
+`ext-session-lock-v1` client, in its own systemd scope. As a result:
+
+- restarting the shell or tarsier-idle never ends the lock;
+- if swaylock crashes, labwc keeps the session locked. Recover from a text
+  console with `loginctl lock-session`, which starts a new locker;
+- nothing unlocks without the password: there is no unlock handler.
+
+Idle settings live in `~/.config/tarsier/idle.conf`. Only `key=seconds`
+lines are read, `0` means never, and values under 30 become 30.
+
+```
+lock_after=300
+screen_off_after=600
+```
+
+Apply changes with `systemctl --user restart tarsier-idle`.
+
+## Outputs
+
+The shell (taskbar, launcher, notifications) lives on one output. By
+default that is the primary or first monitor. Set `TARSIER_OUTPUT` in
+`~/.config/tarsier/labwc/environment` to pick one by its model name (or
+`manufacturer model`), as listed by `wlr-randr`. When the output is
+unplugged, the shell moves to another one. It moves back on reconnection
+only to the `TARSIER_OUTPUT` output or the primary one. One panel per output is planned.

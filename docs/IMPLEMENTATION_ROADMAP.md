@@ -64,7 +64,8 @@ Split into sub-milestones, each on its own branch:
   `io.tarsier.Shell` D-Bus interface, `tarsierctl` and swaybg wallpaper sync.
 * **M4.2 — Real windows** 🔄 (code + unit tests done; Linux verification
   pending) — item 3.
-* **M4.3 — Lock, idle, multi-monitor** ⏳ — items 5 and 6.
+* **M4.3 — Lock, idle, outputs** 🔄 (code + unit tests done; Linux
+  verification pending) — item 5 and the first part of item 6.
 
 1. `system/labwc/` (rc.xml, menu, autostart/shutdown, environment) and the
    Tarsier labwc theme. ✅ code
@@ -77,9 +78,16 @@ Split into sub-milestones, each on its own branch:
 4. `tarsier-session.target` + `tarsier-shell.service` (restart on failure)
    + `tarsier-wallpaper.service`, session entry, `make install-session`.
    ✅ code
-5. Lock screen on `ext-session-lock-v1`. Idle via `ext-idle-notify-v1`.
-6. Multi-monitor: one panel per output. Display settings via
-   `wlr-output-management`.
+5. Lock screen on `ext-session-lock-v1` (swaylock in its own scope,
+   triggered only through logind). Idle via `ext-idle-notify-v1`
+   (swayidle: lock, screens off, lock before sleep). ✅ code
+6. Multi-monitor:
+   - the shell lives on one chosen output (`TARSIER_OUTPUT`, else the
+     primary or first one) and moves when that output is unplugged ✅ code;
+   - one panel per output: needs the shell UI to become multi-view
+     (`fl_view_new_for_engine`; overlays per output) → **M4.4**;
+   - display settings via `wlr-output-management` → **M5** Settings ›
+     Display.
 
 M4.1 exit, on Debian 13 with labwc ≥ 0.8:
 * The session starts from the display manager.
@@ -103,6 +111,19 @@ M4.2 exit, same setup:
 * Show Desktop minimizes everything and restores the same windows.
 * `systemctl --user restart tarsier-shell` rebuilds the list from the
   compositor with no ghost entries.
+
+M4.3 exit, same setup:
+* Super+L, the account menu's Lock button and `loginctl lock-session`
+  lock the screen. Only the password unlocks it.
+* `systemctl --user restart tarsier-shell tarsier-idle` while locked
+  leaves the screen locked.
+* After `lock_after` seconds idle the session locks. Screens go off at
+  `screen_off_after` and come back on input. A playing video in Firefox
+  keeps the screen on.
+* `systemctl suspend` locks before sleeping.
+* The Lock button is hidden while tarsier-idle is stopped.
+* Unplugging the shell's monitor moves the taskbar to the other one, and
+  the shell keeps running.
 
 Migration: `utopia_wm` stays in use for overlays. The window-related UI is
 switched over component by component behind a `TARSIER_BACKEND=labwc|inprocess`

@@ -19,6 +19,8 @@ import 'dart:io';
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/foundation.dart';
+import 'package:pangolin/core/process/process_runner.dart';
+import 'package:pangolin/core/session/screen_locker.dart';
 import 'package:pangolin/core/session/session_controller.dart';
 
 export 'package:pangolin/core/session/session_controller.dart'
@@ -30,7 +32,14 @@ class SessionServiceFactory extends ServiceFactory<SessionService> {
   @override
   SessionService build() {
     if (kIsWeb || !Platform.isLinux) return UnavailableSessionService();
-    return LogindSessionService(SessionController(DBusLogindTransport()));
+    final ScreenLockerProbe locker = ScreenLockerProbe(
+      runner: const SystemProcessRunner(),
+      pathEnv: Platform.environment['PATH'],
+    );
+    return LogindSessionService(
+      SessionController(DBusLogindTransport()),
+      lockerAvailable: locker.isAvailable,
+    );
   }
 
   @override
@@ -51,16 +60,33 @@ abstract class SessionService extends ListenableService {
   bool canPerform(PowerAction action);
   bool get canLogout;
 
+  /// Whether a screen locker is running, so that [lock] really locks.
+  bool get canLock;
+
+  /// Re-checks [canLock] (the idle service may have started or stopped).
+  Future<void> refreshLock();
+
   /// Throws if logind refuses (permission denied, inhibited, …).
   Future<void> perform(PowerAction action);
   Future<void> logout();
+
+  /// Asks logind to lock the session; the locker answers its signal.
+  /// Throws [StateError] when no locker is running.
+  Future<void> lock();
 }
 
 class LogindSessionService extends SessionService {
   final SessionController _controller;
+  final Future<bool> Function() _lockerAvailable;
   Map<PowerAction, Capability> _capabilities = const {};
+  bool _canLock = false;
 
-  LogindSessionService(this._controller);
+  LogindSessionService(
+    this._controller, {
+    Future<bool> Function()? lockerAvailable,
+  }) : _lockerAvailable = lockerAvailable ?? _noLocker;
+
+  static Future<bool> _noLocker() async => false;
 
   @override
   Future<void> start() async {
@@ -70,6 +96,34 @@ class LogindSessionService extends SessionService {
       throw StateError('systemd-logind is not reachable on the system bus');
     }
     logger.info('logind capabilities: $_capabilities');
+    await refreshLock();
+  }
+
+  @override
+  bool get canLock => _canLock;
+
+  @override
+  Future<void> refreshLock() async {
+    bool available;
+    try {
+      available = await _lockerAvailable();
+    } catch (e) {
+      available = false;
+    }
+    if (available != _canLock) {
+      _canLock = available;
+      notifyListeners();
+    }
+  }
+
+  @override
+  Future<void> lock() async {
+    await refreshLock();
+    if (!_canLock) {
+      throw StateError('No screen locker is running (tarsier-idle.service)');
+    }
+    logger.info('Requesting session lock from logind');
+    await _controller.lock();
   }
 
   @override
@@ -109,6 +163,16 @@ class UnavailableSessionService extends SessionService {
 
   @override
   bool get canLogout => false;
+
+  @override
+  bool get canLock => false;
+
+  @override
+  Future<void> refreshLock() async {}
+
+  @override
+  Future<void> lock() =>
+      Future.error(UnsupportedError('Locking is not available'));
 
   @override
   Future<void> perform(PowerAction action) =>
