@@ -3,7 +3,7 @@
 PREFIX ?= /usr
 DESTDIR ?=
 BUNDLE ?= build/linux/x64/release/bundle
-SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/bin/tarsier-settings system/bin/tarsier-system-monitor system/bin/tarsier-files \
+SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/bin/tarsier-settings system/bin/tarsier-system-monitor system/bin/tarsier-files system/bin/tarsier-text-editor \
 	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
 	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs system/libexec/tarsier-labwc-config \
 	system/labwc/autostart system/labwc/shutdown
@@ -50,7 +50,7 @@ check-session: ## Syntax-checks the session scripts and XML configuration
 	@for f in $(SESSION_SCRIPTS); do sh -n $$f || exit 1; done
 	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml
 	@if command -v desktop-file-validate >/dev/null; then \
-		desktop-file-validate system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop system/applications/io.tarsier.SystemMonitor.desktop system/applications/io.tarsier.Files.desktop; fi
+		desktop-file-validate system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop system/applications/io.tarsier.SystemMonitor.desktop system/applications/io.tarsier.Files.desktop system/applications/io.tarsier.TextEditor.desktop; fi
 	@echo "Session files OK"
 
 # Installs the Linux bundle and the Tarsier session (labwc config, systemd
@@ -64,9 +64,11 @@ install-session: check-session
 	install -Dm755 system/bin/tarsier-settings $(DESTDIR)$(PREFIX)/bin/tarsier-settings
 	install -Dm755 system/bin/tarsier-system-monitor $(DESTDIR)$(PREFIX)/bin/tarsier-system-monitor
 	install -Dm755 system/bin/tarsier-files $(DESTDIR)$(PREFIX)/bin/tarsier-files
+	install -Dm755 system/bin/tarsier-text-editor $(DESTDIR)$(PREFIX)/bin/tarsier-text-editor
 	install -Dm644 system/applications/io.tarsier.Settings.desktop $(DESTDIR)$(PREFIX)/share/applications/io.tarsier.Settings.desktop
 	install -Dm644 system/applications/io.tarsier.SystemMonitor.desktop $(DESTDIR)$(PREFIX)/share/applications/io.tarsier.SystemMonitor.desktop
 	install -Dm644 system/applications/io.tarsier.Files.desktop $(DESTDIR)$(PREFIX)/share/applications/io.tarsier.Files.desktop
+	install -Dm644 system/applications/io.tarsier.TextEditor.desktop $(DESTDIR)$(PREFIX)/share/applications/io.tarsier.TextEditor.desktop
 	install -Dm755 system/libexec/tarsier-wallpaper $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-wallpaper
 	install -Dm755 system/libexec/tarsier-idle $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-idle
 	install -Dm755 system/libexec/tarsier-lock $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-lock

@@ -77,16 +77,19 @@ class FilesBackend {
         desktops: currentDesktops(env['XDG_CURRENT_DESKTOP']),
         read: readTextFile,
       ),
-      places: () async => standardPlaces(
-        home,
-        parseUserDirs(await readTextFile(p.join(xdg.configHome.path, 'user-dirs.dirs')) ?? '', home),
-        (dir) => Directory(dir).existsSync(),
-      ),
+      places: () => platformPlaces(home),
       volumes: () async => parseUserMounts(await readTextFile('/proc/mounts') ?? ''),
       appearance: ShellAppearanceClient(DBusBus.session()),
     );
   }
 }
+
+/// Home, the XDG user folders that exist and `/`, from `user-dirs.dirs`.
+Future<List<Place>> platformPlaces(String home) async => standardPlaces(
+      home,
+      parseUserDirs(await readTextFile(p.join(xdg.configHome.path, 'user-dirs.dirs')) ?? '', home),
+      (dir) => Directory(dir).existsSync(),
+    );
 
 /// The folder to open for the arguments: the first that is not a flag, as
 /// a path or a `file://` URI (the desktop file passes `%U`); else home.

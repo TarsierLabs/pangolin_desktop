@@ -193,8 +193,27 @@ before writing new ones.
     trash with restore, Open With, Open in Terminal.
   * `gio` opens, launches, detects types and trashes; file operations are
     in Dart and never follow symlinks.
-* **M5.6 ⏳:** Text Editor.
+* **M5.6 — Text Editor 🟡 (implemented, needs VM verification).**
+  * A separate process from the same bundle (`--text-editor [FILE...]`,
+    app id `io.tarsier.TextEditor`, a window per launch, files as tabs).
+  * Keeps each file's encoding and line endings; atomic saves that keep
+    permissions; refuses to overwrite a file changed by another program
+    without asking.
+  * Find and replace (case, whole words, regular expressions), go to line.
+  * A native window channel lets every bundled app set its title, and the
+    editor ask before the window closes with unsaved changes.
 
+M5.6 exit checks, on Debian 13 + labwc:
+* Double-clicking a `.txt` in Files (with Text Editor as the default in
+  Settings › Default Apps) opens it in a tab.
+* Closing the window with an edited file asks first; Cancel keeps it open.
+* Saving a `chmod 750` script keeps it executable; `ls -li` shows a new
+  inode (atomic save), and a symlink to it stays a symlink.
+* Editing a file in another program while it is open: an unedited tab
+  reloads when the window is focused; an edited one shows the conflict
+  banner, and Save asks before overwriting.
+* A Latin-1 file opens, shows ISO-8859-1, and saves back unchanged
+  (`cmp`).
 M5.5 exit checks, on Debian 13 + labwc:
 * Super+E opens Files at home; `tarsier-files /etc` opens a second window
   at `/etc`.

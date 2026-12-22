@@ -1,0 +1,20 @@
+#ifndef FLUTTER_WINDOW_GUARD_H_
+#define FLUTTER_WINDOW_GUARD_H_
+
+#include <flutter_linux/flutter_linux.h>
+#include <gtk/gtk.h>
+
+/**
+ * tarsier_window_guard_register:
+ * @window: a bundled app's toplevel.
+ * @view: the Flutter view in @window.
+ *
+ * Adds the `io.tarsier/window` channel for @view. Dart can set the window
+ * title (`setTitle`, a string), ask to be asked before the window closes
+ * (`setCloseGuard`, a bool) and close it (`close`). While the guard is on,
+ * closing the window from the compositor calls `closeRequested` in Dart
+ * instead, so an editor can offer to save first.
+ */
+void tarsier_window_guard_register(GtkWindow* window, FlView* view);
+
+#endif  // FLUTTER_WINDOW_GUARD_H_

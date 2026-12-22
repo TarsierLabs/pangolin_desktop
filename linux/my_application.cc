@@ -8,6 +8,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "shell_surface.h"
 #include "toplevels.h"
+#include "window_guard.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
@@ -48,6 +49,13 @@ static const AppInfo kFiles = {"--files",
                                1000,
                                680,
                                FALSE};
+static const AppInfo kTextEditor = {"--text-editor",
+                                    MY_APPLICATION_TEXT_EDITOR_ID,
+                                    "Text Editor",
+                                    "accessories-text-editor",
+                                    900,
+                                    680,
+                                    FALSE};
 
 static const AppInfo* app_info(MyApplicationMode mode) {
   switch (mode) {
@@ -57,6 +65,8 @@ static const AppInfo* app_info(MyApplicationMode mode) {
       return &kSystemMonitor;
     case MY_APPLICATION_FILES:
       return &kFiles;
+    case MY_APPLICATION_TEXT_EDITOR:
+      return &kTextEditor;
     case MY_APPLICATION_SHELL:
       break;
   }
@@ -70,6 +80,9 @@ MyApplicationMode my_application_mode_from_args(int argc, char** argv) {
       return MY_APPLICATION_SYSTEM_MONITOR;
     }
     if (g_strcmp0(argv[i], kFiles.flag) == 0) return MY_APPLICATION_FILES;
+    if (g_strcmp0(argv[i], kTextEditor.flag) == 0) {
+      return MY_APPLICATION_TEXT_EDITOR;
+    }
   }
   return MY_APPLICATION_SHELL;
 }
@@ -79,7 +92,7 @@ const char* my_application_app_id(MyApplicationMode mode) {
   return info == nullptr ? nullptr : info->id;
 }
 
-// A bundled app (Settings, System Monitor): an ordinary toplevel the
+// A bundled app (Settings, System Monitor, Files, Text Editor): an ordinary toplevel the
 // compositor decorates and manages. It never touches layer shell or the
 // toplevel-list protocol.
 static void activate_app(MyApplication* self, const AppInfo* info) {
@@ -104,6 +117,7 @@ static void activate_app(MyApplication* self, const AppInfo* info) {
   FlView* view = fl_view_new(project);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  tarsier_window_guard_register(window, view);
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

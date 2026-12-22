@@ -90,7 +90,7 @@ Progress:
 | System Monitor / Task Manager | 🟡 | **M5.4:** processes (search, sort, own or all users; end, kill, stop, continue your own), CPU per core with history, memory and swap, network rates, file systems. Reads `/proc` and `df`. Ctrl+Shift+Esc. |
 | Terminal | 🟡 | **M5.4 decision:** not written in Flutter (it would need a PTY bridge and a VT emulator). The session depends on `foot`, a Wayland-native terminal, as `x-terminal-emulator` (Super+Enter). |
 | Files | 🟡 | **M5.5:** places and mounted volumes; list and grid views; filter, sort and hidden files; copy, move, rename, new folder, permanent delete; trash (through `gio trash`) with restore and empty; Open, Open With (by MIME type), Open in Terminal; properties. No thumbnails, drag and drop, system clipboard, mounting or network locations yet. Needs VM verification. |
-| Text Editor | ❌ | M5.6. |
+| Text Editor | 🟡 | **M5.6:** tabs; open and save with an in-app file chooser; UTF-8 (with or without BOM), UTF-16 with BOM and ISO-8859-1, LF/CRLF/CR kept per file; atomic saves keeping permissions; conflict detection with programs that change the file; find and replace with regular expressions; go to line; zoom; unsaved-changes prompts for tabs and the window. No syntax highlighting, line numbers, word-wrap toggle, session restore or spell check yet. Needs VM verification. |
 | Others (calculator, notes, …) | ❌ | Later. |
 
 dahliaOS's apps live in separate upstream repositories and are not vendored here. None was reused for M5.4.

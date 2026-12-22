@@ -122,6 +122,7 @@ add_executable(${BINARY_NAME}
   "my_application.cc"
   "shell_surface.cc"
   "toplevels.cc"
+  "window_guard.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 if(TARSIER_FOREIGN_TOPLEVEL)

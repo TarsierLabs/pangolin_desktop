@@ -30,6 +30,8 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `applications/io.tarsier.SystemMonitor.desktop` | `/usr/share/applications/` | System Monitor launcher entry |
 | `bin/tarsier-files` | `/usr/bin/` | Starts Files (a new window; an optional folder or `file://` URI) |
 | `applications/io.tarsier.Files.desktop` | `/usr/share/applications/` | Files launcher entry; handles `inode/directory` |
+| `bin/tarsier-text-editor` | `/usr/bin/` | Starts the Text Editor (a new window; files or `file://` URIs as tabs) |
+| `applications/io.tarsier.TextEditor.desktop` | `/usr/share/applications/` | Text Editor launcher entry; handles `text/plain` and common text types |
 | `libexec/tarsier-polkit-agent` | `/usr/lib/tarsier/` | Runs the installed polkit authentication agent |
 | `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login and on hotplug |
 | `libexec/tarsier-labwc-config` | `/usr/lib/tarsier/` | Builds the session's labwc directory with the input settings (`input.conf`) |

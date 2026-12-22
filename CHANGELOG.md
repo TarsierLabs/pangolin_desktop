@@ -6,6 +6,134 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M5.6 — Text Editor (branch `feature/m5.6-text-editor`)
+
+**Implemented**
+- **Text Editor**, a separate process from the same bundle:
+  - `pangolin_desktop --text-editor [FILE...]`;
+  - `/usr/bin/tarsier-text-editor`;
+  - app id `io.tarsier.TextEditor`. It is not unique: every launch opens a
+    window, with the files given (paths, relative paths or `file://` URIs)
+    as tabs. A path that does not exist opens empty and is created on the
+    first save;
+  - a launcher entry for `text/plain` and common text types, so it can be
+    the "Text editor" default in Settings › Default Apps and open from
+    Files.
+- **Editing:**
+  - tabs (Ctrl+N, Ctrl+W, Ctrl+Tab), with • for unsaved changes;
+  - a monospace text area; Tab inserts a tab;
+  - undo and redo (Ctrl+Z, Ctrl+Shift+Z);
+  - zoom (Ctrl+=, Ctrl+-, Ctrl+0);
+  - a status bar with line, column and selection, the line ending and the
+    encoding (both can be changed for the next save).
+- **Find and replace** (Ctrl+F, Ctrl+H, F3, Shift+F3):
+  - match case, whole words and regular expressions;
+  - `$1`…`$9` in regex replacements;
+  - "n of m" counts; an invalid pattern is shown, not thrown;
+  - Replace and Replace All, each one undo step.
+- **Go to line** (Ctrl+G), validated against the line count.
+- **Files on disk** (`lib/core/text/`):
+  - UTF-8 with or without BOM, UTF-16 LE/BE with BOM, and ISO-8859-1 for
+    anything that is not UTF-8. Latin-1 round-trips every byte, so such a
+    file saves back unchanged;
+  - LF, CRLF or CR is detected and kept;
+  - binary files (NUL bytes) and files over 16 MB are refused with a
+    message;
+  - saves are atomic: a temporary copy next to the file keeps its
+    permissions, is written and flushed, then renamed over it. A symlink
+    stays a symlink (its target is saved). If the folder is not writable,
+    the file is rewritten in place;
+  - read-only files can be edited; saving asks for a new name.
+- **Unsaved changes and other programs:**
+  - closing a tab or the window with unsaved changes offers Save, Close
+    Without Saving or Cancel;
+  - when the window gets focus again, a tab without edits reloads if its
+    file changed on disk; a tab with edits shows a banner (Reload / Keep
+    Mine);
+  - saving over a file changed by another program asks first.
+- **File chooser** (`lib/files/file_chooser.dart`), in-app and reusable,
+  built on the Files core: places, breadcrumbs, up, hidden files, Open or
+  Save As with a name field. Replacing an existing file asks first.
+- **Native window channel** (`linux/window_guard.cc`, `io.tarsier/window`),
+  registered for every bundled app: `setTitle` (the editor shows
+  "• name — Text Editor"), `setCloseGuard` and `close`. While the guard is
+  on, a close from the compositor asks Dart first (`closeRequested`).
+- **Native mode table:** a fourth mode, `kTextEditor` (non-unique).
+
+**Files**
+- New:
+  - `lib/core/text/{text_file,text_search}.dart`;
+  - `lib/text_editor/{text_editor_app,editor_document,editor_view}.dart`;
+  - `lib/files/file_chooser.dart`, `lib/services/app_window.dart`;
+  - `linux/window_guard.{h,cc}`;
+  - `system/bin/tarsier-text-editor`,
+    `system/applications/io.tarsier.TextEditor.desktop`;
+  - tests: `test/core/text/{text_file_test,text_search_test}.dart`,
+    `test/text_editor/{editor_document_test,editor_view_test}.dart`.
+- Modified:
+  - `linux/{CMakeLists.txt,main.cc,my_application.cc,my_application.h}`;
+  - `lib/main.dart`;
+  - `lib/files/files_app.dart` (`platformPlaces`, shared with the editor);
+  - `Makefile`, `system/README.md`;
+  - docs.
+- Removed: none.
+
+**Dependencies**
+- None new, in Dart or at runtime.
+
+**Tests**
+- 379 passed, 4 skipped. The new skip is the permissions and symlink save
+  test, which needs POSIX and runs in CI. The new tests cover:
+  - decoding and encoding:
+    - UTF-8, UTF-8 with BOM and CRLF, byte for byte;
+    - Latin-1 round trip, and refusing characters it cannot store;
+    - UTF-16 in both byte orders, and truncated UTF-16;
+    - binary detection and line ending detection;
+  - loading: folders, missing files and the size limit are refused;
+  - saving: atomic, with no leftover temporary file; refused after a change
+    on disk; keeps permissions and symlinks (Linux only);
+  - search:
+    - case, whole words, literal regex characters;
+    - multi-line regex, invalid patterns, empty matches;
+    - replacements with groups and `$$`;
+    - wrap-around, line and column, go to line;
+  - documents and tabs:
+    - tracking unsaved changes, including encoding and line-ending changes;
+    - keeping encoding and endings on save, conflict and overwrite;
+    - untitled Save As and reload;
+    - a tab already open is switched to; an empty first tab is replaced;
+  - argument parsing; the window channel (deduplicated calls, close
+    requests, no native side);
+  - widgets:
+    - tabs from arguments, the unsaved marker and close guard, Ctrl+S;
+    - find counts and Replace All;
+    - closing a tab or the window with unsaved changes;
+    - Save As through the chooser, and the replace prompt;
+    - Tab inserts a tab;
+    - binary files refused;
+    - go to line, with validation.
+- `flutter analyze`: 0 errors (the 5 earlier warnings remain).
+  `flutter build web`: OK. `sh -n` on the launcher: OK.
+- Not verified: the native window channel and the app on Debian 13 + labwc.
+  CI compiles the native code.
+
+**Known issues**
+- No syntax highlighting, line numbers, current-line highlight or bracket
+  matching. Lines always wrap.
+- Settings (zoom) are not remembered, and open tabs are not restored.
+- The file chooser is in-app; there is no xdg-desktop-portal FileChooser
+  yet, for this editor or for other applications.
+- An atomic save gives the file a new inode, which breaks hard links and
+  makes a file owned by someone else (but writable by you) yours.
+- Very large files (approaching 16 MB) are slow to edit; Flutter's text
+  field lays out the whole text.
+
+**Remaining:**
+- M5 is complete. Next is M6 (see the roadmap).
+- The M5.1–M5.6 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`.
 ### M5.5 — Files (branch `feature/m5.5-files`)
 
 **Implemented**
