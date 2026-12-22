@@ -25,6 +25,7 @@ import 'package:pangolin/core/display/hotplug.dart';
 import 'package:pangolin/core/display/outputs.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/shell_surface/shell_surface.dart';
+import 'package:pangolin/core/wallpaper/local_wallpapers.dart' show bundledOrDefault;
 import 'package:pangolin/core/wallpaper/wallpaper_sync.dart';
 import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/shell.dart';
@@ -292,8 +293,12 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
       ImageResourceType.file => WallpaperKind.file,
       ImageResourceType.network => WallpaperKind.network,
     };
+    // A bundled picture that is no longer shipped maps to the default, as in
+    // the shell's own wallpaper layer.
+    final String resolved =
+        kind == WallpaperKind.asset ? 'assets/${bundledOrDefault(resource.value)}' : resource.resolve();
     try {
-      await sync.apply(kind, resource.resolve());
+      await sync.apply(kind, resolved);
     } catch (e) {
       logger.warning('Could not apply wallpaper ${resource.resolve()}', e);
     }
