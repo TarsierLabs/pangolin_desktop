@@ -27,6 +27,16 @@ class FakeActions implements ShellActions {
   }
 
   @override
+  void setOnlineWallpapers(bool value) {
+    log.add('online $value');
+    appearance = Appearance(
+      darkMode: appearance.darkMode,
+      accentColor: appearance.accentColor,
+      onlineWallpapers: value,
+    );
+  }
+
+  @override
   void setAccentColor(String name) {
     log.add('accent $name');
     appearance = Appearance(darkMode: appearance.darkMode, accentColor: name);
@@ -79,11 +89,12 @@ void main() {
     expect(methods, containsAll(['ToggleOverlay', 'ShowOverlay', 'DismissAll', 'ShowWallpaperPicker', 'ListActions']));
   });
 
-  test('appearance is two typed, validated properties', () async {
+  test('appearance is three typed, validated properties', () async {
     final all = await object.getAllProperties(shellInterface) as DBusGetAllPropertiesResponse;
     expect(all.values.single.asStringVariantDict(), {
       'DarkMode': const DBusBoolean(false),
       'AccentColor': const DBusString('blue'),
+      'OnlineWallpapers': const DBusBoolean(false),
     });
     final one = await object.getProperty(shellInterface, 'AccentColor') as DBusGetPropertyResponse;
     expect(one.values.single, const DBusVariant(DBusString('blue')));
@@ -92,7 +103,9 @@ void main() {
         isA<DBusMethodSuccessResponse>());
     expect(await object.setProperty(shellInterface, 'AccentColor', const DBusString('teal')),
         isA<DBusMethodSuccessResponse>());
-    expect(actions.log, ['dark true', 'accent teal']);
+    expect(await object.setProperty(shellInterface, 'OnlineWallpapers', const DBusBoolean(true)),
+        isA<DBusMethodSuccessResponse>());
+    expect(actions.log, ['dark true', 'accent teal', 'online true']);
   });
 
   test('anything else is refused without touching the shell', () async {
@@ -101,6 +114,8 @@ void main() {
     final unknown = await object.setProperty(shellInterface, 'Wallpaper', const DBusString('/etc/shadow'));
     final otherIface = await object.setProperty('org.example', 'DarkMode', const DBusBoolean(true));
     final getUnknown = await object.getProperty(shellInterface, 'Secret');
+    final onlineType = await object.setProperty(shellInterface, 'OnlineWallpapers', const DBusString('true'));
+    expect((onlineType as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
 
     expect((wrongType as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
     expect((hex as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
@@ -112,7 +127,7 @@ void main() {
 
   test('introspection lists the properties', () {
     final props = object.introspect().single.properties;
-    expect(props.map((p) => '${p.name}:${p.type.value}'), ['DarkMode:b', 'AccentColor:s']);
+    expect(props.map((p) => '${p.name}:${p.type.value}'), ['DarkMode:b', 'AccentColor:s', 'OnlineWallpapers:b']);
   });
 
   test('notifyAppearance is safe before registration', () async {

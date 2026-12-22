@@ -54,7 +54,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Appearance: wallpaper | 🟡 *(S)* | Shell picker (swaybg); Settings opens it (M5.1). |
 | Appearance: icons, fonts, cursors, animations | ❌ | `org.gnome.desktop.interface` GSettings, `xdg-desktop-portal` Settings |
 | Dock / panel customisation | ❌ | Tarsier settings schema |
-| Display: resolution, refresh, scale, rotation, primary, multi-monitor | ❌ 🏗 | `wlr-output-management-unstable-v1` via compositor |
+| Display: resolution, refresh, scale, rotation, primary, multi-monitor | 🟡 *(S)* | **M5.2:** `wlr-randr` (`wlr-output-management`): mode, scale, rotation, on/off, left-to-right order; 15 s confirmation; saved and applied at login. No free positioning, primary or hotplug reapply yet. |
 | Night light | ❌ | `wlr-gamma-control` or compositor built-in |
 | Network: Ethernet, Wi-Fi, saved, VPN, proxy, DNS | 🟡 | Quick settings: Wi-Fi on/off, scan, connect (open/WPA2/WPA3, saved profiles) over NetworkManager D-Bus (M3). **M5.1 Settings:** same plus airplane mode and status. Enterprise, hidden SSIDs, saved-connection editor, VPN, proxy, DNS ❌ (M5.2+). |
 | Bluetooth | 🟡 | Adapter power and paired/connected device list over BlueZ D-Bus (M3). **M5.1 Settings:** connect/disconnect/forget. Discovery and pairing ❌ (needs `Agent1`, M5.2). |
@@ -62,9 +62,11 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Power: battery | ✅ *(cr)* | UPower |
 | Power: profiles | ✅ *(cr)* | power-profiles-daemon |
 | Power: screen timeout, auto-suspend, lid | 🟡 | **M4.3:** idle lock and screen-off (swayidle + wlopm, `idle.conf`; `IdleConfigStore` ready for Settings). **M5.1 Settings** Power & Lock page edits them. Auto-suspend and lid → logind ❌. |
-| Users: create/delete/password/admin | ❌ | `org.freedesktop.Accounts` (accountsservice) + polkit |
+| Users: create/delete/password/admin | 🟡 *(S)* | **M5.2:** accountsservice + polkit: name, password (SHA-512 crypt), account type, add, delete. No avatars, auto-login or language. |
 | Privacy & Security: firewall | ❌ | firewalld D-Bus |
 | Privacy & Security: app permissions | ❌ | Flatpak permission store / portals |
+| Privacy: online content | 🟡 *(S)* | **M5.2:** online wallpaper sources are opt-in (S-06). |
+| Default applications | 🟡 *(S)* | **M5.2:** `mimeapps.list` (browser, email, files, text, PDF, images, music, video). The terminal is a system alternative (`x-terminal-emulator`). |
 | Disk encryption status | ❌ | UDisks2 (`org.freedesktop.UDisks2`) |
 | System: OS info, kernel, hardware | 🟡 *(S)* | **M5.1 About:** `os-release`, `/proc`, hostnamed (incl. rename). The unused hard-coded dahliaOS version/kernel strings in `globals.dart` were removed; `username` reads the environment instead of running `whoami`. |
 | System: processes, services, logs | ❌ | `/proc`, systemd D-Bus, journald (`sd-journal` / `journalctl --output=json`) |

@@ -69,6 +69,11 @@ class AppearanceController extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> setOnlineWallpapers(bool value) async {
+    await _client!.setOnlineWallpapers(value);
+    await refresh();
+  }
+
   Future<void> showWallpaperPicker() => _client!.showWallpaperPicker();
 
   @override

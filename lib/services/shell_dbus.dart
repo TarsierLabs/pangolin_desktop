@@ -21,6 +21,7 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/shell.dart';
 
 export 'package:pangolin/core/appearance/appearance.dart'
@@ -55,14 +56,20 @@ abstract interface class ShellActions {
 
   /// [name] is one of [accentColorNames] (checked by the bus object).
   void setAccentColor(String name);
+
+  void setOnlineWallpapers(bool value);
 }
 
 /// Appearance of [service]; an accent that is not a built-in color (e.g. a
 /// hex value set by an older version) is reported as empty.
-Appearance appearanceOf(CustomizationService service) {
+Appearance appearanceOf(
+  CustomizationService service, {
+  bool onlineWallpapers = false,
+}) {
   final ColorResource accent = service.accentColor;
   return Appearance(
     darkMode: service.darkMode,
+    onlineWallpapers: onlineWallpapers,
     accentColor: accent.subtype == ColorResourceType.dahlia &&
             accentColorNames.contains(accent.value)
         ? accent.value
@@ -74,7 +81,14 @@ class _ShellServiceActions implements ShellActions {
   const _ShellServiceActions();
 
   @override
-  Appearance get appearance => appearanceOf(CustomizationService.current);
+  Appearance get appearance => appearanceOf(
+        CustomizationService.current,
+        onlineWallpapers: PrivacyService.current.onlineWallpapers,
+      );
+
+  @override
+  void setOnlineWallpapers(bool value) =>
+      PrivacyService.current.onlineWallpapers = value;
 
   @override
   void setDarkMode(bool value) => CustomizationService.current.darkMode = value;
@@ -152,6 +166,7 @@ class ShellBusObject extends DBusObject {
     return {
       darkModeProperty: DBusBoolean(a.darkMode),
       accentColorProperty: DBusString(a.accentColor),
+      onlineWallpapersProperty: DBusBoolean(a.onlineWallpapers),
     };
   }
 
@@ -171,7 +186,7 @@ class ShellBusObject extends DBusObject {
     return DBusGetAllPropertiesResponse(_properties());
   }
 
-  /// The only writable state: two typed appearance values. Anything else is
+  /// The only writable state: three typed values. Anything else is
   /// refused; the change notification is sent by [notifyAppearance] once
   /// the shell has applied it.
   @override
@@ -196,6 +211,10 @@ class ShellBusObject extends DBusObject {
         }
         actions.setAccentColor(value.value);
         return DBusMethodSuccessResponse();
+      case onlineWallpapersProperty:
+        if (value is! DBusBoolean) return DBusMethodErrorResponse.invalidArgs();
+        actions.setOnlineWallpapers(value.value);
+        return DBusMethodSuccessResponse();
       default:
         return DBusMethodErrorResponse.unknownProperty();
     }
@@ -215,6 +234,8 @@ class ShellBusObject extends DBusObject {
         darkModeProperty: DBusBoolean(current.darkMode),
       if (previous.accentColor != current.accentColor)
         accentColorProperty: DBusString(current.accentColor),
+      if (previous.onlineWallpapers != current.onlineWallpapers)
+        onlineWallpapersProperty: DBusBoolean(current.onlineWallpapers),
     });
   }
 
@@ -244,6 +265,7 @@ class ShellBusObject extends DBusObject {
         properties: [
           DBusIntrospectProperty(darkModeProperty, DBusSignature('b')),
           DBusIntrospectProperty(accentColorProperty, DBusSignature('s')),
+          DBusIntrospectProperty(onlineWallpapersProperty, DBusSignature('b')),
         ],
       ),
     ];
@@ -275,6 +297,7 @@ class ShellDBusService extends Service {
   Future<void> start() async {
     if (!_enabled) return;
     await ServiceManager.waitForService<CustomizationService>();
+    await ServiceManager.waitForService<PrivacyService>();
     final DBusClient client = DBusClient.session();
     final DBusRequestNameReply reply = await client.requestName(
       shellBusName,
@@ -294,6 +317,7 @@ class ShellDBusService extends Service {
     // follows the shell through PropertiesChanged).
     await object.notifyAppearance();
     CustomizationService.current.addListener(_onCustomization);
+    PrivacyService.current.addListener(_onCustomization);
   }
 
   void _onCustomization() => _object?.notifyAppearance();
@@ -303,6 +327,7 @@ class ShellDBusService extends Service {
     final DBusClient? client = _client;
     if (client == null) return;
     CustomizationService.current.removeListener(_onCustomization);
+    PrivacyService.current.removeListener(_onCustomization);
     if (_object != null) await client.unregisterObject(_object!);
     await client.releaseName(shellBusName);
     await client.close();

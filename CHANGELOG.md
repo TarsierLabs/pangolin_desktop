@@ -6,6 +6,153 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### M5.2 — Display, Users, Privacy, Default Apps (branch `feature/m5.2-settings`)
+
+Scope change: keyboard/mouse/touchpad, Bluetooth pairing and Wi-Fi
+Enterprise/hidden networks move to M5.3, and core apps to M5.4 (see the
+roadmap). Input settings need a design for writing labwc's configuration,
+which is read from a single directory.
+
+**Implemented**
+- **Display page** (`lib/core/display/outputs.dart`). Displays are read
+  with `wlr-randr --json`, or its text output on older versions, through
+  labwc's `wlr-output-management`.
+  - Per display: on/off, resolution and refresh, scale (100–300 %) and
+    rotation. With several displays, Move left/right sets the order and
+    displays are placed left to right without gaps.
+  - Apply sends all displays in one `wlr-randr` call (an argv list of
+    validated values, no shell). An all-off layout is refused.
+  - "Keep these display settings?" counts down 15 s, then restores the
+    previous layout.
+  - A kept layout is saved to `~/.config/tarsier/outputs.conf`. The new
+    `tarsier-outputs` script applies it from the labwc autostart, before
+    the shell starts. It parses the file strictly (it is never sourced),
+    drops any line with an invalid field, skips disconnected outputs and
+    never applies all-off.
+  - Brightness stays on the page.
+- **Users page** (`lib/core/accounts/`), through accountsservice.
+  - Your account: change your name; change your password.
+  - Other users: make administrator/standard, set password, delete
+    (optionally with their files).
+  - Add user: full name, a suggested login name (Debian `NAME_REGEX`),
+    account type and password.
+  - Passwords go to `SetPassword` only as SHA-512 `crypt(3)` hashes
+    (`Sha512Crypt`: 100 000 rounds, random 16-character salt), computed
+    off the UI thread. polkit authorizes each change.
+- **Privacy page and online-wallpaper opt-in (S-06).** New shell
+  `PrivacyService` (default off) and a typed `OnlineWallpapers` property on
+  `io.tarsier.Shell`.
+  - The picker shows bundled wallpapers and those in
+    `/usr/share/backgrounds` and `~/.local/share/backgrounds`.
+  - The GitHub list, Bing and URL entry appear only once online sources
+    are allowed, from Settings or the picker's own switch.
+  - While off: online history entries stay unloaded, the background
+    service fetches nothing new (a cached file is still used), and the
+    in-process wallpaper falls back to a bundled image.
+  - URL wallpapers must be `https`. The dahliaOS-branded picker texts are
+    gone.
+- **Default Apps page** (`lib/core/apps/mime_apps.dart`).
+  - Categories: web browser, email, files, text editor, PDF, images,
+    music and video.
+  - Defaults are read in the spec's lookup order and must be installed and
+    support the type.
+  - A choice is written into `[Default Applications]` of
+    `~/.config/mimeapps.list`, keeping other content; xdg-open, GIO and Qt
+    honour it. Candidates come from the desktop entries' `MimeType`.
+- **Fix:** the desktop's right-click "Settings" item launched the old
+  `io.dahlia.settings` and was always shown. It now opens Tarsier
+  Settings, and only when it is installed.
+
+**Files**
+- New:
+  - `lib/core/accounts/{sha512_crypt,accounts_client}.dart`;
+  - `lib/core/apps/mime_apps.dart`;
+  - `lib/core/display/outputs.dart`;
+  - `lib/core/wallpaper/local_wallpapers.dart`;
+  - `lib/services/privacy.dart`;
+  - `lib/settings/pages/{users,default_apps,privacy}_page.dart`;
+  - `system/libexec/tarsier-outputs`;
+  - tests: `test/core/accounts/{sha512_crypt,accounts_client}_test.dart`,
+    `test/core/apps/mime_apps_test.dart`,
+    `test/core/display/outputs_test.dart`,
+    `test/core/wallpaper/local_wallpapers_test.dart`.
+- Modified:
+  - `lib/settings/{settings_app,backends,appearance_controller}.dart`;
+  - `lib/settings/pages/display_page.dart`;
+  - `lib/core/appearance/appearance.dart`;
+  - `lib/services/{shell_dbus,shell_surface}.dart`;
+  - `lib/components/desktop/{wallpaper,wallpaper_picker}.dart`;
+  - `lib/main.dart`, `pubspec.yaml`/`pubspec.lock`;
+  - `system/labwc/autostart`, `system/README.md`, `Makefile`;
+  - `test/services/shell_dbus_test.dart`,
+    `test/settings/settings_app_test.dart`;
+  - docs.
+
+**Dependencies**
+- Dart: `crypto` ^3.0.3, now declared directly (it was already in the
+  lock file as a transitive dependency; no new download).
+- Runtime: `wlr-randr` and `accountsservice` (Debian packages).
+
+**Tests**
+- 236 passed, 1 skipped (Windows symlink). The new tests cover:
+  - SHA-512 crypt against Drepper's reference vectors (default rounds,
+    `rounds=10000`, salt truncation, minimum rounds) and salt generation;
+  - accountsservice: uid parsing, name rules and suggestions, filtering
+    and sorting the user list, the arguments of create/rename/type/
+    password/delete, and refusal of invalid input before any call
+    (including a clear-text password);
+  - wlr-randr JSON and text parsing, invalid names dropped, logical size
+    with rotation/scale, the left-to-right layout, argv building
+    (all-off and bad transform refused), `outputs.conf` lines matching the
+    script's patterns, the JSON→text fallback, apply failure, an atomic
+    save, and the unavailable case;
+  - `mimeapps.list` parse and in-place update (duplicates, other groups,
+    a new group), lookup order, desktop-entry filtering, nested desktop
+    ids, an installed-only default, a write round trip, and refusal of a
+    bad id;
+  - local wallpaper discovery;
+  - the `OnlineWallpapers` property (typed, refused with a wrong type,
+    introspected);
+  - Settings widgets: every page with nothing available, the display
+    confirmation reverting by itself, the password rules, and the Privacy
+    page writing the shell property.
+- `tarsier-outputs` with a stub `wlr-randr` (Git's sh):
+  - valid lines become one `wlr-randr` call;
+  - a disconnected output is skipped;
+  - lines with `;`, `$(…)`, a bad position, transform or scale, or an
+    unknown key are dropped whole;
+  - an all-off file applies nothing.
+- `sh -n` passes. `flutter analyze`: 0 errors. `flutter build web`: OK.
+- Not verified: anything against the real labwc, wlr-randr,
+  accountsservice and polkit on Debian 13.
+
+**Known issues**
+- Display: the layout is keyed by connector name (`HDMI-A-1`), not by
+  monitor, and is applied only at login; a monitor plugged in later gets
+  the compositor's defaults. There is no free positioning, vertical
+  stacking or mirroring. If wlr-randr's text output changes format, the
+  fallback parser may miss values (JSON is preferred).
+- Users: no avatars, auto-login, language or password hint. If the password
+  step of "Add user" fails, the account exists without a password (locked)
+  until one is set. PAM password-quality rules are not checked before
+  submitting (only ≥ 8 characters).
+- Default apps: a choice in a higher-priority file, such as
+  `~/.config/tarsier-mimeapps.list`, overrides what Settings writes. The
+  terminal is not configurable (it is a Debian system alternative).
+- Privacy: wallpapers already cached locally are still shown while online
+  sources are off; that is intended, since no request is made.
+
+**Remaining:**
+- M5.3: input settings, Bluetooth pairing, Wi-Fi Enterprise/hidden
+  networks, display hotplug reapply.
+- M5.4: core apps.
+- Run the M5.1/M5.2 exit checks on Debian 13 + labwc.
+
+**Build**
+- `flutter build linux --release`, then `sudo make install-session`.
+- Install the runtime packages:
+  `sudo apt install wlr-randr accountsservice polkit-gnome`.
+
 ### M5.1 — Tarsier Settings (branch `feature/m5.1-settings`)
 
 **Implemented**

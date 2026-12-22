@@ -11,7 +11,11 @@ import 'package:pangolin/services/session.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/settings/backends.dart';
 import 'package:pangolin/settings/pages/appearance_page.dart';
+import 'package:pangolin/core/display/outputs.dart';
+import 'package:pangolin/settings/pages/display_page.dart';
 import 'package:pangolin/settings/pages/power_page.dart';
+import 'package:pangolin/settings/pages/privacy_page.dart';
+import 'package:pangolin/settings/pages/users_page.dart';
 import 'package:pangolin/settings/settings_app.dart';
 
 import '../core/fakes/fake_bus.dart';
@@ -66,11 +70,19 @@ void main() {
       expect(find.textContaining('No audio output found'), findsOneWidget);
       await open('Display');
       expect(find.textContaining('no adjustable backlight'), findsOneWidget);
+      expect(find.textContaining('Display layout is only available'), findsOneWidget);
       await open('Appearance');
       expect(find.textContaining('only available in a Tarsier session'), findsOneWidget);
       await open('Power & Lock');
       expect(find.textContaining('Idle settings are only available'), findsOneWidget);
       expect(find.text('Lock the screen now'), findsNothing);
+      await open('Privacy');
+      expect(find.textContaining('Privacy settings are only available'), findsOneWidget);
+      await open('Default Apps');
+      expect(find.textContaining('only be chosen on Linux'), findsOneWidget);
+      await open('Users');
+      expect(find.textContaining('only be managed on Linux'), findsOneWidget);
+      expect(find.text('Add user'), findsNothing);
       await open('Date & Time');
       expect(find.textContaining('systemd-timedated'), findsOneWidget);
       await open('About');
@@ -109,5 +121,63 @@ void main() {
     ]));
     expect(controller.appearance,
         const Appearance(darkMode: true, accentColor: 'teal'));
+  });
+
+  test('password rules and output ordering', () {
+    expect(checkNewPassword('short', 'short'), contains('at least'));
+    expect(checkNewPassword('long enough', 'different!'), contains('do not match'));
+    expect(checkNewPassword('long enough', 'long enough'), isNull);
+
+    const OutputInfo a = OutputInfo(name: 'A', config: OutputConfig(enabled: true));
+    const OutputInfo b = OutputInfo(name: 'B', config: OutputConfig(enabled: true));
+    expect(moveOutput([a, b], 1, -1).map((o) => o.name), ['B', 'A']);
+    expect(moveOutput([a, b], 0, -1).map((o) => o.name), ['A', 'B']);
+    expect(transformLabel('90'), '90°');
+    expect(scaleLabel(1.25), '125%');
+  });
+
+  testWidgets('unconfirmed display changes revert by themselves', (tester) async {
+    bool? result;
+    await tester.pumpWidget(MaterialApp(
+      home: Builder(
+        builder: (context) => TextButton(
+          onPressed: () async => result = await showDialog<bool>(
+            context: context,
+            builder: (_) => const KeepDisplaySettingsDialog(seconds: 3),
+          ),
+          child: const Text('open'),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pump();
+    expect(find.textContaining('come back in 3 s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.textContaining('come back in 2 s'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    expect(result, isFalse);
+    expect(find.byType(KeepDisplaySettingsDialog), findsNothing);
+  });
+
+  testWidgets('privacy page asks the shell to allow online wallpapers', (tester) async {
+    final FakeBus bus = FakeBus()
+      ..setProps(appearancePath, appearanceInterface, {
+        darkModeProperty: const DBusBoolean(false),
+        accentColorProperty: const DBusString('blue'),
+        onlineWallpapersProperty: const DBusBoolean(false),
+      });
+    final AppearanceController controller =
+        AppearanceController(ShellAppearanceClient(bus))..start();
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      MaterialApp(home: Scaffold(body: PrivacyPage(controller: controller))),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(bus.log, contains('set $appearancePath OnlineWallpapers=true interactive=false'));
+    expect(controller.appearance!.onlineWallpapers, isTrue);
   });
 }

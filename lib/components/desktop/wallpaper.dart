@@ -17,8 +17,10 @@ limitations under the License.
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/desktop/wallpaper_picker.dart';
-import 'package:pangolin/services/application.dart';
+import 'package:pangolin/core/wallpaper/local_wallpapers.dart';
+import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/wm.dart';
+import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/widgets/context_menu.dart';
 import 'package:pangolin/widgets/resource/image/image.dart';
 import 'package:provider/provider.dart';
@@ -33,9 +35,25 @@ class WallpaperLayer extends StatelessWidget
       child: ChangeNotifierProvider.value(
         value: WindowManagerService.current.controller,
         child: _WallpaperContextMenu(
-          child: ResourceImage(
-            resource: service.wallpaper,
-            fit: BoxFit.cover,
+          child: ListenableBuilder(
+            listenable: PrivacyService.current,
+            builder: (context, _) {
+              final ImageResource wallpaper = service.wallpaper;
+              // No network fetch without consent: fall back to the
+              // bundled default while online sources are off.
+              final bool blocked =
+                  wallpaper.subtype == ImageResourceType.network &&
+                      !PrivacyService.current.onlineWallpapers;
+              return ResourceImage(
+                resource: blocked
+                    ? ImageResource(
+                        type: ImageResourceType.dahlia,
+                        value: bundledWallpapers.last,
+                      )
+                    : wallpaper,
+                fit: BoxFit.cover,
+              );
+            },
           ),
         ),
       ),
@@ -67,13 +85,12 @@ class _WallpaperContextMenu extends StatelessWidget {
           leading: const Icon(Icons.image),
           child: const Text("Change Wallpaper"),
         ),
-        ContextMenuItem(
-          onTap: () {
-            ApplicationService.current.startApp("io.dahlia.settings");
-          },
-          leading: const Icon(Icons.settings_outlined),
-          child: const Text("Settings"),
-        ),
+        if (ActionManager.canOpenSettings)
+          ContextMenuItem(
+            onTap: () => ActionManager.openSettings(context),
+            leading: const Icon(Icons.settings_outlined),
+            child: const Text("Settings"),
+          ),
       ],
       child: child,
     );

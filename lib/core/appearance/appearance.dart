@@ -17,8 +17,9 @@ limitations under the License.
 import 'package:dbus/dbus.dart';
 import 'package:pangolin/core/dbus/bus.dart';
 
-/// The shell's appearance as other processes (Tarsier Settings) see it,
-/// through the typed properties of `io.tarsier.Shell`. The shell owns the
+/// The shell's appearance (and its privacy choices) as other processes
+/// (Tarsier Settings) see them, through the typed properties of
+/// `io.tarsier.Shell`. The shell owns the
 /// preferences; Settings never writes them itself, because preference
 /// writes are not visible across processes.
 class Appearance {
@@ -27,16 +28,24 @@ class Appearance {
   /// One of [accentColorNames].
   final String accentColor;
 
-  const Appearance({required this.darkMode, required this.accentColor});
+  /// The wallpaper picker may use online sources (off by default).
+  final bool onlineWallpapers;
+
+  const Appearance({
+    required this.darkMode,
+    required this.accentColor,
+    this.onlineWallpapers = false,
+  });
 
   @override
   bool operator ==(Object other) =>
       other is Appearance &&
       other.darkMode == darkMode &&
-      other.accentColor == accentColor;
+      other.accentColor == accentColor &&
+      other.onlineWallpapers == onlineWallpapers;
 
   @override
-  int get hashCode => Object.hash(darkMode, accentColor);
+  int get hashCode => Object.hash(darkMode, accentColor, onlineWallpapers);
 }
 
 /// The accent colors the shell accepts, in display order. Same names as
@@ -58,6 +67,7 @@ const String appearancePath = '/io/tarsier/Shell';
 const String appearanceInterface = 'io.tarsier.Shell';
 const String darkModeProperty = 'DarkMode';
 const String accentColorProperty = 'AccentColor';
+const String onlineWallpapersProperty = 'OnlineWallpapers';
 
 /// Client of the shell's appearance properties.
 class ShellAppearanceClient {
@@ -74,9 +84,11 @@ class ShellAppearanceClient {
         await _object.getAllProperties(appearanceInterface);
     final DBusValue? dark = p[darkModeProperty];
     final DBusValue? accent = p[accentColorProperty];
+    final DBusValue? online = p[onlineWallpapersProperty];
     return Appearance(
       darkMode: dark is DBusBoolean && dark.value,
       accentColor: accent is DBusString ? accent.value : '',
+      onlineWallpapers: online is DBusBoolean && online.value,
     );
   }
 
@@ -96,6 +108,12 @@ class ShellAppearanceClient {
       DBusString(name),
     );
   }
+
+  Future<void> setOnlineWallpapers(bool value) => _object.setProperty(
+        appearanceInterface,
+        onlineWallpapersProperty,
+        DBusBoolean(value),
+      );
 
   /// Opens the shell's wallpaper picker (`ShowWallpaperPicker`).
   Future<void> showWallpaperPicker() =>

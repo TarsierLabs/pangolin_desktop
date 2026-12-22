@@ -28,10 +28,13 @@ import 'package:pangolin/settings/pages/about_page.dart';
 import 'package:pangolin/settings/pages/appearance_page.dart';
 import 'package:pangolin/settings/pages/bluetooth_page.dart';
 import 'package:pangolin/settings/pages/datetime_page.dart';
+import 'package:pangolin/settings/pages/default_apps_page.dart';
 import 'package:pangolin/settings/pages/display_page.dart';
 import 'package:pangolin/settings/pages/network_page.dart';
 import 'package:pangolin/settings/pages/power_page.dart';
+import 'package:pangolin/settings/pages/privacy_page.dart';
 import 'package:pangolin/settings/pages/sound_page.dart';
+import 'package:pangolin/settings/pages/users_page.dart';
 import 'package:pangolin/utils/other/logging.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
@@ -43,6 +46,9 @@ enum SettingsPageId {
   display('display', 'Display', Icons.brightness_6_rounded),
   appearance('appearance', 'Appearance', Icons.palette_rounded),
   power('power', 'Power & Lock', Icons.power_settings_new_rounded),
+  privacy('privacy', 'Privacy', Icons.privacy_tip_outlined),
+  defaultApps('apps', 'Default Apps', Icons.apps_rounded),
+  users('users', 'Users', Icons.people_alt_outlined),
   datetime('datetime', 'Date & Time', Icons.schedule_rounded),
   about('about', 'About', Icons.info_outline_rounded);
 
@@ -123,7 +129,9 @@ class _SettingsAppState extends State<SettingsApp> {
   }
 
   void _select(SettingsPageId page) {
-    if (page == SettingsPageId.appearance) _appearance.refresh();
+    if (page == SettingsPageId.appearance || page == SettingsPageId.privacy) {
+      _appearance.refresh();
+    }
     setState(() => _page = page);
   }
 
@@ -177,6 +185,9 @@ class _SettingsAppState extends State<SettingsApp> {
         SettingsPageId.display => const DisplayPage(),
         SettingsPageId.appearance => AppearancePage(controller: _appearance),
         SettingsPageId.power => const PowerPage(),
+        SettingsPageId.privacy => PrivacyPage(controller: _appearance),
+        SettingsPageId.defaultApps => const DefaultAppsPage(),
+        SettingsPageId.users => const UsersPage(),
         SettingsPageId.datetime => const DateTimePage(),
         SettingsPageId.about => const AboutPage(),
       };

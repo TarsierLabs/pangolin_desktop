@@ -27,6 +27,7 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `bin/tarsier-settings` | `/usr/bin/` | Starts Tarsier Settings (`--page=<id>` optional) |
 | `applications/io.tarsier.Settings.desktop` | `/usr/share/applications/` | Settings launcher entry |
 | `libexec/tarsier-polkit-agent` | `/usr/lib/tarsier/` | Runs the installed polkit authentication agent |
+| `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login |
 | `libexec/tarsier-wallpaper` | `/usr/lib/tarsier/` | Starts swaybg with the user's wallpaper |
 | `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings |
 | `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
@@ -41,7 +42,7 @@ Debian 13 / Ubuntu 24.04 packages:
 
 ```sh
 sudo apt install labwc swaybg swayidle swaylock wlopm libgtk-layer-shell0 libglib2.0-bin \
-    pipewire wireplumber network-manager bluez polkit-gnome
+    pipewire wireplumber network-manager bluez polkit-gnome wlr-randr accountsservice
 # build dependencies
 sudo apt install clang cmake ninja-build pkg-config libgtk-3-dev \
     libgtk-layer-shell-dev libwayland-dev libxml2-utils
@@ -106,6 +107,17 @@ screen_off_after=600
 ```
 
 Apply changes with `systemctl --user restart tarsier-idle`.
+
+## Display layout
+
+Settings › Display changes resolution, scale, rotation and the left-to-right
+order through `wlr-randr` (labwc's `wlr-output-management`). A change must
+be confirmed within 15 seconds or it is undone. Confirmed layouts are saved
+to `~/.config/tarsier/outputs.conf` and applied by `tarsier-outputs` from
+the autostart, before the shell starts. The file is parsed, not sourced:
+a line with any invalid field is ignored, disconnected outputs are skipped,
+and a layout with every display off is never applied. Delete the file to
+go back to the compositor's defaults.
 
 ## Outputs
 

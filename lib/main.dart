@@ -33,6 +33,7 @@ import 'package:pangolin/services/langpacks.dart';
 import 'package:pangolin/services/network.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/power.dart';
+import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/search.dart';
 import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
@@ -73,6 +74,7 @@ Future<void> main(List<String> args) async {
         ServiceEntry<ApplicationService>(ApplicationServiceFactory()),
         ServiceEntry<IconService>(IconServiceFactory()),
         ServiceEntry<PreferencesService>.critical(PreferencesServiceFactory()),
+        ServiceEntry<PrivacyService>.critical(PrivacyServiceFactory()),
         ServiceEntry<TrayService>(TrayServiceFactory()),
         ServiceEntry<NotificationService>(NotificationServiceFactory()),
         ServiceEntry<PowerService>(PowerServiceFactory()),

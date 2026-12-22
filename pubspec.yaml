@@ -15,6 +15,7 @@ dependencies:
     #  url: https://github.com/gauravmehta13/flutter_cached_network_image.git
     #  path: cached_network_image
   collection: ^1.17.1
+  crypto: ^3.0.3
   dahlia_shared:
     path: ./packages/dahlia/shared
     #git:

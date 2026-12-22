@@ -159,14 +159,38 @@ before writing new ones.
   * Shell-owned appearance changes through the typed `DarkMode` and
     `AccentColor` properties of `io.tarsier.Shell`.
   * A polkit agent runs in the session.
-* **M5.2 ⏳:**
-  * Display layout and scale (`wlr-output-management`);
-  * Users (accountsservice);
-  * Privacy (online wallpaper opt-in, S-06);
-  * default apps; keyboard, mouse and touchpad;
+* **M5.2 — more Settings 🟡 (implemented, needs VM verification).**
+  * Display: resolution, scale, rotation and order via `wlr-randr`
+    (`wlr-output-management`), a 15-second confirmation, and a layout
+    saved and applied at login (`tarsier-outputs`).
+  * Users: accountsservice (name, password as a SHA-512 crypt hash,
+    account type, add, delete).
+  * Privacy: online wallpapers are opt-in (S-06); the picker shows bundled
+    and system wallpapers only, until allowed.
+  * Default apps: `mimeapps.list` for the web browser, email, files, text,
+    PDF, images, music and video.
+* **M5.3 ⏳:**
+  * keyboard (layout, repeat), mouse and touchpad: needs a design for
+    writing labwc's config, which is a single directory;
   * Bluetooth pairing (`Agent1`);
-  * Wi-Fi Enterprise and hidden networks.
-* **M5.3 ⏳:** core apps.
+  * Wi-Fi Enterprise and hidden networks;
+  * the display layout reapplied on hotplug.
+* **M5.4 ⏳:** core apps.
+
+M5.2 exit checks, on Debian 13 + labwc:
+* Changing resolution or scale applies at once. Not confirming reverts
+  after 15 s; a confirmed layout survives logout.
+* With two monitors, Move left/right swaps them and the pointer crosses
+  where they meet.
+* Renaming yourself updates `getent passwd`.
+* Changing your password works at the lock screen and at the next login.
+* Adding a standard user, then logging in as them, works. Deleting them
+  with "also delete files" removes their home folder.
+* With online wallpapers off, opening the picker makes no network
+  requests (check with `ss -tp` or a proxy). Turning them on in Settings
+  shows the online list in the open picker.
+* After choosing a browser in Default Apps, `xdg-open https://example.org`
+  opens it; `xdg-mime query default x-scheme-handler/https` agrees.
 
 M5.1 exit checks, on Debian 13 + labwc with a polkit agent installed:
 * Super+I, the desktop menu and the Settings buttons open one window; a

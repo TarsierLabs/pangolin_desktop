@@ -24,6 +24,7 @@ import 'package:http/http.dart' as http;
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/shell_surface/shell_surface.dart';
 import 'package:pangolin/core/wallpaper/wallpaper_sync.dart';
+import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:path/path.dart' as p;
@@ -220,6 +221,11 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
       ),
       pathEnv: env['PATH'],
       fetch: (url) async {
+        // A cached download is still used; nothing new is fetched without
+        // consent (Settings › Privacy).
+        if (!PrivacyService.current.onlineWallpapers) {
+          throw StateError('online wallpapers are turned off');
+        }
         final http.Response response =
             await http.get(url).timeout(const Duration(seconds: 30));
         if (response.statusCode != 200) {

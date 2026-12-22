@@ -18,8 +18,12 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
+import 'package:pangolin/core/accounts/accounts_client.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/core/apps/mime_apps.dart';
 import 'package:pangolin/core/dbus/bus.dart';
+import 'package:pangolin/core/display/outputs.dart';
+import 'package:pangolin/core/launcher/show_in.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/session/idle_config.dart';
 import 'package:pangolin/core/system/system_info.dart';
@@ -37,6 +41,12 @@ class SettingsBackends {
   final HostnameClient? hostname;
   final IdleConfigStore? idle;
   final SystemInfoReader? systemInfo;
+  final AccountsClient? accounts;
+  final MimeAppsStore? mimeApps;
+  final OutputManager? outputs;
+
+  /// Reads `/proc/self/status` (for this process's uid).
+  final TextFileReader? read;
 
   const SettingsBackends({
     this.appearance,
@@ -44,6 +54,10 @@ class SettingsBackends {
     this.hostname,
     this.idle,
     this.systemInfo,
+    this.accounts,
+    this.mimeApps,
+    this.outputs,
+    this.read,
   });
 
   static const SettingsBackends none = SettingsBackends();
@@ -51,16 +65,33 @@ class SettingsBackends {
   factory SettingsBackends.forPlatform() {
     if (kIsWeb || !Platform.isLinux) return none;
     final Bus system = DBusBus.system();
+    final Map<String, String> env = Platform.environment;
+    final String configDir = p.join(xdg.configHome.path, 'tarsier');
     return SettingsBackends(
       appearance: ShellAppearanceClient(DBusBus.session()),
       timedate: TimedateClient(system, read: readTextFile),
       hostname: HostnameClient(system),
       idle: IdleConfigStore(
-        configDir: p.join(xdg.configHome.path, 'tarsier'),
+        configDir: configDir,
         runner: const SystemProcessRunner(),
-        pathEnv: Platform.environment['PATH'],
+        pathEnv: env['PATH'],
       ),
       systemInfo: const SystemInfoReader(),
+      accounts: AccountsClient(system),
+      mimeApps: MimeAppsStore(
+        configHome: xdg.configHome.path,
+        configDirs: xdg.configDirs.map((d) => d.path).toList(),
+        dataHome: xdg.dataHome.path,
+        dataDirs: xdg.dataDirs.map((d) => d.path).toList(),
+        desktops: currentDesktops(env['XDG_CURRENT_DESKTOP']),
+        read: readTextFile,
+      ),
+      outputs: OutputManager(
+        runner: const SystemProcessRunner(),
+        configDir: configDir,
+        pathEnv: env['PATH'],
+      ),
+      read: readTextFile,
     );
   }
 }
