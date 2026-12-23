@@ -6,6 +6,40 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Appearance: icons, cursors, fonts, apps' dark mode (branch `feature/appearance-themes`)
+
+**Added**
+- **Settings › Appearance › Style:** icon theme and cursor theme (the
+  installed ones, from `~/.icons`, `$XDG_DATA_HOME/icons` and each
+  `$XDG_DATA_DIRS/icons`), cursor size (24–96 px) and animations (the same
+  `enable-animations` key as Accessibility › Reduce motion).
+- **Settings › Appearance › Fonts:** interface, document and monospace
+  fonts: a searchable list of fontconfig families (`fc-list`; fixed-width
+  only for monospace, colour emoji fonts left out) and a size.
+- All of these are the standard `org.gnome.desktop.interface` keys that
+  GTK, Qt (portal) and Flutter apps read; names are validated before they
+  are written. Changes made elsewhere show up live.
+- **Apps follow the shell's dark mode:** `ColorSchemeService` in the shell
+  writes `color-scheme` (`prefer-dark`/`default`) and, only while a stock
+  Adwaita theme is set, `gtk-theme` (`Adwaita-dark`/`Adwaita`) for GTK 3,
+  whatever changed the mode (quick settings, Settings, welcome screen).
+- `tarsier-labwc-config` puts the validated cursor theme and size into
+  labwc's environment (`XCURSOR_THEME`, `XCURSOR_SIZE`), so the cursor on
+  window borders and the desktop matches at the next sign-in.
+- `debian/control` depends on `fontconfig` (fc-list).
+
+**Tests:** `test/core/appearance/desktop_interface_test.dart` (font
+descriptions, GSettings diffs and types, name validation, theme and font
+discovery, the dark mode mirroring and its respect for custom GTK themes,
+the Settings sections). Checked on the Debian 13 VM: the shell's dark mode
+sets `color-scheme`/`gtk-theme` and the portal reports prefer-dark; the
+cursor size and monospace font are written from Settings;
+`tarsier-labwc-config` emits `XCURSOR_THEME`/`XCURSOR_SIZE`.
+
+**Known issues**
+- Font names are listed in the interface font: Flutter does not load
+  system fonts by family name, so there is no per-font preview.
+- labwc's own cursor changes only at the next sign-in.
 ### Auto-suspend and lid (branch `feature/power-lid-suspend`)
 
 **Added**

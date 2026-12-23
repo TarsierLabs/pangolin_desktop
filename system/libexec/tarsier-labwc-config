@@ -8,7 +8,8 @@
 #     used as it is;
 #   - otherwise the system configuration is copied to
 #     $XDG_RUNTIME_DIR/tarsier/labwc with the input settings from
-#     $XDG_CONFIG_HOME/tarsier/input.conf applied.
+#     $XDG_CONFIG_HOME/tarsier/input.conf applied, and the cursor theme and
+#     size from GSettings (org.gnome.desktop.interface) in the environment.
 #
 # With --reconfigure, labwc is then told to reload (labwc --reconfigure).
 #
@@ -138,11 +139,24 @@ awk -v kb="$tmp/.keyboard" -v li="$tmp/.libinput" '
 ' "$system/rc.xml" >"$tmp/rc.xml"
 rm -f "$tmp/.keyboard" "$tmp/.libinput"
 
-grep -v '^[[:space:]]*XKB_DEFAULT_\(LAYOUT\|VARIANT\|OPTIONS\)=' "$system/environment" >"$tmp/environment" || true
+# The cursor labwc draws (window borders, the desktop) comes from the
+# environment; apps read the same GSettings keys themselves. Both values are
+# validated: a theme name, and a size of 8 to 256 pixels.
+gs() {
+	command -v gsettings >/dev/null 2>&1 || return 0
+	gsettings get org.gnome.desktop.interface "$1" 2>/dev/null || true
+}
+cursor_theme=$(gs cursor-theme | sed -n "s/^'\([A-Za-z0-9][A-Za-z0-9 ._+-]\{0,63\}\)'\$/\1/p")
+cursor_size=$(gs cursor-size | sed -n 's/^\(int32 \)\{0,1\}\([0-9]\{1,3\}\)$/\2/p')
+if [ -n "$cursor_size" ] && { [ "$cursor_size" -lt 8 ] || [ "$cursor_size" -gt 256 ]; }; then cursor_size=""; fi
+
+grep -v '^[[:space:]]*\(XKB_DEFAULT_\(LAYOUT\|VARIANT\|OPTIONS\)\|XCURSOR_\(THEME\|SIZE\)\)=' "$system/environment" >"$tmp/environment" || true
 {
 	[ -z "$layout" ] || echo "XKB_DEFAULT_LAYOUT=$layout"
 	[ -z "$variant" ] || echo "XKB_DEFAULT_VARIANT=$variant"
 	[ -z "$options" ] || echo "XKB_DEFAULT_OPTIONS=$options"
+	[ -z "$cursor_theme" ] || echo "XCURSOR_THEME=$cursor_theme"
+	[ -z "$cursor_size" ] || echo "XCURSOR_SIZE=$cursor_size"
 } >>"$tmp/environment"
 
 # Swap the new directory in; labwc reads it again on --reconfigure.

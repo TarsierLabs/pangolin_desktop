@@ -29,6 +29,7 @@ import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/brightness.dart';
+import 'package:pangolin/services/color_scheme.dart';
 import 'package:pangolin/services/date_time.dart';
 import 'package:pangolin/services/icon.dart';
 import 'package:pangolin/services/langpacks.dart';
@@ -116,6 +117,7 @@ Future<void> main(List<String> args) async {
         ServiceEntry<CustomizationService>.critical(
           CustomizationServiceFactory(),
         ),
+        ServiceEntry<ColorSchemeService>(ColorSchemeServiceFactory()),
         ServiceEntry<DateTimeService>.critical(DateTimeServiceFactory()),
         ServiceEntry<ShellSurfaceService>.critical(ShellSurfaceServiceFactory()),
         ServiceEntry<WindowListService>.critical(WindowListServiceFactory()),

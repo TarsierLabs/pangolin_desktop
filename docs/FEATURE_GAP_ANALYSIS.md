@@ -50,10 +50,10 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 
 | Category | Status | Backend to use |
 |---|---|---|
-| Appearance: accent, dark mode | 🟡 *(S)* | Shell preference; Settings changes it via typed `io.tarsier.Shell` properties (M5.1). Not applied to GTK/Qt apps. |
+| Appearance: accent, dark mode | ✅ *(S)* | Shell preference; Settings changes it via typed `io.tarsier.Shell` properties (M5.1). **Appearance branch:** the shell mirrors dark mode into `color-scheme` (GTK 4, libadwaita, Qt and browsers via the portal) and, while a stock Adwaita theme is in use, `gtk-theme` (GTK 3). The accent is the shell's only. |
 | Appearance: wallpaper | 🟡 *(S)* | Shell picker (swaybg); Settings opens it (M5.1). |
 | Accessibility: text size, high contrast, reduced motion, screen reader | 🟡 *(S)* | **M8.2:** standard GSettings keys (org.gnome.desktop.interface, 11y.interface, 11y.applications), followed live by the shell, greeter and apps; contrast-checked theme; Orca via 	arsier-screen-reader.service and Super+Alt+S; GTK portal for Settings. No zoom, sticky/slow keys, on-screen keyboard or login-screen toggles yet. Needs VM verification. |
-| Appearance: icons, fonts, cursors, animations | ❌ | `org.gnome.desktop.interface` GSettings, `xdg-desktop-portal` Settings |
+| Appearance: icons, fonts, cursors, animations | ✅ *(S)* | Settings › Appearance › Style and Fonts: installed icon and cursor themes, cursor size, animations (the same key as Reduce motion), interface/document/monospace fonts (fontconfig families, size) as `org.gnome.desktop.interface` keys. labwc's own cursor follows at the next sign-in (`XCURSOR_*` from `tarsier-labwc-config`). |
 | Dock / panel customisation | ❌ | Tarsier settings schema |
 | Display: resolution, refresh, scale, rotation, primary, multi-monitor | 🟡 *(S)* | **M5.2:** `wlr-randr` (`wlr-output-management`): mode, scale, rotation, on/off, left-to-right order; 15 s confirmation; saved and applied at login; **M5.3:** re-applied when monitors are plugged in or out. No free positioning or primary yet. |
 | Night light | ✅ | Settings › Display: on/off, warmth, hours; wlsunset over `wlr-gamma-control` (`tarsier-night-light.service`) |

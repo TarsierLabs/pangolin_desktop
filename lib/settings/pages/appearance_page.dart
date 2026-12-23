@@ -18,6 +18,7 @@ import 'package:dahlia_shared/dahlia_shared.dart' show BuiltinColor;
 import 'package:flutter/material.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
+import 'package:pangolin/settings/interface_sections.dart';
 import 'package:pangolin/settings/widgets.dart';
 
 /// Dark mode, accent color and wallpaper of the shell. The shell owns
@@ -104,6 +105,8 @@ class AppearancePage extends StatelessWidget {
                 ],
               ),
             ],
+            // GSettings, not the shell: works without it.
+            const InterfaceSections(),
           ],
         );
       },

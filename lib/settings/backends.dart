@@ -21,6 +21,7 @@ import 'package:flutter/widgets.dart';
 import 'package:pangolin/core/accessibility/accessibility_prefs.dart';
 import 'package:pangolin/core/accounts/accounts_client.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/core/appearance/desktop_interface.dart';
 import 'package:pangolin/core/apps/mime_apps.dart';
 import 'package:pangolin/core/audio/pipewire.dart';
 import 'package:pangolin/core/dbus/bus.dart';
@@ -62,6 +63,10 @@ class SettingsBackends {
 
   /// Whether the computer has a lid (UPower `LidIsPresent`).
   final Future<bool> Function()? lidPresent;
+
+  /// Icon and cursor themes, fonts, animations (GSettings).
+  final InterfaceStore? interface;
+  final ThemeCatalog? themes;
   final InputConfigStore? input;
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
@@ -92,6 +97,8 @@ class SettingsBackends {
     this.sound,
     this.sidebarPrefs,
     this.lidPresent,
+    this.interface,
+    this.themes,
     this.input,
     this.packageKit,
     this.firewall,
@@ -140,6 +147,16 @@ class SettingsBackends {
       sound: PipeWireAudio(pathEnv: env['PATH']),
       sidebarPrefs: SidebarPrefsStore(configDir),
       lidPresent: () => _lidPresent(system),
+      interface: GSettingsInterfaceStore(),
+      themes: ThemeCatalog(
+        iconDirs: [
+          if (env['HOME'] != null) p.join(env['HOME']!, '.icons'),
+          p.join(xdg.dataHome.path, 'icons'),
+          for (final Directory d in xdg.dataDirs) p.join(d.path, 'icons'),
+        ],
+        runner: const SystemProcessRunner(),
+        pathEnv: env['PATH'],
+      ),
       input: InputConfigStore(
         configDir: configDir,
         runner: const SystemProcessRunner(),
