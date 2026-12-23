@@ -100,8 +100,21 @@ if(WAYLAND_CLIENT_FOUND AND WAYLAND_SCANNER_FOUND)
       OUTPUT "${TARSIER_PROTOCOL_CODE}"
       COMMAND "${WAYLAND_SCANNER_BIN}" private-code "${TARSIER_PROTOCOL_XML}" "${TARSIER_PROTOCOL_CODE}"
       DEPENDS "${TARSIER_PROTOCOL_XML}")
+    # ext-workspace-v1 (workspace switcher), from wayland-protocols' staging
+    # directory, vendored next to it.
+    set(TARSIER_WS_XML "${CMAKE_CURRENT_SOURCE_DIR}/protocols/ext-workspace-v1.xml")
+    set(TARSIER_WS_HEADER "${TARSIER_PROTOCOL_DIR}/ext-workspace-v1-client-protocol.h")
+    set(TARSIER_WS_CODE "${TARSIER_PROTOCOL_DIR}/ext-workspace-v1-protocol.c")
+    add_custom_command(
+      OUTPUT "${TARSIER_WS_HEADER}"
+      COMMAND "${WAYLAND_SCANNER_BIN}" client-header "${TARSIER_WS_XML}" "${TARSIER_WS_HEADER}"
+      DEPENDS "${TARSIER_WS_XML}")
+    add_custom_command(
+      OUTPUT "${TARSIER_WS_CODE}"
+      COMMAND "${WAYLAND_SCANNER_BIN}" private-code "${TARSIER_WS_XML}" "${TARSIER_WS_CODE}"
+      DEPENDS "${TARSIER_WS_XML}")
     set(TARSIER_FOREIGN_TOPLEVEL ON)
-    message(STATUS "Tarsier: building with wlr-foreign-toplevel support")
+    message(STATUS "Tarsier: building with wlr-foreign-toplevel and ext-workspace support")
   endif()
 endif()
 if(NOT TARSIER_FOREIGN_TOPLEVEL)
@@ -123,13 +136,15 @@ add_executable(${BINARY_NAME}
   "shell_surface.cc"
   "toplevels.cc"
   "window_guard.cc"
+  "workspaces.cc"
   "${FLUTTER_MANAGED_DIR}/generated_plugin_registrant.cc"
 )
 if(TARSIER_FOREIGN_TOPLEVEL)
   target_sources(${BINARY_NAME} PRIVATE
-    "${TARSIER_PROTOCOL_HEADER}" "${TARSIER_PROTOCOL_CODE}")
+    "${TARSIER_PROTOCOL_HEADER}" "${TARSIER_PROTOCOL_CODE}"
+    "${TARSIER_WS_HEADER}" "${TARSIER_WS_CODE}")
   target_include_directories(${BINARY_NAME} PRIVATE "${TARSIER_PROTOCOL_DIR}")
-  target_compile_definitions(${BINARY_NAME} PRIVATE HAVE_FOREIGN_TOPLEVEL)
+  target_compile_definitions(${BINARY_NAME} PRIVATE HAVE_FOREIGN_TOPLEVEL HAVE_EXT_WORKSPACE)
   target_link_libraries(${BINARY_NAME} PRIVATE PkgConfig::WAYLAND_CLIENT)
 endif()
 

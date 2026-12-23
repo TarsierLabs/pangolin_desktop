@@ -6,6 +6,34 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Workspaces (branch `feature/workspaces`)
+
+**Added**
+- **Four workspaces** (labwc virtual desktops, `system/labwc/rc.xml`):
+  Super+1…4 goes to one, Super+Shift+1…4 moves the active window there
+  (and follows it), Ctrl+Super+Left/Right steps through them, wrapping.
+- **Workspace switcher in the taskbar**, next to the overview button: one
+  button per workspace, the current one filled with the accent; a click
+  switches, and scrolling over it steps to the previous or next one. A
+  workspace that needs attention has a dot. Screen readers hear "Workspace
+  2" and whether it is the current one. Hidden with fewer than two.
+- It follows the compositor through **ext-workspace-v1** (labwc 0.8.3+):
+  `linux/workspaces.cc` binds the protocol (XML vendored from
+  wayland-protocols 1.44, `linux/protocols/ext-workspace-v1.xml`) and sends
+  the whole list after each atomic update over `io.tarsier/workspaces`;
+  `WorkspaceService` drops hidden workspaces and keeps the compositor's
+  order. Without the protocol (other compositors, the window backend) the
+  switcher stays hidden.
+
+**Known issues**
+- The taskbar lists the windows of every workspace: ext-workspace-v1 does not
+  say which workspace a window is on. Clicking a window on another workspace
+  switches to it (labwc does this when activating a window).
+
+**Tests:** `test/core/workspaces/workspaces_test.dart` (wire format, ordering,
+stepping, the service, the switcher's clicks, scrolling and semantics).
+Checked on the Debian 13 VM: keys, clicks, moving a window, stepping.
+
 ### Known issues from the VM run, fixed (branch `feature/known-issues`)
 
 All checked on the Debian 13 VM. That VM now has a virtual sound card and a

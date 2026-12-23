@@ -27,6 +27,7 @@ import 'package:pangolin/components/taskbar/search.dart';
 import 'package:pangolin/components/taskbar/show_desktop.dart';
 import 'package:pangolin/components/taskbar/taskbar.dart';
 import 'package:pangolin/components/taskbar/tray.dart';
+import 'package:pangolin/components/taskbar/workspaces.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/utils/wm/wm.dart';
@@ -173,6 +174,7 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
                   LauncherButton(),
                   SearchButton(),
                   OverviewButton(),
+                  WorkspaceSwitcher(),
                 ],
                 centerRelativeToScreen: true,
                 center: [AppListElement()],

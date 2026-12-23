@@ -16,7 +16,7 @@ Legend:
 | Desktop icons, file shortcuts, drag & drop | ❌ | |
 | Desktop context menu / refresh | ❌ | |
 | Desktop widgets | ❌ | |
-| Multiple workspaces | ❌ 🏗 | The dead "New desktop" button was **removed in M4.2**. Needs compositor `ext-workspace-v1`. |
+| Multiple workspaces | ✅ | **Workspaces:** four labwc workspaces; taskbar switcher over `ext-workspace-v1` (click, scroll); Super+1…4, Super+Shift+1…4, Ctrl+Super+Left/Right. Verified on the VM. The taskbar lists the windows of every workspace (the protocol does not map windows to workspaces). |
 | Taskbar / dock | 🟡 | **M4.2:** real compositor windows (wlr-foreign-toplevel), grouped by app (desktop-id / WM class / Exec matching). Running and focused indicators; click to focus, minimize or cycle; context menu with New window, Pin, window list, Minimize/Maximize, Close. Show Desktop works on real windows. Needs Linux VM verification. Window previews ❌. |
 | Dock position, auto-hide | ❌ | Fixed bottom, 48 px. |
 | Top panel | ❌ | Single bottom taskbar. |
@@ -41,7 +41,7 @@ Legend:
 | Drag, resize, min/max/restore, close, snap, fullscreen | 🟡 🏗 Implemented for in-process Flutter windows only (`utopia_wm`). No effect on real apps. |
 | Focus management | 🟡 🏗 Same. |
 | Move window between monitors | ❌ 🏗 |
-| Workspaces | ❌ 🏗 |
+| Workspaces | ✅ See section 1. |
 
 ## 3. System settings (Tarsier Settings)
 

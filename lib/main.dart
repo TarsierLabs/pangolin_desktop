@@ -45,6 +45,7 @@ import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/update_notifier.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/services/wm.dart';
+import 'package:pangolin/services/workspaces.dart';
 import 'package:pangolin/settings/settings_app.dart';
 import 'package:pangolin/software/software_app.dart';
 import 'package:pangolin/system_monitor/system_monitor_app.dart';
@@ -116,6 +117,7 @@ Future<void> main(List<String> args) async {
         ServiceEntry<DateTimeService>.critical(DateTimeServiceFactory()),
         ServiceEntry<ShellSurfaceService>.critical(ShellSurfaceServiceFactory()),
         ServiceEntry<WindowListService>.critical(WindowListServiceFactory()),
+        ServiceEntry<WorkspaceService>(WorkspaceServiceFactory()),
         ServiceEntry<ShellDBusService>(ShellDBusServiceFactory()),
         ServiceEntry<UpdateNotifierService>(UpdateNotifierServiceFactory()),
       ],

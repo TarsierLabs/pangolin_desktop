@@ -47,6 +47,18 @@
 
   <windowSwitcher show="yes" preview="yes" outlines="yes" />
 
+  <!-- Workspaces. The taskbar's switcher shows them (ext-workspace-v1) and
+       labels each with its name, so the names are short. -->
+  <desktops number="4">
+    <popupTime>500</popupTime>
+    <names>
+      <name>1</name>
+      <name>2</name>
+      <name>3</name>
+      <name>4</name>
+    </names>
+  </desktops>
+
   <keyboard>
     <!-- Repeat settings come from Settings > Keyboard & Mouse: the block
          between the markers is rewritten by tarsier-labwc-config. -->
@@ -110,6 +122,19 @@
     <keybind key="W-Return">
       <action name="Execute" command="x-terminal-emulator" />
     </keybind>
+
+    <!-- Workspaces: Super+number goes there, with Shift it takes the active
+         window along; Ctrl+Super+Left/Right step through them. -->
+    <keybind key="W-1"><action name="GoToDesktop" to="1" /></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="2" /></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="3" /></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="4" /></keybind>
+    <keybind key="W-S-1"><action name="SendToDesktop" to="1" /></keybind>
+    <keybind key="W-S-2"><action name="SendToDesktop" to="2" /></keybind>
+    <keybind key="W-S-3"><action name="SendToDesktop" to="3" /></keybind>
+    <keybind key="W-S-4"><action name="SendToDesktop" to="4" /></keybind>
+    <keybind key="C-W-Left"><action name="GoToDesktop" to="left" wrap="yes" /></keybind>
+    <keybind key="C-W-Right"><action name="GoToDesktop" to="right" wrap="yes" /></keybind>
 
     <!-- Media keys (WirePlumber). -->
     <keybind key="XF86AudioRaiseVolume">
