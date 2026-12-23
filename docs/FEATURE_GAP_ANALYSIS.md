@@ -69,7 +69,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Privacy & Security: app permissions | ❌ | Flatpak permission store / portals |
 | Privacy: online content | 🟡 *(S)* | **M5.2:** online wallpaper sources are opt-in (S-06). |
 | Default applications | 🟡 *(S)* | **M5.2:** `mimeapps.list` (browser, email, files, text, PDF, images, music, video). The terminal is a system alternative (`x-terminal-emulator`). |
-| Disk encryption status | ❌ | UDisks2 (`org.freedesktop.UDisks2`) |
+| Disk encryption status | ✅ | **Settings › Privacy & Security › Disk encryption:** whether the system (`/`), home, `/var` and swap are encrypted, with the scheme (LUKS1/LUKS2/dm-crypt) and the device the encryption sits on; zram swap is shown as in-memory. Read from `lsblk --json --inverse` (util-linux, no privileges), which follows LVM-on-LUKS and LUKS-on-RAID to the disk; core UDisks2 cannot trace LVM without the `udisks2-lvm2` module. Read-only: encryption is chosen in the installer. |
 | System: OS info, kernel, hardware | 🟡 *(S)* | **M5.1 About:** `os-release`, `/proc`, hostnamed (incl. rename). The unused hard-coded dahliaOS version/kernel strings in `globals.dart` were removed; `username` reads the environment instead of running `whoami`. |
 | System: processes, services, logs | ❌ | `/proc`, systemd D-Bus, journald (`sd-journal` / `journalctl --output=json`) |
 | System updates | 🟡 | **M6.1:** Settings › Updates over PackageKit D-Bus: refresh, list (security first), details (CVEs, changelog), install now, or download and install on restart (offline updates), progress, cancel, restart. **M6.3:** background checks in the shell (non-interactive, daily refresh) and one notice per new set of updates, opening Settings › Updates. Needs VM verification. |

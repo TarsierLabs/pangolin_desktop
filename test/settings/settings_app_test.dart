@@ -143,7 +143,7 @@ void main() {
       await open('Power & Lock');
       expect(find.textContaining('Idle settings are only available'), findsOneWidget);
       expect(find.text('Lock the screen now'), findsNothing);
-      await open('Privacy');
+      await open('Privacy & Security');
       expect(find.textContaining('Privacy settings are only available'), findsOneWidget);
       await open('Firewall');
       expect(find.textContaining('needs firewalld'), findsOneWidget);

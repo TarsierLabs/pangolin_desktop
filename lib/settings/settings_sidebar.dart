@@ -38,7 +38,7 @@ const Map<SettingsPageId, List<String>> pageKeywords = {
     'text size', 'large text', 'contrast', 'motion', 'animations', 'screen reader', 'orca', //
   ],
   SettingsPageId.power: ['lock', 'idle', 'sleep', 'suspend', 'screen off', 'lid', 'battery'],
-  SettingsPageId.privacy: ['online', 'wallpaper sources'],
+  SettingsPageId.privacy: ['online', 'wallpaper sources', 'security', 'disk encryption', 'luks', 'encrypted'],
   SettingsPageId.firewall: ['security', 'ports', 'services', 'zone', 'firewalld'],
   SettingsPageId.defaultApps: ['browser', 'email', 'files', 'pdf', 'music', 'video', 'open with', 'mime'],
   SettingsPageId.users: ['accounts', 'password', 'administrator', 'admin', 'user'],

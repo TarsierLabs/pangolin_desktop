@@ -17,10 +17,11 @@ limitations under the License.
 import 'package:flutter/material.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
+import 'package:pangolin/settings/disk_encryption_section.dart';
 import 'package:pangolin/settings/widgets.dart';
 
-/// What the desktop may send to third parties. Everything is off until the
-/// user turns it on.
+/// What the desktop may send to third parties (everything is off until the
+/// user turns it on), and whether the disks are encrypted.
 class PrivacyPage extends StatelessWidget {
   final AppearanceController controller;
 
@@ -33,7 +34,7 @@ class PrivacyPage extends StatelessWidget {
       builder: (context, _) {
         final Appearance? a = controller.appearance;
         return SettingsPage(
-          title: 'Privacy',
+          title: 'Privacy & Security',
           children: [
             SettingsSection(
               title: 'Online content',
@@ -65,6 +66,7 @@ class PrivacyPage extends StatelessWidget {
                   ),
               ],
             ),
+            const DiskEncryptionSection(),
           ],
         );
       },

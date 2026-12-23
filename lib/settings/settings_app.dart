@@ -56,7 +56,7 @@ enum SettingsPageId {
   appearance('appearance', 'Appearance', Icons.palette_rounded),
   accessibility('accessibility', 'Accessibility', Icons.accessibility_new_rounded),
   power('power', 'Power & Lock', Icons.power_settings_new_rounded),
-  privacy('privacy', 'Privacy', Icons.privacy_tip_outlined),
+  privacy('privacy', 'Privacy & Security', Icons.privacy_tip_outlined),
   firewall('firewall', 'Firewall', Icons.shield_outlined),
   defaultApps('apps', 'Default Apps', Icons.apps_rounded),
   users('users', 'Users', Icons.people_alt_outlined),

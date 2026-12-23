@@ -6,6 +6,37 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Disk encryption status (branch `feature/disk-encryption`)
+
+**Added**
+- **Settings › Privacy & Security › Disk encryption** (the Privacy page is
+  renamed): one row each for the system (`/`), home folders, `/var` and
+  swap, saying Encrypted (with LUKS1, LUKS2 or dm-crypt and the device the
+  encryption sits on), Not encrypted, or In memory only (zram swap). A
+  summary on top says whether everything is encrypted. When something is
+  not, it explains what that means and that encryption is chosen in the
+  installer. Nothing on the page pretends to change encryption.
+- The status comes from `lsblk --json --inverse` (util-linux, run with a
+  fixed argv and no privileges). It follows each mounted device down to the
+  disk, so LVM on LUKS (the Debian installer's encrypted layout), btrfs
+  subvolumes on LUKS (Calamares) and LUKS on RAID are all recognised. Core
+  UDisks2 was not used because it cannot trace LVM without the
+  `udisks2-lvm2` module.
+
+**Files:** `lib/core/storage/disk_encryption.dart`,
+`lib/settings/disk_encryption_section.dart`,
+`lib/settings/pages/privacy_page.dart`, `lib/settings/backends.dart`,
+`lib/settings/settings_app.dart`, `lib/settings/settings_sidebar.dart`.
+
+**Tests:** `test/core/storage/disk_encryption_test.dart` (plain disks, LVM
+on LUKS2, subvolumes on LUKS1, zram, plain dm-crypt, bad input, older
+lsblk, the reader's argv and failures, the section). On the Debian 13 VM
+the page showed root and swap as not encrypted. A temporary LUKS2 swap on
+a loop device showed as "Encrypted · LUKS2 · on /dev/loop0".
+
+**Known issues:** the page reads the state once when it opens. A volume
+unlocked later, or a new swap device, shows after reopening the page.
+
 ### Language & Region (branch `feature/system-locale`)
 
 **Added**
