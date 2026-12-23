@@ -25,6 +25,7 @@ class SearchButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const TaskbarElement(
       overlayID: SearchOverlay.overlayId,
+      semanticLabel: 'Search',
       child: Icon(
         Icons.search,
       ),

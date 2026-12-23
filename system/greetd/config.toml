@@ -1,0 +1,11 @@
+# Tarsier login screen for greetd. To use it, as root:
+#   cp /usr/share/tarsier/greetd/config.toml /etc/greetd/config.toml
+#   systemctl disable gdm3 sddm lightdm 2>/dev/null; systemctl enable greetd
+# greetd runs the greeter as the user below; nothing in it runs as root.
+
+[terminal]
+vt = 7
+
+[default_session]
+command = "/usr/lib/tarsier/tarsier-greeter"
+user = "_greetd"

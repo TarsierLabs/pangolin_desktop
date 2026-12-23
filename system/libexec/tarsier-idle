@@ -1,0 +1,64 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Idle handling with swayidle (ext-idle-notify-v1; apps that inhibit idle,
+# e.g. a playing video, keep the screen on):
+#   - lock after `lock_after` seconds idle (through logind, like Super+L);
+#   - screens off after `screen_off_after` seconds (needs wlopm);
+#   - suspend after `suspend_after` seconds (default never; through logind,
+#     so inhibitors such as a running update are respected);
+#   - lock before suspend/hibernate;
+#   - lock when logind asks (`loginctl lock-session`).
+#
+# Settings: $XDG_CONFIG_HOME/tarsier/idle.conf, lines `key=seconds`; 0 means
+# never. The file is data and is never sourced: only digits are accepted.
+# (`lid_close` in the same file is read by the shell, not here.)
+#
+# There is deliberately no `unlock` handler: only the password unlocks.
+set -eu
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/tarsier/idle.conf"
+lock_after=300
+screen_off_after=600
+suspend_after=0
+
+read_seconds() {
+	[ -r "$conf" ] || return 0
+	sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\([0-9]\{1,6\}\)[[:space:]]*\$/\1/p" \
+		"$conf" | tail -n 1
+}
+
+# Values below 30 s (except 0) would lock the user out repeatedly.
+clamp() {
+	if [ "$1" -ne 0 ] && [ "$1" -lt 30 ]; then echo 30; else echo "$1"; fi
+}
+
+value=$(read_seconds lock_after)
+if [ -n "$value" ]; then lock_after=$(clamp "$value"); fi
+value=$(read_seconds screen_off_after)
+if [ -n "$value" ]; then screen_off_after=$(clamp "$value"); fi
+value=$(read_seconds suspend_after)
+if [ -n "$value" ]; then suspend_after=$(clamp "$value"); fi
+
+lock=/usr/lib/tarsier/tarsier-lock
+
+set -- -w
+if [ "$lock_after" -gt 0 ]; then
+	set -- "$@" timeout "$lock_after" 'loginctl lock-session'
+fi
+if [ "$screen_off_after" -gt 0 ]; then
+	if command -v wlopm >/dev/null 2>&1; then
+		set -- "$@" timeout "$screen_off_after" "wlopm --off '*'" \
+			resume "wlopm --on '*'"
+	else
+		echo "tarsier-idle: wlopm not installed; screens stay on" >&2
+	fi
+fi
+if [ "$suspend_after" -gt 0 ]; then
+	# Not interactive: never a polkit prompt on an idle screen.
+	set -- "$@" timeout "$suspend_after" 'systemctl suspend --no-ask-password'
+fi
+set -- "$@" before-sleep "$lock" lock "$lock"
+
+exec swayidle "$@"

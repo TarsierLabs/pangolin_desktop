@@ -34,27 +34,27 @@ class KeyboardButton extends StatelessWidget {
           type: MaterialType.transparency,
           shape: Constants.smallShape,
           child: ValueListenableBuilder<bool>(
-            valueListenable: ShellService.current
-                .getShowingNotifier(QuickSettingsOverlay.overlayId),
+            valueListenable: ShellService.current.getShowingNotifier(QuickSettingsOverlay.overlayId),
             builder: (context, showing, child) {
               return Material(
-                color: showing
-                    ? Theme.of(context).colorScheme.secondary
-                    : Colors.transparent,
+                color: showing ? Theme.of(context).colorScheme.secondary : Colors.transparent,
                 child: child,
               );
             },
-            child: InkWell(
-              hoverColor:
-                  Theme.of(context).colorScheme.secondary.withOpacity(0.5),
-              mouseCursor: SystemMouseCursors.click,
-              onTap: () => showKeyboard(context),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                child: Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [Icon(Icons.keyboard_outlined)],
+            // The tooltip is the button's name for screen readers too.
+            child: Tooltip(
+              message: 'On-screen keyboard',
+              child: InkWell(
+                hoverColor: Theme.of(context).colorScheme.secondary.withOpacity(0.5),
+                mouseCursor: SystemMouseCursors.click,
+                onTap: () => showKeyboard(context),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  child: Center(
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [Icon(Icons.keyboard_outlined)],
+                    ),
                   ),
                 ),
               ),

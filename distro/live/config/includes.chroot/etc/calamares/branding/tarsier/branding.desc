@@ -1,0 +1,39 @@
+# Tarsier branding for Calamares. distro/build-iso replaces
+# @TARSIER_VERSION@ with the version being built.
+---
+componentName: tarsier
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+windowExpanding: normal
+windowSize: 960px,640px
+windowPlacement: center
+sidebar: widget
+navigation: widget
+
+strings:
+  productName: Tarsier Desktop
+  shortProductName: Tarsier
+  version: "@TARSIER_VERSION@"
+  shortVersion: "@TARSIER_VERSION@"
+  versionedName: "Tarsier Desktop @TARSIER_VERSION@"
+  shortVersionedName: "Tarsier @TARSIER_VERSION@"
+  bootloaderEntryName: Tarsier
+  productUrl: https://github.com/TarsierLabs/pangolin_desktop
+  supportUrl: https://github.com/TarsierLabs/pangolin_desktop/issues
+  knownIssuesUrl: https://github.com/TarsierLabs/pangolin_desktop/issues
+  releaseNotesUrl: https://github.com/TarsierLabs/pangolin_desktop/blob/main/CHANGELOG.md
+
+images:
+  productLogo: "logo.png"
+  productIcon: "logo.png"
+  productWelcome: "welcome.png"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+style:
+  SidebarBackground: "#0B2A1C"
+  SidebarText: "#FFFFFF"
+  SidebarTextCurrent: "#FFFFFF"
+  SidebarBackgroundCurrent: "#078D48"

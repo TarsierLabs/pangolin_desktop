@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:collection/collection.dart';
 import 'package:dahlia_shared/dahlia_shared.dart';
@@ -35,13 +34,53 @@ abstract class NotificationService extends ListenableService {
 
   void pushNotification(ShellNotification notification);
   void closeNotification(int id, NotificationCloseReason reason);
+
+  bool _doNotDisturb = false;
+
+  /// When on, only critical notifications pop up; all of them still go to
+  /// the notification centre. Kept for the session only (not persisted yet).
+  bool get doNotDisturb => _doNotDisturb;
+  set doNotDisturb(bool value) {
+    if (value == _doNotDisturb) return;
+    _doNotDisturb = value;
+    notifyListeners();
+  }
+
+  /// Whether [notification] should be shown as a popup right now.
+  bool shouldPopUp(UserNotification notification) =>
+      !_doNotDisturb || notification.urgency == NotificationUrgency.critical;
 }
 
-class _DbusNotificationService extends NotificationService
-    with DBusService<NotificationService> {
+/// Limits for notifications kept in the notification centre.
+const int maxNotifications = 200;
+const int maxNotificationsPerApp = 50;
+
+/// Ids to drop, oldest first, so that at most [maxPerApp] notifications per
+/// app and [maxTotal] overall remain. [notifications] is in arrival order.
+List<int> notificationsToEvict(
+  List<UserNotification> notifications, {
+  int maxTotal = maxNotifications,
+  int maxPerApp = maxNotificationsPerApp,
+}) {
+  final Set<int> evict = {};
+  final Map<String, int> perApp = {};
+  for (final UserNotification n in notifications.reversed) {
+    final int count = perApp[n.appName] = (perApp[n.appName] ?? 0) + 1;
+    if (count > maxPerApp) evict.add(n.id);
+  }
+  final List<UserNotification> kept = notifications.where((n) => !evict.contains(n.id)).toList();
+  for (int i = 0; i < kept.length - maxTotal; i++) {
+    evict.add(kept[i].id);
+  }
+  return [
+    for (final UserNotification n in notifications)
+      if (evict.contains(n.id)) n.id,
+  ];
+}
+
+class _DbusNotificationService extends NotificationService with DBusService<NotificationService> {
   final List<UserNotification> _notifications = [];
-  final StreamController<NotificationServiceEvent> _controller =
-      StreamController.broadcast();
+  final StreamController<NotificationServiceEvent> _controller = StreamController.broadcast();
 
   @override
   late final _DBusNotificationBackend backend = _DBusNotificationBackend(this);
@@ -56,8 +95,7 @@ class _DbusNotificationService extends NotificationService
 
   @override
   void closeNotification(int id, NotificationCloseReason reason) {
-    final UserNotification? notif =
-        _notifications.firstWhereOrNull((e) => e.id == id);
+    final UserNotification? notif = _notifications.firstWhereOrNull((e) => e.id == id);
 
     if (notif == null) return;
 
@@ -86,6 +124,11 @@ class _DbusNotificationService extends NotificationService
     _notifications.add(notification);
     notifyListeners();
     _sendEvent(ShowNotificationEvent(id: notification.id));
+
+    // Bound memory use against apps that spam notifications (S-08).
+    for (final int id in notificationsToEvict(_notifications)) {
+      closeNotification(id, NotificationCloseReason.expired);
+    }
   }
 
   bool replaceNotification(int replaces, UserNotification notification) {
@@ -146,18 +189,16 @@ class _DummyNotificationService extends NotificationService {
   }
 }
 
-class _DBusNotificationBackend extends NotificationsBase
-    with DBusServiceBackend {
+class _DBusNotificationBackend extends NotificationsBase with DBusServiceBackend {
   final _DbusNotificationService service;
 
-  _DBusNotificationBackend(this.service)
-      : super(path: DBusObjectPath('/org/freedesktop/Notifications'));
+  _DBusNotificationBackend(this.service) : super(path: DBusObjectPath('/org/freedesktop/Notifications'));
 
   @override
   Future<DBusMethodResponse> doGetServerInformation() async {
     return DBusMethodSuccessResponse([
-      const DBusString("pangolin"),
-      const DBusString("dahliaOS"),
+      const DBusString("Tarsier"),
+      const DBusString("Tarsier OS"),
       const DBusString("1.0"),
       const DBusString("1.2"),
     ]);
@@ -188,7 +229,13 @@ class _DBusNotificationBackend extends NotificationsBase
     Map<String, DBusValue> hints,
     int timeout,
   ) async {
-    final int id = service.getId();
+    // Spec: when replaces_id names an existing notification, the
+    // notification keeps that id; otherwise a new id is allocated.
+    final int id = resolveNotificationId(
+      replaces: replaces,
+      exists: (id) => service.notifications.any((e) => e.id == id),
+      nextId: service.getId,
+    );
 
     final UserNotification notification = UserNotification(
       owner: this,
@@ -200,12 +247,11 @@ class _DBusNotificationBackend extends NotificationsBase
       actions: _parseReceivedActions(actions),
       expireTimeout: timeout,
       image: _getImage(hints),
+      urgency: NotificationUrgency.fromHint(hints['urgency']),
     );
 
-    if (replaces > 0) {
-      final bool replaced = service.replaceNotification(replaces, notification);
-
-      if (!replaced) service.addNotification(notification);
+    if (id == replaces) {
+      service.replaceNotification(replaces, notification);
     } else {
       service.addNotification(notification);
     }
@@ -241,19 +287,16 @@ class _DBusNotificationBackend extends NotificationsBase
 
     final List<DBusValue> struct = data.asStruct();
 
-    final int width = struct[0].asInt32();
-    final int height = struct[1].asInt32();
-    final int rowStride = struct[2].asInt32();
-    final bool hasAlpha = struct[3].asBoolean();
-    final Uint8List bytes =
-        Uint8List.fromList(struct[6].asByteArray().toList());
-
-    return RawDBusImage(
-      width: width,
-      height: height,
-      rowStride: rowStride,
-      hasAlpha: hasAlpha,
-      bytes: bytes,
+    // Any session-bus client can send this: checked and converted before
+    // anything is allocated or decoded.
+    return rawImageFromNotification(
+      width: struct[0].asInt32(),
+      height: struct[1].asInt32(),
+      rowStride: struct[2].asInt32(),
+      hasAlpha: struct[3].asBoolean(),
+      bitsPerSample: struct[4].asInt32(),
+      channels: struct[5].asInt32(),
+      data: struct[6].asByteArray().toList(),
     );
   }
 
@@ -294,6 +337,7 @@ class UserNotification {
   final List<NotificationAction> actions;
   final int expireTimeout;
   final DBusImage? image;
+  final NotificationUrgency urgency;
 
   const UserNotification({
     required this.owner,
@@ -305,6 +349,7 @@ class UserNotification {
     required this.actions,
     required this.expireTimeout,
     required this.image,
+    this.urgency = NotificationUrgency.normal,
   });
 
   void sendClose(NotificationCloseReason reason) {
@@ -334,6 +379,7 @@ class UserNotification {
     List<NotificationAction>? actions,
     int? expireTimeout,
     DBusImage? image,
+    NotificationUrgency? urgency,
   }) {
     return UserNotification(
       owner: owner ?? this.owner,
@@ -345,7 +391,31 @@ class UserNotification {
       actions: actions ?? this.actions,
       expireTimeout: expireTimeout ?? this.expireTimeout,
       image: image ?? this.image,
+      urgency: urgency ?? this.urgency,
     );
+  }
+}
+
+/// Urgency levels from the Desktop Notifications Specification
+/// (`urgency` hint, a byte: 0 low, 1 normal, 2 critical).
+enum NotificationUrgency {
+  low,
+  normal,
+  critical;
+
+  static NotificationUrgency fromHint(DBusValue? hint) {
+    int? code;
+    if (hint is DBusByte) code = hint.value;
+    if (hint is DBusUint32) code = hint.value;
+    if (hint is DBusInt32) code = hint.value;
+    switch (code) {
+      case 0:
+        return NotificationUrgency.low;
+      case 2:
+        return NotificationUrgency.critical;
+      default:
+        return NotificationUrgency.normal;
+    }
   }
 }
 
@@ -358,6 +428,9 @@ class ShellNotification extends UserNotification {
   final OnNotificationCloseCallback? onClose;
   final OnNotificationActionCallback? onAction;
 
+  /// Whether invoking an action also closes the notification.
+  final bool closeOnAction;
+
   ShellNotification({
     super.id = -1,
     super.appName = "",
@@ -367,8 +440,10 @@ class ShellNotification extends UserNotification {
     super.actions = const [],
     super.expireTimeout = -1,
     super.image,
+    super.urgency,
     this.onClose,
     this.onAction,
+    this.closeOnAction = false,
   }) : super(owner: null);
 
   @override
@@ -379,7 +454,7 @@ class ShellNotification extends UserNotification {
   @override
   bool invokeAction(String action) {
     onAction?.call(action);
-    return false;
+    return closeOnAction;
   }
 
   @override
@@ -393,8 +468,10 @@ class ShellNotification extends UserNotification {
     List<NotificationAction>? actions,
     int? expireTimeout,
     DBusImage? image,
+    NotificationUrgency? urgency,
     OnNotificationCloseCallback? onClose,
     OnNotificationActionCallback? onAction,
+    bool? closeOnAction,
   }) {
     return ShellNotification(
       id: id ?? this.id,
@@ -405,8 +482,10 @@ class ShellNotification extends UserNotification {
       actions: actions ?? this.actions,
       expireTimeout: expireTimeout ?? this.expireTimeout,
       image: image ?? this.image,
+      urgency: urgency ?? this.urgency,
       onClose: onClose ?? this.onClose,
       onAction: onAction ?? this.onAction,
+      closeOnAction: closeOnAction ?? this.closeOnAction,
     );
   }
 }
@@ -421,12 +500,18 @@ class NotificationAction {
   int get hashCode => Object.hash(key, label);
 
   @override
-  bool operator ==(Object other) {
-    if (other is NotificationAction) {
-      return key == other.key && label == other.label;
-    }
-    return true;
-  }
+  bool operator ==(Object other) => other is NotificationAction && key == other.key && label == other.label;
+}
+
+/// Id for an incoming `Notify` call (Desktop Notifications spec 1.2):
+/// reuse [replaces] if it names a live notification, otherwise allocate.
+int resolveNotificationId({
+  required int replaces,
+  required bool Function(int id) exists,
+  required int Function() nextId,
+}) {
+  if (replaces > 0 && exists(replaces)) return replaces;
+  return nextId();
 }
 
 enum NotificationCloseReason {

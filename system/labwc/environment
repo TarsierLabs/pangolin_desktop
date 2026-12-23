@@ -1,0 +1,9 @@
+# Environment for every program started in a Tarsier session.
+# Prefer native Wayland in toolkits that support it, with X11 (Xwayland)
+# as the fallback.
+QT_QPA_PLATFORM=wayland;xcb
+SDL_VIDEODRIVER=wayland,x11
+MOZ_ENABLE_WAYLAND=1
+_JAVA_AWT_WM_NONREPARENTING=1
+# The keyboard layout (XKB_DEFAULT_LAYOUT/VARIANT/OPTIONS) is set in
+# Settings > Keyboard & Mouse and appended here by tarsier-labwc-config.

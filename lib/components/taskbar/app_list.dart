@@ -1,13 +1,18 @@
-import 'package:collection/collection.dart';
 import 'package:dahlia_shared/dahlia_shared.dart';
-import 'package:diffutil_dart/diffutil.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/taskbar/taskbar_item.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
+import 'package:pangolin/core/windows/panel_windows.dart';
 import 'package:pangolin/services/application.dart';
-import 'package:pangolin/services/wm.dart';
-import 'package:pangolin/utils/wm/properties.dart';
+import 'package:pangolin/services/shell_surface.dart';
+import 'package:pangolin/services/window_list.dart';
+import 'package:xdg_desktop/xdg_desktop.dart';
 
+/// Pinned apps and running apps (grouped by app), in the user's order.
+///
+/// With several panels (one per output), each lists the windows on its
+/// output, and pinned apps are on the primary panel only.
 class AppListElement extends StatefulWidget {
   const AppListElement({super.key});
 
@@ -17,193 +22,102 @@ class AppListElement extends StatefulWidget {
 
 class _AppListElementState extends State<AppListElement> {
   CustomizationService get customization => CustomizationService.current;
-  WindowManagerService get wm => WindowManagerService.current;
+  WindowListService get windowList => WindowListService.current;
+  ShellSurfaceService get surface => ShellSurfaceService.current;
 
-  final List<_AppSlot> _slots = [];
-
-  List<String> get _pinnedApps =>
-      _slots.where((e) => e.pinned).map((e) => e.id).toList();
-
-  List<String> get _runningApps =>
-      _slots.where((e) => e.running).map((e) => e.id).toList();
+  /// Group keys in display order; survives rebuilds so drag order sticks.
+  final List<String> _order = [];
 
   @override
   void initState() {
     super.initState();
-    _onPinnedAppsChanged();
-    _onCurrentEntriesChanged();
-    customization.addListener(_onPinnedAppsChanged);
-    wm.controller.addListener(_onCurrentEntriesChanged);
+    customization.addListener(_changed);
+    windowList.addListener(_changed);
+    surface.addListener(_changed);
+    ServiceManager.getService<ApplicationService>()?.addListener(_changed);
   }
 
   @override
   void dispose() {
-    customization.removeListener(_onPinnedAppsChanged);
-    wm.controller.removeListener(_onCurrentEntriesChanged);
+    customization.removeListener(_changed);
+    windowList.removeListener(_changed);
+    surface.removeListener(_changed);
+    ServiceManager.getService<ApplicationService>()?.removeListener(_changed);
     super.dispose();
   }
 
-  void _onPinnedAppsChanged() {
-    if (listEquals(customization.pinnedApps, _pinnedApps)) return;
-
-    final DiffResult<String> diff = calculateListDiff(
-      _pinnedApps,
-      customization.pinnedApps,
-      detectMoves: false,
-    );
-
-    for (final DataDiffUpdate<String> update in diff.getUpdatesWithData()) {
-      update.when(
-        insert: (position, data) {
-          // A pinned shortcut refers to an app that can't be found for whatever
-          // reason, so we just skip it
-          if (ApplicationService.current.getApp(data) == null) return;
-
-          final _AppSlot? runningItem =
-              _slots.firstWhereOrNull((e) => e.id == data && e.running);
-
-          if (runningItem != null) {
-            final int index = _slots.indexOf(runningItem);
-            _slots[index] = runningItem.copyWith(pinned: true);
-          } else {
-            _slots.add(_AppSlot(id: data, pinned: true, running: false));
-          }
-
-          setState(() {});
-        },
-        remove: (position, data) {
-          final _AppSlot? runningItem =
-              _slots.firstWhereOrNull((e) => e.id == data && e.running);
-
-          if (runningItem != null) {
-            final int index = _slots.indexOf(runningItem);
-            _slots[index] = runningItem.copyWith(pinned: false);
-          } else {
-            _slots.removeWhere((e) => e.id == data);
-          }
-
-          setState(() {});
-        },
-        change: (position, oldData, newData) {},
-        move: (from, to, data) {},
-      );
-    }
-  }
-
-  void _onCurrentEntriesChanged() {
-    final List<String> entries =
-        wm.controller.entries.map((e) => e.registry.extra.appId).toList();
-
-    final DiffResult<String> diff = calculateListDiff(
-      _runningApps,
-      entries,
-      detectMoves: false,
-    );
-
-    for (final DataDiffUpdate<String> update in diff.getUpdatesWithData()) {
-      update.when(
-        insert: (position, data) {
-          final _AppSlot? pinnedItem =
-              _slots.firstWhereOrNull((e) => e.id == data && e.pinned);
-
-          if (pinnedItem != null) {
-            final int index = _slots.indexOf(pinnedItem);
-            _slots[index] = pinnedItem.copyWith(running: true);
-          } else {
-            _slots.add(
-              _AppSlot(
-                id: data,
-                pinned: false,
-                running: true,
-              ),
-            );
-          }
-
-          setState(() {});
-        },
-        remove: (position, data) {
-          final _AppSlot? item = _slots.firstWhereOrNull((e) => e.id == data);
-
-          if (item == null) return;
-
-          if (item.pinned) {
-            _slots[position] = item.copyWith(running: false);
-          } else {
-            _slots.remove(item);
-          }
-
-          setState(() {});
-        },
-        change: (position, oldData, newData) {},
-        move: (from, to, data) {},
-      );
-    }
+  void _changed() {
+    if (mounted) setState(() {});
   }
 
   @override
   Widget build(BuildContext context) {
+    final ApplicationService? apps =
+        ServiceManager.getService<ApplicationService>();
+
+    final List<ShellPanel> panels = surface.panels;
+    final int? viewId = View.maybeOf(context)?.viewId;
+    final ShellPanel? panel = viewId == null ? null : surface.panelOf(viewId);
+    final bool showPinned = panels.length <= 1 || panel == null || panel.primary;
+
+    // Pinned apps that are installed, then running apps in opening order.
+    final List<String> pinned = [
+      if (showPinned)
+        for (final String id in customization.pinnedApps)
+          if (apps?.getApp(id) != null) id,
+    ];
+    final List<ShellWindow> here =
+        windowsForPanel(windowList.windows, panel, panels);
+    final Set<String> hereIds = {for (final ShellWindow w in here) w.id};
+    final Map<String, List<ShellWindow>> running = {};
+    for (final ShellWindow w in here) {
+      running.putIfAbsent(windowList.groupKeyOf(w), () => []);
+    }
+    for (final String key in running.keys) {
+      running[key] = [
+        for (final ShellWindow w in windowList.windowsOf(key))
+          if (hereIds.contains(w.id)) w,
+      ];
+    }
+
+    final Set<String> present = {...pinned, ...running.keys};
+    _order.removeWhere((k) => !present.contains(k));
+    for (final String key in [...pinned, ...running.keys]) {
+      if (!_order.contains(key)) _order.add(key);
+    }
+
     return ReorderableListView.builder(
       shrinkWrap: true,
-      scrollDirection: Axis.horizontal,
-      onReorder: (oldIndex, newIndex) {
-        if (newIndex > oldIndex) {
-          newIndex -= 1;
-        }
-
-        final _AppSlot item = _slots[oldIndex];
-        _slots.removeAt(oldIndex);
-        _slots.insert(newIndex, item);
-
-        setState(() {});
-
-        if (item.pinned) {
-          // if a pinned item is moved then we might need to update the order
-          // it's saved inside the preferences, time to check
-
-          final bool orderChanged =
-              !listEquals(_pinnedApps, customization.pinnedApps);
-
-          if (orderChanged) {
-            customization.pinnedApps = _pinnedApps;
-          }
-        }
-      },
+      scrollDirection: TaskbarScope.of(context).axis,
       buildDefaultDragHandles: false,
-      proxyDecorator: (child, index, animation) {
-        return child;
+      proxyDecorator: (child, index, animation) => child,
+      onReorderItem: (oldIndex, newIndex) {
+        setState(() => _order.insert(newIndex, _order.removeAt(oldIndex)));
+
+        // Keep the saved pin order in step with what the user sees.
+        // Pins of apps that are not installed right now keep their place
+        // at the end.
+        final List<String> saved = customization.pinnedApps;
+        final List<String> pinnedOrder = [
+          ..._order.where(saved.contains),
+          ...saved.where((k) => !_order.contains(k)),
+        ];
+        if (!listEquals(pinnedOrder, saved)) {
+          customization.pinnedApps = pinnedOrder;
+        }
       },
-      itemBuilder: (context, index) => ReorderableDragStartListener(
-        key: ValueKey(_slots[index]),
-        index: index,
-        child: TaskbarItem(
-          entry: ApplicationService.current.getApp(_slots[index].id)!,
-        ),
-      ),
-      itemCount: _slots.length,
-    );
-  }
-}
-
-class _AppSlot {
-  final String id;
-  final bool pinned;
-  final bool running;
-
-  const _AppSlot({
-    required this.id,
-    required this.pinned,
-    required this.running,
-  });
-
-  _AppSlot copyWith({
-    String? id,
-    bool? pinned,
-    bool? running,
-  }) {
-    return _AppSlot(
-      id: id ?? this.id,
-      pinned: pinned ?? this.pinned,
-      running: running ?? this.running,
+      itemCount: _order.length,
+      itemBuilder: (context, index) {
+        final String key = _order[index];
+        final List<ShellWindow> windows = running[key] ?? const [];
+        final DesktopEntry? entry = apps?.getApp(key) ??
+            (windows.isEmpty ? null : windowList.entryFor(windows.first));
+        return ReorderableDragStartListener(
+          key: ValueKey(key),
+          index: index,
+          child: TaskbarItem(groupKey: key, entry: entry, windows: windows),
+        );
+      },
     );
   }
 }

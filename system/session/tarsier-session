@@ -1,0 +1,44 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts a Tarsier session: the labwc compositor with Tarsier's
+# configuration. labwc's autostart then starts tarsier-session.target, which
+# runs the shell and the wallpaper as systemd user services.
+set -eu
+
+export XDG_CURRENT_DESKTOP=Tarsier:wlroots
+export XDG_SESSION_DESKTOP=tarsier
+export XDG_SESSION_TYPE=wayland
+export TARSIER_BACKEND=labwc
+
+# The system configuration with the user's input settings applied, or a
+# complete user override ($XDG_CONFIG_HOME/tarsier/labwc, used as it is).
+# If generating fails, start with the plain system configuration rather
+# than not at all.
+if ! config=$(/usr/lib/tarsier/tarsier-labwc-config); then
+	echo "tarsier-session: using the default labwc configuration" >&2
+	config=/usr/share/tarsier/labwc
+fi
+
+# Units left failed by a previous session would refuse to start.
+systemctl --user reset-failed tarsier-session.target tarsier-shell.service \
+	tarsier-wallpaper.service 2>/dev/null || true
+
+# As in tarsier-greeter: without working OpenGL ES, labwc exits at once;
+# retry once with wlroots' software renderer. A renderer chosen with
+# WLR_RENDERER is left alone.
+if [ -z "${WLR_RENDERER:-}" ]; then
+	started=$(date +%s)
+	rc=0
+	labwc --config-dir "$config" || rc=$?
+	[ "$rc" -eq 0 ] && exit 0
+	if [ $(($(date +%s) - started)) -ge 10 ]; then
+		exit "$rc"
+	fi
+	echo "tarsier-session: labwc failed to start (exit $rc), retrying with software rendering" >&2
+	export WLR_RENDERER=pixman
+	systemctl --user reset-failed tarsier-session.target tarsier-shell.service \
+		tarsier-wallpaper.service 2>/dev/null || true
+fi
+exec labwc --config-dir "$config"

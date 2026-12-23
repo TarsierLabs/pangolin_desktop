@@ -1,0 +1,91 @@
+Source: tarsier-desktop
+Section: x11
+Priority: optional
+Maintainer: Tarsier Desktop Maintainers <maintainers@tarsier.invalid>
+# Flutter is not packaged in Debian: the build needs the Flutter SDK on
+# PATH (see debian/README.source), or a bundle built beforehand.
+Build-Depends: debhelper-compat (= 13),
+               clang,
+               cmake,
+               ninja-build,
+               pkg-config,
+               libgtk-3-dev,
+               libgtk-layer-shell-dev,
+               libwayland-dev,
+               liblzma-dev,
+               patchelf,
+               libxml2-utils,
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://github.com/TarsierLabs/pangolin_desktop
+Vcs-Browser: https://github.com/TarsierLabs/pangolin_desktop
+Vcs-Git: https://github.com/TarsierLabs/pangolin_desktop.git
+
+Package: tarsier-desktop
+Architecture: amd64 arm64
+Depends: ${shlibs:Depends},
+         ${misc:Depends},
+         labwc,
+         swaybg,
+         swayidle,
+         swaylock,
+         wlopm,
+         wlr-randr,
+         libglib2.0-bin,
+         gsettings-desktop-schemas,
+         fontconfig,
+         dconf-gsettings-backend | gsettings-backend,
+         dbus-user-session,
+         systemd,
+         procps,
+         xkb-data,
+         policykit-1-gnome | mate-polkit | lxpolkit,
+Recommends: pipewire,
+            pipewire-bin,
+            pipewire-pulse,
+            wireplumber,
+            network-manager,
+            bluez,
+            accountsservice,
+            packagekit,
+            firewalld,
+            flatpak,
+            foot,
+            xdg-desktop-portal-wlr,
+            xdg-desktop-portal-gtk,
+            orca,
+            at-spi2-core,
+            adwaita-icon-theme-legacy,
+            wlsunset,
+            pkexec,
+            locales,
+# Not recommended: greetd would compete with an installed display manager.
+Suggests: greetd,
+          cage,
+          plymouth-theme-tarsier,
+Description: Tarsier desktop shell and Wayland session
+ Tarsier Desktop is a desktop environment written in Flutter. It runs on
+ the labwc Wayland compositor as a layer-shell client and draws the
+ taskbar, launcher, quick settings and notifications.
+ .
+ This package contains the shell, the Tarsier session for display
+ managers, its labwc configuration and systemd user units, and the
+ bundled applications: Settings, System Monitor, Files, Text Editor and
+ Software. System changes go through the standard daemons
+ (NetworkManager, BlueZ, PackageKit, firewalld, systemd, logind), which
+ authorize them with polkit. The one privileged helper,
+ tarsier-set-locale, only writes /etc/default/locale, through pkexec.
+ .
+ It also contains the Tarsier login screen for greetd (run in cage); see
+ /usr/share/tarsier/greetd/config.toml to enable it.
+
+Package: plymouth-theme-tarsier
+Architecture: all
+Depends: ${misc:Depends},
+         plymouth,
+         plymouth-label,
+Description: Tarsier boot splash for Plymouth
+ The Tarsier boot splash: the name and a progress bar on a dark
+ background. It also asks for disk encryption passwords.
+ .
+ Select it with: plymouth-set-default-theme -R tarsier

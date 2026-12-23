@@ -44,8 +44,7 @@ class AppLauncherButton extends StatelessWidget {
           shape: Constants.mediumShape,
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onLongPress: () =>
-                CustomizationService.current.togglePinnedApp(application.id),
+            onLongPress: () => CustomizationService.current.togglePinnedApp(application.id),
             onTap: () async {
               await ApplicationService.current.startApp(application.id);
               ShellService.current.dismissEverything();
@@ -95,8 +94,7 @@ class _AppLauncherTileState extends State<AppLauncherTile> {
         child: Material(
           color: Colors.transparent,
           child: ListTile(
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
             shape: Constants.smallShape,
             dense: true,
             leading: SizedBox.fromSize(
@@ -127,22 +125,12 @@ class _AppLauncherTileState extends State<AppLauncherTile> {
                     margin: const EdgeInsets.symmetric(horizontal: 4),
                     padding: EdgeInsets.zero,
                     leading: const Icon(Icons.push_pin_rounded),
+                    tooltip: CustomizationService.current.pinnedApps.contains(widget.application.id)
+                        ? 'Unpin from taskbar'
+                        : 'Pin to taskbar',
                     onPressed: () {
-                      CustomizationService.current
-                          .togglePinnedApp(widget.application.id);
+                      CustomizationService.current.togglePinnedApp(widget.application.id);
                     },
-                  ),
-                  const QuickActionButton(
-                    size: 32,
-                    margin: EdgeInsets.symmetric(horizontal: 4),
-                    padding: EdgeInsets.zero,
-                    leading: Icon(Icons.settings_outlined),
-                  ),
-                  const QuickActionButton(
-                    size: 32,
-                    margin: EdgeInsets.symmetric(horizontal: 4),
-                    padding: EdgeInsets.zero,
-                    leading: Icon(Icons.more_vert_rounded),
                   ),
                 ],
               ),

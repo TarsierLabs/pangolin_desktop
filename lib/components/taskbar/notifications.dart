@@ -32,6 +32,7 @@ class NotificationsButton extends StatelessWidget {
       shrinkWrap: true,
       height: 40.0,
       overlayID: NotificationsOverlay.overlayId,
+      semanticLabel: 'Notifications',
       child: _NotificationIcon(),
     );
   }
@@ -45,14 +46,11 @@ class _NotificationIcon extends StatefulWidget {
 }
 
 class _NotificationIconState extends State<_NotificationIcon>
-    with
-        NotificationServiceListener,
-        StateServiceListener<NotificationService, _NotificationIcon> {
+    with NotificationServiceListener, StateServiceListener<NotificationService, _NotificationIcon> {
   bool _shellListenerInit = false;
   bool _unreadNotifs = false;
 
-  ValueNotifier<bool> get notifier =>
-      ShellService.current.getShowingNotifier(NotificationsOverlay.overlayId);
+  ValueNotifier<bool> get notifier => ShellService.current.getShowingNotifier(NotificationsOverlay.overlayId);
 
   @override
   void initState() {
@@ -94,10 +92,8 @@ class _NotificationIconState extends State<_NotificationIcon>
                   ? Material(
                       color: _unreadNotifs
                           ? Theme.of(context).colorScheme.secondary
-                          : Theme.of(context).surfaceColor,
-                      type: showing
-                          ? MaterialType.transparency
-                          : MaterialType.canvas,
+                          : Theme.of(context).colorScheme.surface,
+                      type: showing ? MaterialType.transparency : MaterialType.canvas,
                       shape: Constants.circularShape,
                       child: Center(
                         child: Padding(
@@ -106,9 +102,7 @@ class _NotificationIconState extends State<_NotificationIcon>
                             service.notifications.length.toString(),
                             style: TextStyle(
                               fontSize: 12,
-                              color: _unreadNotifs || showing
-                                  ? Theme.of(context).colorScheme.onSecondary
-                                  : null,
+                              color: _unreadNotifs || showing ? Theme.of(context).colorScheme.onSecondary : null,
                             ),
                           ),
                         ),

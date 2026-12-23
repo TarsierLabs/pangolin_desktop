@@ -4,11 +4,11 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:dbus/dbus.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/dbus/image.dart';
 import 'package:pangolin/services/dbus/status_item.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/tray.dart';
-import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/widgets/context_menu.dart';
 import 'package:pangolin/widgets/dbus/image.dart';
 import 'package:pangolin/widgets/dbus/menu.dart';
@@ -32,30 +32,36 @@ class _TrayMenuOverlayState extends ShellOverlayState<TrayMenuOverlay>
   static const double _layoutWidth = _itemSize * _itemRowCount +
       _itemPadding * (_itemRowCount - 1) +
       _sidePadding * 2;
-  Offset? origin;
+  /// The tray button's global rectangle.
+  Rect? button;
 
   @override
   Widget buildChild(BuildContext context, TrayService service) {
     if (shouldHide) return const SizedBox();
 
-    final origin = this.origin ??
-        Offset(
-          MediaQuery.of(context).size.width / 2,
-          WindowManagerService.current.controller.wmBounds.bottom,
-        );
     final rowCount =
         service.items.isNotEmpty ? (service.items.length / 4).ceil() : 1;
     final layoutHeight =
         _itemSize * rowCount + _itemPadding * (rowCount - 1) + _sidePadding * 2;
 
+    final Size screen = MediaQuery.sizeOf(context);
+    final TaskbarPosition position = currentTaskbarPosition();
+    final Rect from = button ?? Rect.fromCenter(center: screen.bottomCenter(Offset.zero), width: 0, height: 0);
+    final Offset at = popupOrigin(from, Size(_layoutWidth, layoutHeight), position, screen);
+
     return Positioned(
-      left: origin.dx - _layoutWidth / 2,
-      top: origin.dy - layoutHeight - 8.0,
+      left: at.dx,
+      top: at.dy,
       child: FadeTransition(
         opacity: animation,
         child: ScaleTransition(
           scale: animation,
-          alignment: FractionalOffset.bottomCenter,
+          alignment: switch (position) {
+            TaskbarPosition.bottom => Alignment.bottomCenter,
+            TaskbarPosition.top => Alignment.topCenter,
+            TaskbarPosition.left => Alignment.centerLeft,
+            TaskbarPosition.right => Alignment.centerRight,
+          },
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: _layoutWidth),
             child: Center(
@@ -104,7 +110,7 @@ class _TrayMenuOverlayState extends ShellOverlayState<TrayMenuOverlay>
 
   @override
   FutureOr<void> requestShow(Map<String, dynamic> args) async {
-    origin = args["origin"] as Offset?;
+    button = args["button"] as Rect?;
     controller.showing = true;
     await animationController.forward();
   }

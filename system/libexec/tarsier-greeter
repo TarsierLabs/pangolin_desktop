@@ -1,0 +1,59 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# The login screen. greetd runs this as its unprivileged greeter user
+# (_greetd on Debian), see /usr/share/tarsier/greetd/config.toml. cage is a
+# kiosk compositor that shows one application full screen; the greeter
+# talks to greetd over GREETD_SOCK, and once greetd accepted a session the
+# greeter exits, cage exits with it, and greetd starts the session.
+set -eu
+
+if ! command -v cage >/dev/null; then
+	echo "tarsier-greeter: cage is not installed" >&2
+	exit 1
+fi
+
+export XDG_SESSION_TYPE=wayland
+export GDK_BACKEND=wayland
+
+# The system keyboard layout (/etc/default/keyboard, set by the installer),
+# so passwords are typed with the right layout. Parsed, never sourced;
+# values must look like XKB names.
+keyboard=${TARSIER_SYSTEM_KEYBOARD:-/etc/default/keyboard}
+xkb() {
+	[ -r "$keyboard" ] || return 0
+	tr -d '\r' <"$keyboard" |
+		sed -n "s/^[[:space:]]*$1=[\"']\{0,1\}\([^\"']*\)[\"']\{0,1\}[[:space:]]*\$/\1/p" |
+		grep -Ex -e "$2" | tail -n 1 || true
+}
+layout=$(xkb XKBLAYOUT '[a-z][a-z0-9_-]{0,31}(,[a-z][a-z0-9_-]{0,31}){0,3}')
+if [ -n "$layout" ]; then
+	export XKB_DEFAULT_LAYOUT="$layout"
+	variant=$(xkb XKBVARIANT '[a-z0-9_-]{0,32}(,[a-z0-9_-]{0,32}){0,3}')
+	[ -z "$variant" ] || export XKB_DEFAULT_VARIANT="$variant"
+	options=$(xkb XKBOPTIONS '[a-z0-9_]+:[a-z0-9_+-]+(,[a-z0-9_]+:[a-z0-9_+-]+){0,15}')
+	[ -z "$options" ] || export XKB_DEFAULT_OPTIONS="$options"
+fi
+
+# -s: allow switching to a text console (Ctrl+Alt+F2) from the login screen.
+greeter() {
+	cage -s -- /usr/lib/tarsier/shell/pangolin_desktop --greeter
+}
+
+# wlroots needs working OpenGL ES unless told otherwise. Without it (no GPU
+# driver, a VM without 3D) cage exits at once; then retry once with the
+# software renderer, so there is always a login screen. A renderer chosen
+# by the administrator (WLR_RENDERER) is left alone.
+if [ -z "${WLR_RENDERER:-}" ]; then
+	started=$(date +%s)
+	rc=0
+	greeter || rc=$?
+	[ "$rc" -eq 0 ] && exit 0
+	if [ $(($(date +%s) - started)) -ge 10 ]; then
+		exit "$rc"
+	fi
+	echo "tarsier-greeter: cage failed to start (exit $rc), retrying with software rendering" >&2
+	export WLR_RENDERER=pixman
+fi
+exec cage -s -- /usr/lib/tarsier/shell/pangolin_desktop --greeter

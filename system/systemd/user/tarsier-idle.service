@@ -1,0 +1,13 @@
+[Unit]
+Description=Tarsier idle handling (lock, screen off, lock before sleep)
+Documentation=file:///usr/share/doc/tarsier/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/tarsier/tarsier-idle
+Restart=on-failure
+RestartSec=2
+Slice=session.slice

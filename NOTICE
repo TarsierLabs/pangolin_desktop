@@ -1,0 +1,16 @@
+Tarsier Desktop
+Copyright 2026 The Tarsier Desktop Authors
+
+This product is derived from Pangolin Desktop
+(https://github.com/dahliaOS/pangolin_desktop),
+Copyright 2021 The dahliaOS Authors, licensed under the Apache
+License, Version 2.0. Files that come from Pangolin Desktop keep their
+original copyright headers.
+
+Tarsier Desktop is not affiliated with or endorsed by dahliaOS.
+
+Vendored packages under packages/ keep their own licences:
+- dbus.dart, gsettings.dart, upower.dart: Canonical Ltd., MPL-2.0
+- xdg.dart, yatl: Davide Bianco, MIT
+- flutter_cached_network_image: Baseflow, MIT
+- zenit_ui: Apache-2.0

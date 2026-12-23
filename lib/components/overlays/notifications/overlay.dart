@@ -4,10 +4,11 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/notifications/widgets/listener.dart';
 import 'package:pangolin/components/overlays/notifications/widgets/wrapper.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
-import 'package:pangolin/utils/wm/wm.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/separated_flex.dart';
 import 'package:pangolin/widgets/surface/surface_layer.dart';
 
@@ -17,14 +18,11 @@ class NotificationsOverlay extends ShellOverlay {
   NotificationsOverlay({super.key}) : super(id: overlayId);
 
   @override
-  ShellOverlayState<NotificationsOverlay> createState() =>
-      _NotificationsOverlayState();
+  ShellOverlayState<NotificationsOverlay> createState() => _NotificationsOverlayState();
 }
 
 class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
-    with
-        StateServiceListener<NotificationService, NotificationsOverlay>,
-        NotificationServiceListener {
+    with StateServiceListener<NotificationService, NotificationsOverlay>, NotificationServiceListener {
   final Map<int, NotificationWrapperData> notifications = {};
 
   @override
@@ -97,13 +95,14 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
       controller: notification.controller,
     );
 
-    notifications.remove(oldId);
+    // A spec-compliant replace keeps the same id; don't drop the new entry.
+    if (oldId != id) notifications.remove(oldId);
     setState(() {});
   }
 
   AnimationController _newController() => AnimationController(
         vsync: this,
-        duration: const Duration(milliseconds: 200),
+        duration: motionDuration(context, const Duration(milliseconds: 200)),
       );
 
   @override
@@ -131,17 +130,19 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
   Widget buildChild(BuildContext context, NotificationService service) {
     if (shouldHide) return const SizedBox();
 
-    final EdgeInsets wmInsets = WindowHierarchy.of(context).wmInsets;
+    final PanelAnchor at = PanelAnchor.of(currentTaskbarPosition(), end: true);
 
     return Positioned(
-      right: wmInsets.right + 8,
-      bottom: wmInsets.bottom + 8,
+      left: at.left,
+      top: at.top,
+      right: at.right,
+      bottom: at.bottom,
       width: 420,
       child: FadeTransition(
         opacity: animation,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(1, 0),
+            begin: Offset(at.right != null ? 1 : -1, 0),
             end: Offset.zero,
           ).animate(animation),
           child: SeparatedFlex(
@@ -151,20 +152,15 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
               _NotificationHeaderBar(service: service),
               if (notifications.isNotEmpty)
                 ConstrainedBox(
-                  constraints:
-                      BoxConstraints(maxHeight: context.mSize.height * 2 / 3),
+                  constraints: BoxConstraints(maxHeight: context.mSize.height * 2 / 3),
                   child: ClipPath(
-                    clipper:
-                        const ShapeBorderClipper(shape: Constants.mediumShape),
+                    clipper: const ShapeBorderClipper(shape: Constants.mediumShape),
                     child: ListView.separated(
                       reverse: true,
                       shrinkWrap: true,
                       itemBuilder: (context, index) {
                         final NotificationWrapperData notification =
-                            notifications.values
-                                .toList()
-                                .reversed
-                                .toList()[index];
+                            notifications.values.toList().reversed.toList()[index];
 
                         return NotificationViewWrapper(
                           notification: notification,
@@ -179,8 +175,7 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
                         );
                       },
                       itemCount: notifications.length,
-                      separatorBuilder: (context, index) =>
-                          const SizedBox(height: 8),
+                      separatorBuilder: (context, index) => const SizedBox(height: 8),
                     ),
                   ),
                 ),
@@ -215,9 +210,7 @@ class _NotificationHeaderBar extends StatelessWidget {
               children: [
                 Text("Notifications (${service.notifications.length})"),
                 TextButton(
-                  onPressed: service.notifications.isNotEmpty
-                      ? _clearNotifications
-                      : null,
+                  onPressed: service.notifications.isNotEmpty ? _clearNotifications : null,
                   child: const Text("Clear all"),
                 ),
               ],

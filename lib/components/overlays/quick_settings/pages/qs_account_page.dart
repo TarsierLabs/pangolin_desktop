@@ -16,7 +16,6 @@ limitations under the License.
 
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/quick_settings/widgets/qs_titlebar.dart';
-import 'package:pangolin/widgets/quick_button.dart';
 
 class QsAccountPage extends StatelessWidget {
   // ignore: use_super_parameters
@@ -27,15 +26,6 @@ class QsAccountPage extends StatelessWidget {
     return const Scaffold(
       appBar: QsTitlebar(
         title: "User Accounts",
-        trailing: [
-          QuickActionButton(
-            leading: Icon(
-              Icons.help_outline_rounded,
-              size: 20,
-            ),
-            margin: EdgeInsets.zero,
-          ),
-        ],
       ),
     );
   }

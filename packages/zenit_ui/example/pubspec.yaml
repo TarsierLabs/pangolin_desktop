@@ -1,0 +1,29 @@
+name: zenit_ui_example
+description: Example for ZenitUI components.
+
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  zenit_ui:
+    path: ../
+  gap: ^3.0.1
+  handy_window: ^0.4.2
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/icon_light.png
+    - assets/banner.png
+    - assets/dahliaos_banner_dark.png
+    - assets/dahliaos_banner_light.png

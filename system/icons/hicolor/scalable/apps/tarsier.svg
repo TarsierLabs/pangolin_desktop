@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <title>Tarsier</title>
+  <defs>
+    <linearGradient id="badge" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#34c27a"/>
+      <stop offset="1" stop-color="#05592f"/>
+    </linearGradient>
+    <radialGradient id="iris">
+      <stop offset="0" stop-color="#f6b93b"/>
+      <stop offset="1" stop-color="#e08e1b"/>
+    </radialGradient>
+  </defs>
+  <rect width="256" height="256" rx="60" fill="url(#badge)"/>
+  <circle cx="46" cy="58" r="30" fill="#05592f"/>
+  <circle cx="46" cy="58" r="15" fill="#078d48"/>
+  <circle cx="210" cy="58" r="30" fill="#05592f"/>
+  <circle cx="210" cy="58" r="15" fill="#078d48"/>
+  <circle cx="86" cy="136" r="50" fill="#f4fff7"/>
+  <circle cx="86" cy="136" r="37" fill="url(#iris)"/>
+  <circle cx="86" cy="136" r="20" fill="#0b1f14"/>
+  <circle cx="97" cy="125" r="7" fill="#ffffff"/>
+  <circle cx="170" cy="136" r="50" fill="#f4fff7"/>
+  <circle cx="170" cy="136" r="37" fill="url(#iris)"/>
+  <circle cx="170" cy="136" r="20" fill="#0b1f14"/>
+  <circle cx="181" cy="125" r="7" fill="#ffffff"/>
+  <polygon points="119,190 137,190 128,201" fill="#0b1f14" stroke="#0b1f14" stroke-width="5" stroke-linejoin="round"/>
+</svg>

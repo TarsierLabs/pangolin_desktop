@@ -1,0 +1,67 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tests tool/tarsier-version against sample changelog headers.
+set -u
+
+tool=$(dirname "$0")/tarsier-version
+tmp=$(mktemp)
+trap 'rm -f "$tmp"' EXIT
+failures=0
+
+# check <expected exit: 0|1> <args> <first changelog line>
+check() {
+	expected=$1 args=$2 line=$3
+	printf '%s\n\n  * x\n' "$line" >"$tmp"
+	# shellcheck disable=SC2086
+	TARSIER_CHANGELOG=$tmp "$tool" $args >/dev/null 2>&1
+	status=$?
+	if [ "$status" -ne "$expected" ]; then
+		echo "FAIL: '$line' $args: exit $status, expected $expected"
+		failures=$((failures + 1))
+	fi
+}
+
+check 0 '' 'tarsier-desktop (2027.01) trixie; urgency=medium'
+check 0 '' 'tarsier-desktop (2027.01.2) trixie; urgency=medium'
+check 0 '' 'tarsier-desktop (2027.01~rc1) UNRELEASED; urgency=medium'
+check 0 '' 'tarsier-desktop (2026.12~dev12) UNRELEASED; urgency=medium'
+check 1 '' 'tarsier-desktop (2027.13) trixie; urgency=medium'
+check 1 '' 'tarsier-desktop (2027.00) trixie; urgency=medium'
+check 1 '' 'tarsier-desktop (2027.1) trixie; urgency=medium'
+check 1 '' 'tarsier-desktop (2027.01.0) trixie; urgency=medium'
+check 1 '' 'tarsier-desktop (2027.01-1) trixie; urgency=medium'
+check 1 '' 'tarsier-desktop (2027.01~beta1) trixie; urgency=medium'
+check 1 '' 'tarsier-desktop (1.0.0) trixie; urgency=medium'
+check 1 '' 'pangolin (2027.01) trixie; urgency=medium'
+check 0 --release 'tarsier-desktop (2027.01) trixie; urgency=medium'
+check 0 --release 'tarsier-desktop (2027.01~rc2) trixie; urgency=medium'
+check 1 --release 'tarsier-desktop (2027.01) UNRELEASED; urgency=medium'
+check 1 --release 'tarsier-desktop (2027.01~dev1) trixie; urgency=medium'
+
+# tag <expected> <first changelog line>
+tag() {
+	printf '%s\n\n  * x\n' "$2" >"$tmp"
+	got=$(TARSIER_CHANGELOG=$tmp "$tool" --release --tag 2>/dev/null) || got="(failed)"
+	if [ "$got" != "$1" ]; then
+		echo "FAIL: tag of '$2': got $got, expected $1"
+		failures=$((failures + 1))
+	fi
+}
+tag v2027.01 'tarsier-desktop (2027.01) trixie; urgency=medium'
+tag v2027.01.3 'tarsier-desktop (2027.01.3) trixie; urgency=medium'
+tag v2027.01-rc1 'tarsier-desktop (2027.01~rc1) trixie; urgency=medium'
+tag '(failed)' 'tarsier-desktop (2027.01~dev1) trixie; urgency=medium'
+check 2 --bogus 'tarsier-desktop (2027.01) trixie; urgency=medium'
+
+if TARSIER_CHANGELOG=$tmp.missing "$tool" >/dev/null 2>&1; then
+	echo "FAIL: a missing changelog is accepted"
+	failures=$((failures + 1))
+fi
+
+if [ "$failures" -ne 0 ]; then
+	echo "$failures failure(s)"
+	exit 1
+fi
+echo "tarsier-version: all checks passed"

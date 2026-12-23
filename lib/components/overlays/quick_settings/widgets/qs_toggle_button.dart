@@ -15,9 +15,10 @@ limitations under the License.
 */
 
 import 'package:dahlia_shared/dahlia_shared.dart';
+import 'package:pangolin/widgets/branding/tarsier_theme.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
-class QsToggleButton extends StatelessWidget {
+class QsToggleButton extends StatefulWidget {
   final ToggleProperty<String> title;
   final ToggleProperty<String?>? subtitle;
   final ToggleProperty<IconData> icon;
@@ -36,74 +37,105 @@ class QsToggleButton extends StatelessWidget {
   });
 
   @override
+  State<QsToggleButton> createState() => _QsToggleButtonState();
+}
+
+class _QsToggleButtonState extends State<QsToggleButton> {
+  /// Keyboard focus, drawn as an outline: the accent fill of an active tile
+  /// hides the usual focus tint.
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final bool enabled = widget.enabled;
+    final ToggleProperty<String> title = widget.title;
+    final ToggleProperty<IconData> icon = widget.icon;
+    final ValueChanged<bool>? onPressed = widget.onPressed;
 
-    final Color color = enabled ? theme.primaryColor : theme.surfaceColor;
-    final String? subtitle = this.subtitle?.resolve(enabled: enabled);
+    final Color color = enabled ? theme.primaryColor : theme.colorScheme.surface;
+    final String? subtitle = widget.subtitle?.resolve(enabled: enabled);
 
-    return SizedBox(
-      height: 56,
-      width: 160,
-      child: Material(
-        color: color,
-        shape: Constants.mediumShape,
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => onPressed?.call(!enabled),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
-            child: Row(
-              children: [
-                Icon(
-                  icon.resolve(enabled: enabled),
-                  size: 20,
-                  color: theme.computedForegroundColor(color),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+    const OutlinedBorder shape = Constants.mediumShape;
+    final BorderSide focusSide = BorderSide(color: focusOutlineColor(theme.colorScheme), width: focusOutlineWidth);
+    // Announced as a switch with its state; the chevron is a separate button.
+    // At least 160 × 56; taller when large text wraps the title, which is
+    // never cut off mid-word (it ends with an ellipsis past two lines).
+    return Semantics(
+      container: true,
+      toggled: enabled,
+      child: SizedBox(
+        width: 160,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Material(
+            color: color,
+            shape: _focused ? shape.copyWith(side: focusSide) : shape,
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () => onPressed?.call(!enabled),
+              onFocusChange: (value) => setState(() => _focused = value),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                child: Row(
                   children: [
-                    Text(
-                      title.resolve(enabled: enabled),
-                      overflow: TextOverflow.visible,
-                      maxLines: 2,
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: theme.computedForegroundColor(color),
+                    Icon(
+                      icon.resolve(enabled: enabled),
+                      size: 20,
+                      color: theme.computedForegroundColor(color),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            title.resolve(enabled: enabled),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: theme.computedForegroundColor(color),
+                            ),
+                          ),
+                          if (subtitle != null)
+                            Text(
+                              subtitle,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: theme.computedForegroundColor(color),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                    if (subtitle != null)
-                      Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: theme.computedForegroundColor(color),
+                    if (widget.onMenuPressed.isNotNull)
+                      Tooltip(
+                        message: '${widget.title.base} settings',
+                        child: Material(
+                          color: theme.accentForegroundColor.op(0.2),
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: widget.onMenuPressed,
+                            child: Padding(
+                              padding: const EdgeInsets.all(6.0),
+                              child: Icon(
+                                Icons.chevron_right_rounded,
+                                size: 20,
+                                color: theme.computedForegroundColor(color),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                   ],
                 ),
-                const Spacer(),
-                if (onMenuPressed.isNotNull)
-                  Material(
-                    color: theme.accentForegroundColor.op(0.2),
-                    shape: const CircleBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: onMenuPressed,
-                      child: Padding(
-                        padding: const EdgeInsets.all(6.0),
-                        child: Icon(
-                          Icons.chevron_right_rounded,
-                          size: 20,
-                          color: theme.computedForegroundColor(color),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+              ),
             ),
           ),
         ),

@@ -1,0 +1,85 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Applies the display settings saved by Tarsier Settings
+# ($XDG_CONFIG_HOME/tarsier/outputs.conf) with wlr-randr. Run by labwc's
+# autostart before the shell starts. The file is parsed, never sourced:
+#   output NAME off
+#   output NAME on [mode WxH@R] pos X,Y transform T scale S
+# A line with any field that does not match exactly is ignored, and
+# outputs that are not connected are skipped.
+set -eu
+set -f # no globbing: tokens are word-split below
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/tarsier/outputs.conf"
+[ -r "$conf" ] || exit 0
+if ! command -v wlr-randr >/dev/null 2>&1; then
+	echo "tarsier-outputs: wlr-randr is not installed; display settings not applied" >&2
+	exit 0
+fi
+
+matches() { printf '%s\n' "$2" | grep -Eqx -- "$1"; }
+
+present=$(wlr-randr | sed -n 's/^\([^ ]\{1,\}\).*/\1/p')
+args=""
+enabled=0
+
+while read -r kw name state rest || [ -n "${kw:-}" ]; do
+	[ "$kw" = output ] || continue
+	matches '[A-Za-z0-9_.-]{1,64}' "$name" || continue
+	printf '%s\n' "$present" | grep -qxF -- "$name" || continue
+	case "$state" in
+	off)
+		args="$args --output $name --off"
+		continue
+		;;
+	on) ;;
+	*) continue ;;
+	esac
+
+	line="--output $name --on"
+	key=""
+	bad=0
+	for tok in $rest; do
+		if [ -z "$key" ]; then
+			key=$tok
+			continue
+		fi
+		case "$key" in
+		mode)
+			if matches '[0-9]{1,5}x[0-9]{1,5}@[0-9]{1,3}(\.[0-9]{1,3})?' "$tok"; then
+				line="$line --mode ${tok}Hz"
+			else bad=1; fi
+			;;
+		pos)
+			if matches '-?[0-9]{1,6},-?[0-9]{1,6}' "$tok"; then
+				line="$line --pos $tok"
+			else bad=1; fi
+			;;
+		transform)
+			case "$tok" in
+			normal | 90 | 180 | 270 | flipped | flipped-90 | flipped-180 | flipped-270)
+				line="$line --transform $tok" ;;
+			*) bad=1 ;;
+			esac
+			;;
+		scale)
+			if matches '[0-4](\.[0-9]{1,3})?' "$tok"; then
+				line="$line --scale $tok"
+			else bad=1; fi
+			;;
+		*) bad=1 ;;
+		esac
+		key=""
+	done
+	# A dangling key or any invalid field drops the whole line.
+	[ -z "$key" ] && [ "$bad" -eq 0 ] || continue
+	args="$args $line"
+	enabled=$((enabled + 1))
+done <"$conf"
+
+# Never switch every display off.
+[ "$enabled" -gt 0 ] || exit 0
+# shellcheck disable=SC2086 # every token was validated above
+exec wlr-randr $args

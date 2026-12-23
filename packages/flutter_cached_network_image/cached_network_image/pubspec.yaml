@@ -1,0 +1,37 @@
+name: cached_network_image
+description: Flutter library to load and cache network images.
+  Can also be used with placeholder and error widgets.
+publish_to: 'none' # Remove this line if you wish to publish to pub.dev
+topics:
+  - cache
+  - image
+  - network-image
+version: 3.2.4
+environment:
+  sdk: ">=3.0.0-0 <4.0.0"
+  flutter: '>=3.0.0'
+
+dependencies:
+  cached_network_image_platform_interface:
+    path: ../../flutter_cached_network_image/cached_network_image_platform_interface
+    #git:
+    #  url: https://github.com/gauravmehta13/flutter_cached_network_image.git
+    #  path: cached_network_image_platform_interface
+  cached_network_image_web:
+    path: ../../flutter_cached_network_image/cached_network_image_web
+    #git:
+    #  url: https://github.com/gauravmehta13/flutter_cached_network_image.git
+    #  path: cached_network_image_web
+  flutter:
+    sdk: flutter
+  flutter_cache_manager: ^3.3.1
+  octo_image:
+    git:
+      url: https://github.com/gauravmehta13/octo_image.git
+
+dev_dependencies:
+  file: '>=6.1.4 <8.0.0'
+  flutter_lints: ^2.0.2
+  flutter_test:
+    sdk: flutter
+  mocktail: ^0.3.0

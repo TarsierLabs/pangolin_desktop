@@ -1,0 +1,58 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tests the keyboard layout that system/libexec/tarsier-labwc-config writes
+# to the session's labwc environment: the user's input.conf first, else
+# the system's /etc/default/keyboard, never anything unvalidated.
+set -u
+
+here=$(cd "$(dirname "$0")/.." && pwd)
+script="$here/system/libexec/tarsier-labwc-config"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+failures=0
+
+# run INPUT_CONF SYSTEM_KEYBOARD: prints the XKB lines of the environment.
+run() {
+	rm -rf "$tmp/run" "$tmp/config"
+	mkdir -p "$tmp/run" "$tmp/config/tarsier"
+	printf '%s\n' "$1" >"$tmp/config/tarsier/input.conf"
+	printf '%s\n' "$2" >"$tmp/keyboard"
+	out=$(TARSIER_LABWC_SYSTEM="$here/system/labwc" TARSIER_SYSTEM_KEYBOARD="$tmp/keyboard" \
+		XDG_CONFIG_HOME="$tmp/config" XDG_RUNTIME_DIR="$tmp/run" sh "$script") || return 1
+	grep '^XKB_DEFAULT_' "$out/environment" | tr '\n' ' '
+}
+
+# check NAME EXPECTED INPUT_CONF SYSTEM_KEYBOARD
+check() {
+	got=$(run "$3" "$4") || { echo "FAIL: $1: the script failed"; failures=$((failures + 1)); return; }
+	if [ "$got" != "$2" ]; then
+		echo "FAIL: $1: got '$got', expected '$2'"
+		failures=$((failures + 1))
+	fi
+}
+
+debian_keyboard='XKBMODEL="pc105"
+XKBLAYOUT="de"
+XKBVARIANT="nodeadkeys"
+XKBOPTIONS="caps:escape"
+BACKSPACE="guess"'
+
+check 'system layout' 'XKB_DEFAULT_LAYOUT=de XKB_DEFAULT_VARIANT=nodeadkeys XKB_DEFAULT_OPTIONS=caps:escape ' \
+	'' "$debian_keyboard"
+check 'user layout wins' 'XKB_DEFAULT_LAYOUT=fr ' 'layout=fr' "$debian_keyboard"
+check 'user options win' 'XKB_DEFAULT_LAYOUT=de XKB_DEFAULT_VARIANT=nodeadkeys XKB_DEFAULT_OPTIONS=compose:ralt ' \
+	'options=compose:ralt' "$debian_keyboard"
+check 'unquoted values' 'XKB_DEFAULT_LAYOUT=us,ru ' '' 'XKBLAYOUT=us,ru'
+check 'no system file' '' '' ''
+check 'unsafe values are ignored' '' '' 'XKBLAYOUT="us; rm -rf /"
+XKBOPTIONS="$(reboot)"'
+check 'empty system layout' '' '' 'XKBLAYOUT=""
+XKBVARIANT="intl"'
+
+if [ "$failures" -ne 0 ]; then
+	echo "$failures failure(s)"
+	exit 1
+fi
+echo "tarsier-labwc-config: all keyboard checks passed"

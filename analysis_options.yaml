@@ -8,3 +8,11 @@ analyzer:
     - lib/**/*.g.dart
     - lib/generated/**/*.dart
     - lib/generated_plugin_registrant.dart
+    - build/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
+    # Vendored third-party packages are analysed in their own package
+    # context; analysing them from the app root reports missing dev deps.
+    - packages/**

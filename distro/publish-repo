@@ -1,0 +1,59 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Adds Debian packages to the Tarsier APT repository and signs it:
+#
+#   TARSIER_SIGNING_KEY=<fingerprint> distro/publish-repo DEB_DIR REPO_DIR
+#
+# REPO_DIR is created on first use and updated afterwards (reprepro keeps
+# the old versions out). The key must be in the caller's GnuPG keyring;
+# reprepro signs Release as InRelease and Release.gpg. The public key is
+# exported as REPO_DIR/tarsier-archive-keyring.gpg for clients'
+# Signed-By. Upload REPO_DIR as it is (rsync or any static host).
+set -eu
+
+[ $# -eq 2 ] || { echo "usage: publish-repo DEB_DIR REPO_DIR" >&2; exit 2; }
+debs=$1
+repo=$2
+key=${TARSIER_SIGNING_KEY:?publish-repo: set TARSIER_SIGNING_KEY to the signing key fingerprint}
+
+# A full fingerprint, so the wrong key cannot be picked by a short id.
+if ! printf '%s\n' "$key" | grep -Eqx '[0-9A-Fa-f]{40}'; then
+	echo "publish-repo: TARSIER_SIGNING_KEY must be a 40-digit fingerprint" >&2
+	exit 1
+fi
+for tool in reprepro gpg gpgv; do
+	command -v "$tool" >/dev/null || { echo "publish-repo: install $tool" >&2; exit 1; }
+done
+gpg --batch --list-secret-keys "$key" >/dev/null 2>&1 ||
+	{ echo "publish-repo: no secret key $key in the GnuPG keyring" >&2; exit 1; }
+
+mkdir -p "$repo/conf"
+cat >"$repo/conf/distributions" <<EOF
+Origin: Tarsier
+Label: Tarsier
+Suite: stable
+Codename: trixie
+Architectures: amd64 arm64
+Components: main
+Description: Tarsier Desktop for Debian 13
+SignWith: $key
+EOF
+
+found=no
+for deb in "$debs"/*.deb; do
+	[ -e "$deb" ] || continue
+	case "$deb" in
+	*-dbgsym_*) continue ;;
+	esac
+	found=yes
+	reprepro --basedir "$repo" includedeb trixie "$deb"
+done
+[ "$found" = yes ] || { echo "publish-repo: no .deb in $debs" >&2; exit 1; }
+reprepro --basedir "$repo" export trixie
+
+gpg --batch --export "$key" >"$repo/tarsier-archive-keyring.gpg"
+# What clients will check: the signature over the index, with only this key.
+gpgv --keyring "$repo/tarsier-archive-keyring.gpg" "$repo/dists/trixie/InRelease"
+echo "publish-repo: $repo is signed by $key"

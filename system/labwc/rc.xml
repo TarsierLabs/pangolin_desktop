@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tarsier configuration for labwc (https://labwc.github.io).
+  The Tarsier shell is a layer-shell client: taskbar and overlays are drawn
+  by the shell, window decorations and window management by labwc.
+  Shell actions are bound through `tarsierctl`, which calls the shell's
+  io.tarsier.Shell D-Bus interface.
+-->
+<labwc_config>
+  <core>
+    <decoration>server</decoration>
+    <gap>0</gap>
+  </core>
+
+  <theme>
+    <name>Tarsier</name>
+    <cornerRadius>8</cornerRadius>
+    <!-- Title-bar icons. Unset, labwc searches only hicolor and shows its own
+         logo for apps whose icon is in Adwaita (Settings, nm-connection-editor). -->
+    <icon>Adwaita</icon>
+    <fallbackAppIcon>application-x-executable</fallbackAppIcon>
+    <dropShadows>yes</dropShadows>
+    <font place="ActiveWindow">
+      <name>sans</name>
+      <size>10</size>
+      <weight>bold</weight>
+    </font>
+    <font place="InactiveWindow">
+      <name>sans</name>
+      <size>10</size>
+    </font>
+  </theme>
+
+  <placement>
+    <policy>cascade</policy>
+  </placement>
+
+  <snapping>
+    <range>10</range>
+    <topMaximize>yes</topMaximize>
+  </snapping>
+
+  <focus>
+    <followMouse>no</followMouse>
+    <raiseOnFocus>no</raiseOnFocus>
+  </focus>
+
+  <windowSwitcher show="yes" preview="yes" outlines="yes" />
+
+  <!-- Workspaces. The taskbar's switcher shows them (ext-workspace-v1) and
+       labels each with its name, so the names are short. -->
+  <desktops number="4">
+    <popupTime>500</popupTime>
+    <names>
+      <name>1</name>
+      <name>2</name>
+      <name>3</name>
+      <name>4</name>
+    </names>
+  </desktops>
+
+  <keyboard>
+    <!-- Repeat settings come from Settings > Keyboard & Mouse: the block
+         between the markers is rewritten by tarsier-labwc-config. -->
+    <!-- tarsier:keyboard-begin -->
+    <repeatRate>25</repeatRate>
+    <repeatDelay>600</repeatDelay>
+    <!-- tarsier:keyboard-end -->
+
+    <!-- labwc's default bindings (Alt-Tab, Alt-F4 close, ...), then ours. -->
+    <default />
+
+    <!-- Shell surfaces. Super alone opens the launcher. -->
+    <keybind key="Super_L" onRelease="yes">
+      <action name="Execute" command="tarsierctl toggle launcher" />
+    </keybind>
+    <keybind key="W-s">
+      <action name="Execute" command="tarsierctl toggle search" />
+    </keybind>
+    <keybind key="W-a">
+      <action name="Execute" command="tarsierctl toggle quicksettings" />
+    </keybind>
+    <keybind key="W-n">
+      <action name="Execute" command="tarsierctl toggle notifications" />
+    </keybind>
+    <keybind key="W-Tab">
+      <action name="Execute" command="tarsierctl toggle overview" />
+    </keybind>
+    <keybind key="W-l">
+      <action name="Execute" command="loginctl lock-session" />
+    </keybind>
+    <!-- Screen reader on or off: Settings › Accessibility has the same switch. -->
+    <keybind key="W-A-s">
+      <action name="Execute" command="/usr/lib/tarsier/tarsier-screen-reader toggle" />
+    </keybind>
+    <keybind key="W-i">
+      <action name="Execute" command="tarsier-settings" />
+    </keybind>
+    <keybind key="C-S-Escape">
+      <action name="Execute" command="tarsier-system-monitor" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="tarsier-files" />
+    </keybind>
+    <keybind key="W-Escape">
+      <action name="Execute" command="tarsierctl dismiss" />
+    </keybind>
+
+    <!-- Window management. -->
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+    <keybind key="W-Down">
+      <action name="Iconify" />
+    </keybind>
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-Return">
+      <action name="Execute" command="x-terminal-emulator" />
+    </keybind>
+
+    <!-- Workspaces: Super+number goes there, with Shift it takes the active
+         window along; Ctrl+Super+Left/Right step through them. -->
+    <keybind key="W-1"><action name="GoToDesktop" to="1" /></keybind>
+    <keybind key="W-2"><action name="GoToDesktop" to="2" /></keybind>
+    <keybind key="W-3"><action name="GoToDesktop" to="3" /></keybind>
+    <keybind key="W-4"><action name="GoToDesktop" to="4" /></keybind>
+    <keybind key="W-S-1"><action name="SendToDesktop" to="1" /></keybind>
+    <keybind key="W-S-2"><action name="SendToDesktop" to="2" /></keybind>
+    <keybind key="W-S-3"><action name="SendToDesktop" to="3" /></keybind>
+    <keybind key="W-S-4"><action name="SendToDesktop" to="4" /></keybind>
+    <keybind key="C-W-Left"><action name="GoToDesktop" to="left" wrap="yes" /></keybind>
+    <keybind key="C-W-Right"><action name="GoToDesktop" to="right" wrap="yes" /></keybind>
+
+    <!-- Media keys (WirePlumber). -->
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    </keybind>
+  </keyboard>
+
+  <mouse>
+    <!-- Default bindings: right-click on the desktop opens root-menu. -->
+    <default />
+  </mouse>
+
+  <libinput>
+    <!-- Rewritten by tarsier-labwc-config from Settings > Keyboard & Mouse. -->
+    <!-- tarsier:libinput-begin -->
+    <device category="touchpad">
+      <naturalScroll>yes</naturalScroll>
+      <tap>yes</tap>
+      <disableWhileTyping>yes</disableWhileTyping>
+      <pointerSpeed>0</pointerSpeed>
+      <leftHanded>no</leftHanded>
+    </device>
+    <device category="non-touch">
+      <naturalScroll>no</naturalScroll>
+      <pointerSpeed>0</pointerSpeed>
+      <leftHanded>no</leftHanded>
+    </device>
+    <!-- tarsier:libinput-end -->
+  </libinput>
+</labwc_config>

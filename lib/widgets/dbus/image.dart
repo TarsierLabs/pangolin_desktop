@@ -1,5 +1,4 @@
 import 'dart:math';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:dahlia_shared/dahlia_shared.dart';
@@ -72,55 +71,35 @@ class _DBusImageWidgetState extends State<DBusImageWidget> {
           height: final height,
           rowStride: final rowStride,
         ):
-        {
-          final Uint8List bytes;
-          final int rowBytes;
-
-          if (!image.hasAlpha) {
-            bytes = _patchBytes(imgBytes, width, height);
-            rowBytes = rowStride + width;
-          } else {
-            bytes = imgBytes;
-            rowBytes = rowStride;
-          }
-
-          ui.decodeImageFromPixels(
-            bytes,
-            width,
-            height,
-            ui.PixelFormat.rgba8888,
-            _updateImage,
-            rowBytes: rowBytes,
-            targetWidth: width,
-            targetHeight: height,
-          );
-        }
-      case PngDBusImage(bytes: final bytes):
-        final ui.Codec codec = await ui.instantiateImageCodec(
-          bytes,
-          targetWidth: widget.width?.round(),
-          targetHeight: widget.height?.round(),
+        // Already checked and converted to packed RGBA when it arrived
+        // (rawImageFromNotification, rawImageFromArgb32).
+        ui.decodeImageFromPixels(
+          imgBytes,
+          width,
+          height,
+          ui.PixelFormat.rgba8888,
+          _updateImage,
+          rowBytes: rowStride,
+          targetWidth: width,
+          targetHeight: height,
         );
-        final ui.FrameInfo frame = await codec.getNextFrame();
-        _updateImage(frame.image);
+      case PngDBusImage(bytes: final bytes):
+        // Bytes from another process: a broken image shows nothing rather
+        // than raising an unhandled error.
+        try {
+          final ui.Codec codec = await ui.instantiateImageCodec(
+            bytes,
+            targetWidth: widget.width?.round(),
+            targetHeight: widget.height?.round(),
+          );
+          final ui.FrameInfo frame = await codec.getNextFrame();
+          codec.dispose();
+          _updateImage(frame.image);
+        } on Exception {
+          return;
+        }
       default:
     }
-  }
-
-  Uint8List _patchBytes(Uint8List bytes, int width, int height) {
-    final List<int> result = [];
-
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width * 3; x += 3) {
-        final int r = bytes[x + y * width * 3];
-        final int g = bytes[x + 1 + y * width * 3];
-        final int b = bytes[x + 2 + y * width * 3];
-
-        result.addAll([r, g, b, 255]);
-      }
-    }
-
-    return Uint8List.fromList(result);
   }
 
   void _updateImage(ui.Image image) {

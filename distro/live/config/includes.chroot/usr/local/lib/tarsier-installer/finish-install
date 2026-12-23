@@ -1,0 +1,45 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Last step of the Tarsier installer, run by Calamares inside the newly
+# installed system (chroot) after the boot loader:
+#   - the login screen without the live system's automatic login;
+#   - the GRUB package for this machine (grub-efi-amd64 or grub-pc), so
+#     kernel and GRUB updates keep the boot loader current;
+#   - Debian's signed shim and GRUB in the EFI system partition, so the
+#     machine boots with Secure Boot on (UEFI only);
+#   - the installer itself is removed.
+# The GRUB packages were stored in the image when it was built: nothing is
+# downloaded.
+set -eu
+
+here=/usr/local/lib/tarsier-installer
+export DEBIAN_FRONTEND=noninteractive
+
+# Login screen: the installed-system configuration has no automatic login.
+install -m 644 /usr/share/tarsier/greetd/config.toml /etc/greetd/config.toml
+systemctl enable greetd.service
+
+if [ -d /sys/firmware/efi ] && mountpoint -q /boot/efi; then
+	# Keep \EFI\BOOT\BOOTX64.EFI current on upgrades too, for firmware that
+	# forgets its boot entries.
+	echo "grub-efi-amd64 grub2/force_efi_extra_removable boolean true" | debconf-set-selections
+	dpkg -i "$here"/debs/grub-efi-amd64_*.deb
+	# Calamares installed GRUB as "debian"; install it again with
+	# --uefi-secure-boot so shimx64.efi (signed by Microsoft) loads Debian's
+	# signed grubx64.efi.
+	grub-install --target=x86_64-efi --efi-directory=/boot/efi \
+		--bootloader-id=debian --uefi-secure-boot --force-extra-removable
+else
+	# BIOS: Calamares installed GRUB on the disk holding /boot; tell grub-pc
+	# about it so upgrades reinstall it there.
+	disk=$(grub-probe --target=disk /boot)
+	echo "grub-pc grub-pc/install_devices multiselect $disk" | debconf-set-selections
+	dpkg -i "$here"/debs/grub-pc_*.deb
+fi
+update-grub
+
+# The installer is only for the live system.
+rm -f /usr/share/applications/tarsier-install.desktop /usr/local/bin/tarsier-install
+rm -rf /etc/calamares "$here"

@@ -51,8 +51,11 @@ class _DbusTrayService extends TrayService with DBusService {
     final StatusNotifierItemObject object =
         StatusNotifierItemObject(client!, name, DBusObjectPath(path));
 
+    // An item is identified by bus name *and* path: most apps use the same
+    // path (/StatusNotifierItem), so matching either one let a second app
+    // evict the first.
     final int existingItem = _items.indexWhere(
-      (e) => e.object.name == name || e.object.path.value == path,
+      (e) => isSameTrayItem(e.object.name, e.object.path.value, name, path),
     );
 
     final StatusNotifierItem item = await StatusNotifierItem.fromObject(object);
@@ -154,6 +157,11 @@ class _DbusTrayService extends TrayService with DBusService {
     }
   }
 }
+
+/// Whether a registration for ([name], [path]) refers to the already
+/// registered item ([itemName], [itemPath]).
+bool isSameTrayItem(String itemName, String itemPath, String name, String path) =>
+    itemName == name && itemPath == path;
 
 class _DummyTrayService extends TrayService {
   @override

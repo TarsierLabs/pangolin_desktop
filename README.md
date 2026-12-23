@@ -1,83 +1,154 @@
 <p align="center">
-  <img width="80%" src="https://github.com/dahliaOS/brand/blob/master/pangolin/svg/logotypewhitetext.svg#gh-dark-mode-only" />
-  <img width="80%" src="https://github.com/dahliaOS/brand/blob/master/pangolin/svg/logotypeblacktext.svg#gh-light-mode-only" />
-</p>
- 
-<p align="center">
-<a href="https://dahliaos.io">Website</a> •
-<a href="https://dahliaos.io/discord">Discord</a> •
-<a href="https://dahliaos.io/download">Releases</a> •
-<a href="https://dahliaos.io/donate">Donate</a> •
-<a href="https://docs.dahliaos.io">Documentation</a>
-
-# Pangolin Desktop
-[![Build and Deploy to Web](https://github.com/dahliaOS/pangolin_desktop/actions/workflows/web.yml/badge.svg)](https://github.com/dahliaOS/pangolin_desktop/actions/workflows/web.yml)
-[![Locale generator](https://github.com/dahliaOS/pangolin_desktop/actions/workflows/locale_gen.yml/badge.svg)](https://github.com/dahliaOS/pangolin_desktop/actions/workflows/locale_gen.yml)
-[![Demo](https://img.shields.io/website?label=Web%20Build&url=https%3A%2F%2Fweb.dahliaos.io&style=for-the-badge)](https://web.dahliaos.io)
-[![Crowdin](https://badges.crowdin.net/e/1a53a75fb38f15843d4eb6d9b9e4215a/localized.svg?style=for-the-badge)](https://translate.dahliaos.io/pangolin)
-
- - 🖥 **Pangolin** is the desktop shell of dahliaOS.
- - 💙 **Written** in Dart/Flutter.
- - 🏝 **[Utopia](https://github.com/dahliaOS/utopia)** is the window manager of Pangolin.
- - 🐚 **Pangolin** was named after a shelled animal like the [Armadillo UI](https://9to5google.com/2018/12/26/fuchsia-armadillo-ui-gone/).
- - 🌐 **Check** the web preview [here](https://web.dahliaos.io).
-
-<p align="center">
-  <img width="100%" src="https://docs.dahliaos.io/docs/pangolin/settings.webp"
+  <img width="128" src="assets/images/logos/tarsier.png" alt="Tarsier logo" />
 </p>
 
-> Settings and start menu, commit [876180d](https://github.com/dahliaOS/pangolin_desktop/commit/876180df15d3b6c8720fb7474d1bcf1b5202fc67).
+# Tarsier Desktop
 
-<p align="center">
-  <img width="100%" src="https://docs.dahliaos.io/docs/pangolin/search.webp"
-</p>
+Tarsier Desktop is a Linux desktop environment and Debian-based operating
+system, written in Dart and Flutter. The shell (panel, launcher, quick
+settings, notifications, and so on) runs as a Wayland layer-shell client of
+the [labwc](https://labwc.github.io/) compositor. It talks to the system
+through its standard services (NetworkManager, BlueZ, logind, PackageKit,
+accountsservice and others), with polkit deciding every privileged action.
 
-> Calculator, Terminal, Notes and search, commit [876180d](https://github.com/dahliaOS/pangolin_desktop/commit/876180df15d3b6c8720fb7474d1bcf1b5202fc67).
+It ships with its own apps: Settings, Files, Text Editor, System Monitor and
+Software. It also has a greetd login screen, a Plymouth boot splash, a live
+ISO and a Calamares installer.
+
+Tarsier is pre-release software.
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/IMPLEMENTATION_ROADMAP.md](docs/IMPLEMENTATION_ROADMAP.md) | Milestones and their exit checks |
+| [docs/SYSTEM_ARCHITECTURE.md](docs/SYSTEM_ARCHITECTURE.md) | How the shell, the apps and the system services fit together |
+| [docs/SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md) | Security findings and the rules for new code |
+| [docs/BRANDING.md](docs/BRANDING.md) | Logo, palette, wallpapers, and how to regenerate them |
+| [docs/RELEASING.md](docs/RELEASING.md) | Versions, packages, signing and releases |
+| [system/README.md](system/README.md) | Session files and where they are installed |
+| [distro/README.md](distro/README.md) | Building the live ISO and the APT repository |
+| [CHANGELOG.md](CHANGELOG.md) | What changed in each milestone |
 
 ## Development
 
-To develop and locally test Pangolin:
+You need [Flutter](https://docs.flutter.dev/get-started/install) (stable).
+Linux is the real target; other platforms run the shell only partly.
 
-### Step 1. Install development tools
-
-1. Install [Flutter](https://docs.flutter.dev/get-started/install)
-2. Install an IDE of your choice (we recommend [VSCode](https://code.visualstudio.com/))
-    * We also recommend installing Dart and Flutter extensions if you're opting in for VSCode.
-    For other IDEs, please inform yourself.
-
-### Step 2. Run Pangolin
-
-**Note**: You can run Pangolin on any platform that Flutter supports but we recommend running it on Linux as some features of Pangolin are designed exclusively for Linux and won't work on other platforms.
-
-Run Pangolin by running:
-
-```
-make run target=linux
+```sh
+flutter pub get
+flutter test                      # unit, widget and fuzz tests
+make run target=linux             # run the shell in a window
+flutter build linux --release     # the bundle that `make install-session` installs
+make deb                          # Debian packages (on Debian 13)
 ```
 
-List of targets:
-- linux
-- windows
-- macos
+## Install from a USB flash drive
 
-Flutter has hot reloading so no need to restart the instance when it's running!
+Tarsier installs from a bootable **ISO image**. The ISO is a *hybrid*
+image, so the same file works as a USB drive, a DVD or a virtual machine
+disc; you do not need a separate `.img` file. It boots on BIOS and UEFI
+PCs, also with Secure Boot on. It starts a live Tarsier session with an
+**Install Tarsier** launcher entry (the Calamares installer). Only amd64
+(64-bit x86) is built for now.
 
-## Contribute
+### 1. Get the ISO
 
-If you're wondering how to contribute to the project, please refer to [CONTRIBUTING.md](/CONTRIBUTING.md)
+**From CI (no build needed).** On GitHub, open *Actions › Live ISO*, choose
+*Run workflow*, and when it finishes download the `tarsier-desktop-iso`
+artifact (kept 7 days). Releases also attach the ISO.
 
-## Translate
+**Or build it yourself** on Debian 13 (trixie), amd64: a PC or a virtual
+machine with Flutter installed, about 10 GB free in `/var/tmp`, and an
+Internet connection (the build downloads Debian packages). It takes about
+half an hour.
 
-If you're interested in translating Pangolin, click [here](https://github.com/dahliaOS/pangolin_desktop/blob/main/CONTRIBUTING.md#translations) for more information on how to do so!
+```sh
+# Debian packages of Tarsier (tarsier-desktop, plymouth-theme-tarsier)
+make deb
+mkdir -p debs && mv ../tarsier-desktop_*.deb ../plymouth-theme-tarsier_*.deb debs/
 
+# The ISO, with live-build, as root
+sudo apt install live-build
+sudo distro/build-iso debs out
 
-## License
+# Check it
+cd out && sha256sum -c SHA256SUMS
+```
 
-<p align="left">
-  <img width="30%" src="https://github.com/dahliaOS/brand/blob/main/dahliaOS/logotype/svg/logotype-dark.svg#gh-dark-mode-only"/>
-  <img width="30%" src="https://github.com/dahliaOS/brand/blob/main/dahliaOS/logotype/svg/logotype-light.svg#gh-light-mode-only"/>
-</p>
+The result is `out/tarsier-desktop-<version>-amd64.iso`. CI runs the same
+build in a privileged `debian:trixie` container
+([.github/workflows/iso.yml](.github/workflows/iso.yml)), which you can
+also use on any Linux host with Docker or Podman:
 
-Copyright @ 2019-2023 - The dahliaOS Authors - contact@dahliaos.io
+```sh
+docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie sh -c '
+  apt-get update &&
+  apt-get install -y --no-install-recommends live-build debootstrap xorriso squashfs-tools ca-certificates &&
+  sh distro/build-iso debs out'
+```
 
-This project is licensed under the [Apache 2.0 license](/LICENSE)
+To try the ISO before writing a drive, start it in a virtual machine
+(VirtualBox: a "Debian (64-bit)" VM with 4 GB of memory; QEMU commands are
+in [distro/README.md](distro/README.md#try-it)).
+
+### 2. Write it to a USB drive
+
+Use a drive of at least 2 GB (the ISO is about 1.5 GB). **Everything on it is erased.**
+
+**Linux.** Find the drive, then write with the guarded helper. It writes
+only to an unmounted removable or USB disk, asks you to type the device
+name again, and reads the drive back to check it:
+
+```sh
+lsblk -d -o NAME,SIZE,TRAN,RM,MODEL       # e.g. sdb  14.9G usb 1 SanDisk
+sudo distro/write-usb out/tarsier-desktop-<version>-amd64.iso /dev/sdb
+```
+
+Without the repository: `sudo dd if=tarsier-desktop-<version>-amd64.iso
+of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress` (double-check
+`sdX`: dd does not ask). GNOME Disks (*Restore Disk Image*) also works.
+
+**Windows.** Use [Rufus](https://rufus.ie): select the drive and the ISO,
+press *Start*, and when Rufus asks how to write the image, choose
+**DD Image mode**. [balenaEtcher](https://etcher.balena.io) works too
+(*Flash from file*).
+
+**macOS.**
+
+```sh
+diskutil list                              # find the drive, e.g. /dev/disk4
+diskutil unmountDisk /dev/disk4
+sudo dd if=tarsier-desktop-<version>-amd64.iso of=/dev/rdisk4 bs=4m
+diskutil eject /dev/disk4
+```
+
+### 3. Boot and install
+
+1. Plug the drive in and start the PC. Open the boot menu (often F12, F11,
+   F10, Esc or F8, depending on the maker) and choose the USB drive; its
+   UEFI entry if there are two.
+2. The live session logs in by itself (user `user`, password `live`).
+3. Open the launcher and start **Install Tarsier**. Choose the language,
+   time zone, keyboard, disk (erase, alongside another system, or manual;
+   encryption optional) and your account.
+4. Restart and remove the drive when asked.
+
+Secure Boot can stay on. The installer downloads nothing. See
+[distro/README.md](distro/README.md) for what the installer does and for
+the APT repository that keeps installed systems updated.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Licence and credits
+
+Tarsier Desktop is licensed under the [Apache License 2.0](LICENSE).
+
+It started as a fork of [Pangolin Desktop](https://github.com/dahliaOS/pangolin_desktop),
+copyright 2019–2023 the dahliaOS Authors, also under Apache-2.0. Upstream
+copyright notices are kept in the files derived from it. [NOTICE](NOTICE)
+credits the dahliaOS authors and the bundled third-party packages, and
+[packages/VENDORED.md](packages/VENDORED.md) lists each vendored package's
+origin and licence. Tarsier is not affiliated with dahliaOS.

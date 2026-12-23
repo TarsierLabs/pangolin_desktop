@@ -1,0 +1,26 @@
+# Tarsier window decorations for labwc. Colours follow the shell's dark
+# surface palette, tinted toward the Tarsier forest green, with the brand green
+# (#078d48) for the active border, the menu highlight and the OSD border.
+border.width: 1
+padding.height: 6
+titlebar.height: 30
+
+window.active.border.color: #078d48
+window.inactive.border.color: #26332c
+window.active.title.bg.color: #1d2a23
+window.inactive.title.bg.color: #19211d
+window.active.label.text.color: #f2f2f5
+window.inactive.label.text.color: #8a998f
+window.label.text.justify: center
+window.active.button.unpressed.image.color: #f2f2f5
+window.inactive.button.unpressed.image.color: #8a998f
+
+menu.items.bg.color: #1d2a23
+menu.items.text.color: #f2f2f5
+menu.items.active.bg.color: #078d48
+menu.items.active.text.color: #ffffff
+menu.separator.color: #2f4037
+
+osd.bg.color: #1d2a23
+osd.border.color: #078d48
+osd.label.text.color: #f2f2f5

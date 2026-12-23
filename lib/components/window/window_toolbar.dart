@@ -48,8 +48,7 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
     final hierarchy = WindowHierarchy.of(context);
     final properties = WindowPropertyRegistry.of(context);
     final layout = LayoutState.of(context);
-    final fgColor =
-        !Theme.of(context).darkMode ? Colors.grey[900]! : Colors.white;
+    final fgColor = !Theme.of(context).darkMode ? Colors.grey[900]! : Colors.white;
 
     return GestureDetector(
       child: ContextMenu(
@@ -79,10 +78,7 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
                   content: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (properties.info.icon != null)
-                        Image(image: properties.info.icon!)
-                      else
-                        const Icon(Icons.apps),
+                      if (properties.info.icon != null) Image(image: properties.info.icon!) else const Icon(Icons.apps),
                       const SizedBox(
                         height: 16,
                       ),
@@ -140,11 +136,13 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
                             child: Icon(Icons.minimize),
                           ),
                           onTap: () => onMinimize(properties, layout),
+                          tooltip: 'Minimize',
                         ),
                         WindowToolbarButton(
                           icon: layout.dock == WindowDock.maximized
                               ? const Icon(_ToolbarIcons.minimize)
                               : const Icon(_ToolbarIcons.maximize),
+                          tooltip: layout.dock == WindowDock.maximized ? 'Restore' : 'Maximize',
                           onTap: () {
                             if (layout.dock == WindowDock.maximized) {
                               layout.dock = WindowDock.none;
@@ -159,6 +157,7 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
                         WindowToolbarButton(
                           icon: const Icon(Icons.close),
                           onTap: () => onClose(properties),
+                          tooltip: 'Close',
                         ),
                         const SizedBox(width: 2),
                       ],
@@ -201,8 +200,7 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
                           }
                         },
                         onDoubleTap: () => onDoubleTap(layout),
-                        onPanUpdate: (details) =>
-                            onDrag(details, properties, layout),
+                        onPanUpdate: (details) => onDrag(details, properties, layout),
                         onPanEnd: (details) => onDragEnd(
                           details,
                           hierarchy,
@@ -246,8 +244,7 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
       _cursor = SystemMouseCursors.move;
     });
     _lastDetails = details;
-    final WindowDock dock =
-        _getDockForPosition(hierarchy.wmBounds, details.globalPosition);
+    final WindowDock dock = _getDockForPosition(hierarchy.wmBounds, details.globalPosition);
     if (_draggingDock != dock) {
       _draggingDock = dock;
       final layer = EffectsLayer.of(context);
@@ -331,8 +328,7 @@ class _PangolinWindowToolbarState extends State<PangolinWindowToolbar> {
     setState(() {
       _cursor = SystemMouseCursors.click;
     });
-    final WindowDock dock =
-        _getDockForPosition(hierarchy.wmBounds, _lastDetails.globalPosition);
+    final WindowDock dock = _getDockForPosition(hierarchy.wmBounds, _lastDetails.globalPosition);
     layout.dock = dock;
     final layer = EffectsLayer.of(context);
     layer?.endDockEffect();
@@ -353,16 +349,20 @@ class WindowToolbarButton extends StatelessWidget {
   final VoidCallback onTap;
   final Color? hoverColor;
 
+  /// The button's name, shown on hover and read by screen readers.
+  final String? tooltip;
+
   const WindowToolbarButton({
     super.key,
     required this.icon,
     required this.onTap,
     this.hoverColor,
+    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.fromSize(
+    final Widget button = SizedBox.fromSize(
       size: const Size.square(40),
       child: Center(
         child: SizedBox.fromSize(
@@ -379,6 +379,11 @@ class WindowToolbarButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+    return Semantics(
+      container: true,
+      button: true,
+      child: tooltip == null ? button : Tooltip(message: tooltip, child: button),
     );
   }
 }

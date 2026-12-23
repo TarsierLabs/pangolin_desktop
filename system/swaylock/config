@@ -1,0 +1,30 @@
+# Tarsier lock screen (swaylock(1)). tarsier-lock adds the user's
+# wallpaper with --image when there is one.
+color=0b2a1c
+scaling=fill
+font=sans-serif
+indicator-radius=96
+indicator-thickness=8
+show-failed-attempts
+indicator-caps-lock
+ignore-empty-password
+
+inside-color=0b2a1ccc
+inside-clear-color=0b2a1ccc
+inside-ver-color=05592fcc
+inside-wrong-color=5a2a2acc
+ring-color=078d48
+ring-clear-color=bdefd0
+ring-ver-color=34c27a
+ring-wrong-color=d0605e
+key-hl-color=bdefd0
+bs-hl-color=d0605e
+line-color=00000000
+line-clear-color=00000000
+line-ver-color=00000000
+line-wrong-color=00000000
+separator-color=00000000
+text-color=e6e6e6
+text-clear-color=e6e6e6
+text-ver-color=e6e6e6
+text-wrong-color=e6e6e6

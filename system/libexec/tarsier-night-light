@@ -1,0 +1,58 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Night light: warmer screen colours in the evening, with wlsunset
+# (wlr-gamma-control). Settings › Display writes
+# $XDG_CONFIG_HOME/tarsier/night-light.conf and restarts this unit:
+#
+#   enabled=0|1
+#   temperature=2500..6000   (kelvin during the warm period)
+#   from=HH:MM               (start of the warm period)
+#   to=HH:MM                 (end of it; may be before `from`: overnight)
+#
+# The file is data and is never sourced. Exits at once when night light is
+# off, which leaves the colours unchanged.
+set -eu
+
+conf="${XDG_CONFIG_HOME:-$HOME/.config}/tarsier/night-light.conf"
+enabled=0
+temperature=4000
+from=20:00
+to=07:00
+
+read_value() {
+	[ -r "$conf" ] || return 0
+	sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\($2\)[[:space:]]*\$/\1/p" \
+		"$conf" | tail -n 1
+}
+
+time_re='\([01][0-9]\|2[0-3]\):[0-5][0-9]'
+value=$(read_value enabled '[01]')
+[ -z "$value" ] || enabled=$value
+value=$(read_value temperature '[0-9]\{1,5\}')
+if [ -n "$value" ]; then
+	if [ "$value" -lt 2500 ]; then value=2500; fi
+	if [ "$value" -gt 6000 ]; then value=6000; fi
+	temperature=$value
+fi
+value=$(read_value from "$time_re")
+[ -z "$value" ] || from=$value
+value=$(read_value to "$time_re")
+[ -z "$value" ] || to=$value
+
+if [ "$enabled" != 1 ]; then
+	exit 0
+fi
+if [ "$from" = "$to" ]; then
+	echo "tarsier-night-light: the warm period is empty (from = to)" >&2
+	exit 0
+fi
+if ! command -v wlsunset >/dev/null 2>&1; then
+	echo "tarsier-night-light: wlsunset is not installed" >&2
+	exit 0
+fi
+
+# wlsunset names the warm period's start "sunset" (-s) and its end
+# "sunrise" (-S); -d is the length of each fade, in seconds.
+exec wlsunset -t "$temperature" -T 6500 -s "$from" -S "$to" -d 1800

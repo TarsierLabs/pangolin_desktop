@@ -1,0 +1,16 @@
+# Tarsier live system. The live user ("user", created by live-config at
+# boot) is logged in once without a password; after logging out, the
+# Tarsier login screen appears (the live user's password is "live").
+# An installed system uses /usr/share/tarsier/greetd/config.toml, which
+# has no automatic login.
+
+[terminal]
+vt = 7
+
+[initial_session]
+command = "tarsier-session"
+user = "user"
+
+[default_session]
+command = "/usr/lib/tarsier/tarsier-greeter"
+user = "_greetd"

@@ -1,0 +1,27 @@
+name: yatl_flutter
+description: A new Flutter package project.
+version: 0.0.1
+homepage:
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+  flutter: ">=3.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  
+  intl: ^0.20.2
+  path: ^1.9.1
+  yatl:
+    path: ../yatl
+    #git:
+    #  url: https://github.com/HrX03/yatl
+    #  path: yatl
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:

@@ -1,0 +1,32 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# desktop-file-validate FILE..., accepting two deliberate deviations:
+#
+# * "DesktopNames" in a wayland-sessions file: display managers (GDM, greetd
+#   greeters) read it to set XDG_CURRENT_DESKTOP, but the Desktop Entry spec
+#   does not list it;
+# * "Tarsier" in OnlyShowIn/NotShowIn: XDG_CURRENT_DESKTOP is "Tarsier", and
+#   only freedesktop-registered names may appear there without "X-".
+#
+# Every other error fails. Hints and warnings are shown but do not fail.
+set -u
+
+command -v desktop-file-validate >/dev/null 2>&1 || {
+	echo "validate-desktop-files: desktop-file-validate not installed (desktop-file-utils), skipping" >&2
+	exit 0
+}
+
+out=$(desktop-file-validate "$@" 2>&1 |
+	grep -v 'error: file contains key "DesktopNames" in group "Desktop Entry"' |
+	grep -v 'error: value "[^"]*" for key "\(Only\|Not\)ShowIn" in group "Desktop Entry" contains an unregistered value "Tarsier"')
+[ -n "$out" ] && printf '%s\n' "$out"
+
+errors=$(printf '%s\n' "$out" | grep ': error: ')
+if [ -n "$errors" ]; then
+	echo "validate-desktop-files: errors:" >&2
+	printf '%s\n' "$errors" >&2
+	exit 1
+fi
+exit 0

@@ -1,0 +1,36 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Signs a release's checksums with the Tarsier release key:
+#
+#   TARSIER_SIGNING_KEY=<fingerprint> distro/sign-release DIR
+#
+# DIR holds the release files (ISO, .deb). SHA256SUMS is written for all of
+# them and signed as SHA256SUMS.gpg (detached, ASCII-armoured). Users check
+# a download with:
+#   gpg --verify SHA256SUMS.gpg SHA256SUMS && sha256sum -c --ignore-missing SHA256SUMS
+set -eu
+
+[ $# -eq 1 ] || { echo "usage: sign-release DIR" >&2; exit 2; }
+dir=$1
+key=${TARSIER_SIGNING_KEY:?sign-release: set TARSIER_SIGNING_KEY to the signing key fingerprint}
+if ! printf '%s\n' "$key" | grep -Eqx '[0-9A-Fa-f]{40}'; then
+	echo "sign-release: TARSIER_SIGNING_KEY must be a 40-digit fingerprint" >&2
+	exit 1
+fi
+
+cd "$dir"
+set -- *.iso *.deb
+files=""
+for f in "$@"; do
+	[ -e "$f" ] && files="$files $f"
+done
+[ -n "$files" ] || { echo "sign-release: no .iso or .deb in $dir" >&2; exit 1; }
+
+# shellcheck disable=SC2086 # file names come from the glob above
+sha256sum $files >SHA256SUMS
+rm -f SHA256SUMS.gpg
+gpg --batch --yes --local-user "$key" --armor --detach-sign --output SHA256SUMS.gpg SHA256SUMS
+gpg --batch --verify SHA256SUMS.gpg SHA256SUMS
+echo "sign-release: signed SHA256SUMS in $dir"

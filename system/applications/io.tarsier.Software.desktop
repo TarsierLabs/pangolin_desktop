@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Software
+GenericName=Software Center
+Comment=Find, install and remove apps
+Exec=tarsier-software
+TryExec=tarsier-software
+Icon=system-software-install
+Terminal=false
+Categories=System;PackageManager;
+Keywords=app;apps;store;install;remove;package;flatpak;flathub;debian;
+OnlyShowIn=Tarsier;
+StartupNotify=false

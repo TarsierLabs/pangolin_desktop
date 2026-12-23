@@ -1,0 +1,29 @@
+Building the tarsier-desktop package
+====================================
+
+The shell is a Flutter application. Flutter is not packaged in Debian, so
+the package cannot be built in a clean chroot (sbuild, pbuilder) from the
+source alone. Build it on Debian 13 with the Flutter SDK on PATH:
+
+    sudo apt install build-essential debhelper devscripts lintian \
+        clang cmake ninja-build pkg-config libgtk-3-dev \
+        libgtk-layer-shell-dev libwayland-dev liblzma-dev libxml2-utils
+    flutter pub get
+    dpkg-buildpackage -us -uc -b      # or: make deb
+    lintian ../tarsier-desktop_*.deb ../plymouth-theme-tarsier_*.deb
+
+It builds two packages: tarsier-desktop (the shell, the session and the
+login screen) and plymouth-theme-tarsier (the boot splash, arch: all).
+The live ISO is built from them with distro/build-iso (distro/README.md).
+
+debian/rules runs "flutter build linux --release" with
+TARSIER_REQUIRE_LAYER_SHELL=1, so a machine without gtk-layer-shell fails
+instead of producing a shell that cannot be a panel. If the bundle in
+build/linux/<arch>/release/bundle already exists, it is packaged as it is.
+
+The files are installed by "make install-session", the same target used
+for development installs, so the package and a development install never
+differ.
+
+Versions follow the YYYY.MM scheme described in docs/RELEASING.md; check
+the changelog with tool/tarsier-version.
