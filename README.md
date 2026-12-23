@@ -25,12 +25,14 @@ Taken from a real Tarsier session on Debian 13 (labwc, 1280×800) in VirtualBox.
 |---|---|
 | ![Desktop with icons and the taskbar](docs/screenshots/desktop.png) | ![Welcome screen on first login](docs/screenshots/welcome.png) |
 | **Desktop:** icons, workspaces and the taskbar | **Welcome** on first login |
-| ![Launcher with categories and favourites](docs/screenshots/launcher.png) | ![Quick settings panel](docs/screenshots/quick-settings.png) |
-| **Launcher:** search, categories, favourites | **Quick settings** |
-| ![Settings, Appearance page](docs/screenshots/settings.png) | ![Settings in dark mode](docs/screenshots/settings-dark.png) |
-| **Settings › Appearance:** accent, taskbar, themes | **Dark mode** |
-| ![Files app](docs/screenshots/files.png) | ![greetd login screen](docs/screenshots/login.png) |
-| **Files** | **Login screen** (greetd) |
+| ![Launcher with categories and favourites](docs/screenshots/launcher.png) | ![Launcher search results](docs/screenshots/launcher-search.png) |
+| **Launcher:** categories, favourites, recents | **Launcher search** |
+| ![Quick settings panel](docs/screenshots/quick-settings.png) | ![Settings, Appearance page](docs/screenshots/settings.png) |
+| **Quick settings** | **Settings › Appearance:** accent, taskbar, themes |
+| ![Settings in dark mode](docs/screenshots/settings-dark.png) | ![Files app](docs/screenshots/files.png) |
+| **Dark mode** | **Files** |
+| ![greetd login screen](docs/screenshots/login.png) | |
+| **Login screen** (greetd) | |
 
 ## Documentation
 
