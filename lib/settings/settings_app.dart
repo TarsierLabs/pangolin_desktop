@@ -39,6 +39,7 @@ import 'package:pangolin/settings/pages/privacy_page.dart';
 import 'package:pangolin/settings/pages/sound_page.dart';
 import 'package:pangolin/settings/pages/updates_page.dart';
 import 'package:pangolin/settings/pages/users_page.dart';
+import 'package:pangolin/settings/settings_sidebar.dart';
 import 'package:pangolin/utils/other/logging.dart';
 import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/branding/tarsier_logo.dart';
@@ -136,6 +137,7 @@ class SettingsApp extends StatefulWidget {
 class _SettingsAppState extends State<SettingsApp> {
   late final AppearanceController _appearance = AppearanceController(widget.backends.appearance)..start();
   late SettingsPageId _page = widget.initialPage;
+  late bool _compact = widget.backends.sidebarPrefs?.loadCompact() ?? false;
 
   @override
   void initState() {
@@ -158,6 +160,11 @@ class _SettingsAppState extends State<SettingsApp> {
       _appearance.refresh();
     }
     setState(() => _page = page);
+  }
+
+  void _setCompact(bool compact) {
+    setState(() => _compact = compact);
+    widget.backends.sidebarPrefs?.saveCompact(compact);
   }
 
   @override
@@ -190,7 +197,12 @@ class _SettingsAppState extends State<SettingsApp> {
                 body: Row(
                   children: [
                     FocusTraversalGroup(
-                      child: _Sidebar(selected: _page, onSelected: _select),
+                      child: SettingsSidebar(
+                        selected: _page,
+                        onSelected: _select,
+                        compact: _compact,
+                        onCompactChanged: _setCompact,
+                      ),
                     ),
                     const VerticalDivider(width: 1),
                     Expanded(
@@ -228,40 +240,4 @@ class _SettingsAppState extends State<SettingsApp> {
         SettingsPageId.updates => const UpdatesPage(),
         SettingsPageId.about => const AboutPage(),
       };
-}
-
-class _Sidebar extends StatelessWidget {
-  final SettingsPageId selected;
-  final ValueChanged<SettingsPageId> onSelected;
-
-  const _Sidebar({required this.selected, required this.onSelected});
-
-  @override
-  Widget build(BuildContext context) {
-    // Wider with larger text, so labels are not cut off; at most 40 % of
-    // the window, and wrapping beyond that.
-    final double width =
-        MediaQuery.textScalerOf(context).scale(240).clamp(240.0, MediaQuery.sizeOf(context).width * 0.4);
-    return SizedBox(
-      width: width,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        children: [
-          for (final SettingsPageId page in SettingsPageId.values)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 2),
-              child: ListTile(
-                leading: Icon(page.icon),
-                title: Text(page.label),
-                selected: page == selected,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                onTap: () => onSelected(page),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
 }

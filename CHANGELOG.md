@@ -6,6 +6,24 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Settings sidebar search and compact view (branch `feature/settings-sidebar`)
+
+**Added**
+- A **search field** at the top of the Settings sidebar filters the pages
+  by name and by keywords ("wifi" finds Network, "night light" Display,
+  "microphone" Sound, "lid" Power & Lock). Enter opens the first match;
+  Escape or the clear button shows every page again.
+- A **compact view** toggle next to it: icons only, with the page name as
+  a tooltip and for screen readers. In compact view the search button
+  brings the names back with the field focused. The choice is kept in
+  `~/.config/tarsier/settings-app.conf`.
+- Settings › Sound rows are compact too: icon, label and description on
+  the left, the controls on the right (branch `feature/sound-devices`).
+
+**Tests:** `test/settings/settings_sidebar_test.dart` (search, Enter,
+Escape, no match, compact view and its search button, the saved choice);
+the Tab-order test now starts with the search field and the toggle.
+Checked on the Debian 13 VM.
 ### Sound devices (branch `feature/sound-devices`)
 
 **Added**

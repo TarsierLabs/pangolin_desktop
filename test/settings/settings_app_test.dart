@@ -75,6 +75,13 @@ void main() {
 
       await tester.pumpWidget(const SettingsApp(backends: SettingsBackends.none, initialPage: SettingsPageId.display));
       await tester.pump();
+      // First the search field, then the compact-view toggle.
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.debugLabel, 'Search settings');
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<Tooltip>()?.message, 'Compact sidebar');
       final List<String> visited = [];
       for (int i = 0; i < SettingsPageId.values.length; i++) {
         await tester.sendKeyEvent(LogicalKeyboardKey.tab);
@@ -95,6 +102,7 @@ void main() {
       expect(find.textContaining('NetworkManager is not running'), findsOneWidget);
 
       Future<void> open(String label) async {
+        await tester.ensureVisible(find.widgetWithText(ListTile, label).first);
         await tester.tap(find.widgetWithText(ListTile, label).first);
         await tester.pump();
       }

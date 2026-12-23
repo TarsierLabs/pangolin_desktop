@@ -35,6 +35,7 @@ import 'package:pangolin/core/session/session_controller.dart';
 import 'package:pangolin/core/system/system_info.dart';
 import 'package:pangolin/core/time/timedate_client.dart';
 import 'package:pangolin/core/updates/packagekit.dart';
+import 'package:pangolin/settings/settings_sidebar.dart';
 import 'package:path/path.dart' as p;
 import 'package:xdg_directories/xdg_directories.dart' as xdg;
 
@@ -55,6 +56,9 @@ class SettingsBackends {
 
   /// Devices, volumes and streams (PipeWire: pw-dump and wpctl).
   final PipeWireAudio? sound;
+
+  /// Remembers the sidebar's compact view.
+  final SidebarPrefsStore? sidebarPrefs;
   final InputConfigStore? input;
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
@@ -83,6 +87,7 @@ class SettingsBackends {
     this.outputs,
     this.nightLight,
     this.sound,
+    this.sidebarPrefs,
     this.input,
     this.packageKit,
     this.firewall,
@@ -129,6 +134,7 @@ class SettingsBackends {
         pathEnv: env['PATH'],
       ),
       sound: PipeWireAudio(pathEnv: env['PATH']),
+      sidebarPrefs: SidebarPrefsStore(configDir),
       input: InputConfigStore(
         configDir: configDir,
         runner: const SystemProcessRunner(),
