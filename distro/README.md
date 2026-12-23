@@ -38,6 +38,18 @@ by Microsoft's UEFI CA (shim), that the BIOS loader, the kernel and the
 image are present, and that the image has the shell, the greeter, the
 theme and greetd enabled. The ISO is kept as an artifact for 7 days.
 
+## Write a USB drive
+
+```sh
+sudo distro/write-usb out/tarsier-desktop-<version>-amd64.iso /dev/sdX
+```
+
+The target must be a whole disk that is removable or on USB, with nothing
+mounted, not holding the running system, and at least as large as the ISO;
+its name must be typed again (`-y` skips only that question). The drive is
+read back and compared with the ISO. Windows and macOS: see the top-level
+[README](../README.md#2-write-it-to-a-usb-drive).
+
 ## Try it
 
 ```sh
@@ -122,3 +134,5 @@ offer the packages from it, and refuse it once its index is changed.
 | `publish-repo` | Adds packages to the signed APT repository |
 | `repo-sources` | Prints the APT source (deb822, `Signed-By`) for the repository |
 | `sign-release` | Writes and signs `SHA256SUMS` for a release |
+| `write-usb` | Writes the ISO to a USB flash drive, with safety checks and read-back verification |
+| `test-write-usb` | Tests `write-usb` against a loop device (root; run in CI) |

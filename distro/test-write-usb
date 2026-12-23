@@ -1,0 +1,98 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Tests distro/write-usb, as root (it needs a loop device):
+#
+#   sudo distro/test-write-usb
+#
+# A loop device stands in for the flash drive. A stand-in lsblk (first in
+# PATH) describes it as the test needs: a USB disk, an internal disk, a
+# partition, mounted. The real lsblk is never asked about the loop device.
+set -eu
+
+[ "$(id -u)" -eq 0 ] || { echo "test-write-usb: run as root" >&2; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
+tmp=$(mktemp -d)
+loop=""
+cleanup() {
+	[ -n "$loop" ] && losetup -d "$loop"
+	rm -rf "$tmp"
+}
+trap cleanup EXIT
+
+# The "ISO": 6 MiB of random data; the "drive": 16 MiB, zeroed.
+head -c 6291456 /dev/urandom >"$tmp/test.iso"
+truncate -s 16M "$tmp/drive.img"
+loop=$(losetup --find --show "$tmp/drive.img")
+
+mkdir "$tmp/bin"
+cat >"$tmp/bin/lsblk" <<'EOF'
+#!/bin/sh
+# Answers only the queries write-usb makes, from FAKE_* variables.
+opts=$1 dev=${3:-$2}
+case "$opts $2" in
+"-dnpo NAME") echo "$dev" ;;
+"-dno TYPE") echo "${FAKE_TYPE:-disk}" ;;
+"-dno RM") echo "${FAKE_RM:-0}" ;;
+"-dno TRAN") echo "${FAKE_TRAN:-}" ;;
+"-dnbo SIZE") echo "${FAKE_SIZE:-$(blockdev --getsize64 "$dev")}" ;;
+"-nrpo MOUNTPOINTS") echo "${FAKE_MOUNT:-}" ;;
+"-nrpo NAME,MOUNTPOINTS") echo "${dev}1 ${FAKE_MOUNT:-}" ;;
+"-nrpo NAME") echo "$dev" ;;
+"-do NAME,SIZE,TRAN,RM,MODEL") echo "$dev 16M ${FAKE_TRAN:-} ${FAKE_RM:-0} Test drive" ;;
+*) echo "fake lsblk: unexpected: $*" >&2; exit 1 ;;
+esac
+EOF
+cat >"$tmp/bin/findmnt" <<'EOF'
+#!/bin/sh
+echo "${FAKE_ROOT:-/dev/nvme0n1p2}"
+EOF
+chmod +x "$tmp/bin/lsblk" "$tmp/bin/findmnt"
+
+fails=0
+pass() { echo "ok   - $1"; }
+fail() { echo "FAIL - $1" >&2; fails=$((fails + 1)); }
+
+untouched() { cmp -s -n 6291456 /dev/zero "$loop"; }
+written() { cmp -s -n 6291456 "$tmp/test.iso" "$loop"; }
+
+# run NAME EXPECT(ok|refused) INPUT [VAR=value...] -- [write-usb args]
+run() {
+	label=$1 expect=$2 input=$3
+	shift 3
+	envs=""
+	while [ "$1" != "--" ]; do
+		envs="$envs $1"
+		shift
+	done
+	shift
+	if printf '%s\n' "$input" | env PATH="$tmp/bin:$PATH" $envs sh "$here/write-usb" "$@" >"$tmp/out" 2>&1; then
+		got=ok
+	else
+		got=refused
+	fi
+	if [ "$got" = "$expect" ]; then pass "$label"; else fail "$label (got $got)"; cat "$tmp/out" >&2; fi
+}
+
+run "internal disk is refused" refused "$loop" FAKE_RM=0 FAKE_TRAN=sata -- "$tmp/test.iso" "$loop"
+untouched && pass "internal disk untouched" || fail "internal disk was written"
+run "partition is refused" refused "$loop" FAKE_TYPE=part FAKE_TRAN=usb -- "$tmp/test.iso" "$loop"
+run "mounted drive is refused" refused "$loop" FAKE_TRAN=usb FAKE_MOUNT=/media/stick -- "$tmp/test.iso" "$loop"
+run "running system's disk is refused" refused "$loop" FAKE_TRAN=usb "FAKE_ROOT=$loop" -- "$tmp/test.iso" "$loop"
+run "too small drive is refused" refused "$loop" FAKE_TRAN=usb FAKE_SIZE=1048576 -- "$tmp/test.iso" "$loop"
+run "wrong confirmation is refused" refused "sda" FAKE_TRAN=usb -- "$tmp/test.iso" "$loop"
+run "missing ISO is refused" refused "$loop" FAKE_TRAN=usb -- "$tmp/none.iso" "$loop"
+run "a regular file is refused" refused "" FAKE_TRAN=usb -- "$tmp/test.iso" "$tmp/drive.img"
+untouched && pass "nothing written so far" || fail "a refused run wrote to the drive"
+
+run "USB drive, confirmed: written" ok "$loop" FAKE_TRAN=usb -- "$tmp/test.iso" "$loop"
+written && pass "drive holds the ISO" || fail "drive does not hold the ISO"
+
+dd if=/dev/zero of="$loop" bs=1M count=6 conv=fsync status=none
+run "removable drive with -y: written" ok "" FAKE_RM=1 -- -y "$tmp/test.iso" "$loop"
+written && pass "drive holds the ISO (-y)" || fail "drive does not hold the ISO (-y)"
+run "usage error without a device" refused "" -- "$tmp/test.iso"
+
+[ "$fails" -eq 0 ] || { echo "test-write-usb: $fails failed" >&2; exit 1; }
+echo "test-write-usb: all passed"

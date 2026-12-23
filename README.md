@@ -43,6 +43,101 @@ flutter build linux --release     # the bundle that `make install-session` insta
 make deb                          # Debian packages (on Debian 13)
 ```
 
+## Install from a USB flash drive
+
+Tarsier installs from a bootable **ISO image**. The ISO is a *hybrid*
+image, so the same file works as a USB drive, a DVD or a virtual machine
+disc; you do not need a separate `.img` file. It boots on BIOS and UEFI
+PCs, also with Secure Boot on. It starts a live Tarsier session with an
+**Install Tarsier** launcher entry (the Calamares installer). Only amd64
+(64-bit x86) is built for now.
+
+### 1. Get the ISO
+
+**From CI (no build needed).** On GitHub, open *Actions › Live ISO*, choose
+*Run workflow*, and when it finishes download the `tarsier-desktop-iso`
+artifact (kept 7 days). Releases also attach the ISO.
+
+**Or build it yourself** on Debian 13 (trixie), amd64: a PC or a virtual
+machine with Flutter installed, about 10 GB free in `/var/tmp`, and an
+Internet connection (the build downloads Debian packages). It takes about
+half an hour.
+
+```sh
+# Debian packages of Tarsier (tarsier-desktop, plymouth-theme-tarsier)
+make deb
+mkdir -p debs && mv ../tarsier-desktop_*.deb ../plymouth-theme-tarsier_*.deb debs/
+
+# The ISO, with live-build, as root
+sudo apt install live-build
+sudo distro/build-iso debs out
+
+# Check it
+cd out && sha256sum -c SHA256SUMS
+```
+
+The result is `out/tarsier-desktop-<version>-amd64.iso`. CI runs the same
+build in a privileged `debian:trixie` container
+([.github/workflows/iso.yml](.github/workflows/iso.yml)), which you can
+also use on any Linux host with Docker or Podman:
+
+```sh
+docker run --rm --privileged -v "$PWD:/src" -w /src debian:trixie sh -c '
+  apt-get update &&
+  apt-get install -y --no-install-recommends live-build debootstrap xorriso squashfs-tools ca-certificates &&
+  sh distro/build-iso debs out'
+```
+
+To try the ISO before writing a drive, start it in a virtual machine
+(VirtualBox: a "Debian (64-bit)" VM with 4 GB of memory; QEMU commands are
+in [distro/README.md](distro/README.md#try-it)).
+
+### 2. Write it to a USB drive
+
+Use a drive of at least 2 GB (the ISO is about 1.5 GB). **Everything on it is erased.**
+
+**Linux.** Find the drive, then write with the guarded helper. It writes
+only to an unmounted removable or USB disk, asks you to type the device
+name again, and reads the drive back to check it:
+
+```sh
+lsblk -d -o NAME,SIZE,TRAN,RM,MODEL       # e.g. sdb  14.9G usb 1 SanDisk
+sudo distro/write-usb out/tarsier-desktop-<version>-amd64.iso /dev/sdb
+```
+
+Without the repository: `sudo dd if=tarsier-desktop-<version>-amd64.iso
+of=/dev/sdX bs=4M conv=fsync oflag=direct status=progress` (double-check
+`sdX`: dd does not ask). GNOME Disks (*Restore Disk Image*) also works.
+
+**Windows.** Use [Rufus](https://rufus.ie): select the drive and the ISO,
+press *Start*, and when Rufus asks how to write the image, choose
+**DD Image mode**. [balenaEtcher](https://etcher.balena.io) works too
+(*Flash from file*).
+
+**macOS.**
+
+```sh
+diskutil list                              # find the drive, e.g. /dev/disk4
+diskutil unmountDisk /dev/disk4
+sudo dd if=tarsier-desktop-<version>-amd64.iso of=/dev/rdisk4 bs=4m
+diskutil eject /dev/disk4
+```
+
+### 3. Boot and install
+
+1. Plug the drive in and start the PC. Open the boot menu (often F12, F11,
+   F10, Esc or F8, depending on the maker) and choose the USB drive; its
+   UEFI entry if there are two.
+2. The live session logs in by itself (user `user`, password `live`).
+3. Open the launcher and start **Install Tarsier**. Choose the language,
+   time zone, keyboard, disk (erase, alongside another system, or manual;
+   encryption optional) and your account.
+4. Restart and remove the drive when asked.
+
+Secure Boot can stay on. The installer downloads nothing. See
+[distro/README.md](distro/README.md) for what the installer does and for
+the APT repository that keeps installed systems updated.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -43,6 +43,12 @@ cleanup() {
 trap cleanup EXIT
 
 cp -a "$here/live/." "$work/"
+# live-build runs auto/config and the hooks only when they are executable;
+# a checkout or archive that lost the modes would otherwise build a
+# default (Debian testing) image without saying so.
+chmod +x "$work"/auto/* "$work"/config/hooks/normal/*.hook.* \
+	"$work/config/includes.chroot/usr/local/bin/tarsier-install" \
+	"$work/config/includes.chroot/usr/local/lib/tarsier-installer/finish-install"
 sed -i "s/@TARSIER_VERSION@/$version/g" "$work/config/includes.chroot/etc/calamares/branding/tarsier/branding.desc"
 
 # The Tarsier APT repository (distro/publish-repo), so installed systems
@@ -72,6 +78,8 @@ done
 
 cd "$work"
 TARSIER_VERSION=$version lb config
+grep -qx 'LB_DISTRIBUTION="trixie"' config/bootstrap ||
+	{ echo "build-iso: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }
 lb build 2>&1 | tee build.log
 # tee hides lb's status: check the result instead.
 set -- ./*.iso

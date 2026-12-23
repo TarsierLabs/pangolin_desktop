@@ -40,6 +40,10 @@ jobs:
         with:
           name: tarsier-desktop-deb
           path: debs
+      - name: Test the USB writer
+        # Writes to a loop device only; refusals for internal, mounted,
+        # too small and unconfirmed drives.
+        run: sh distro/test-write-usb
       - name: Build the ISO
         run: sh distro/build-iso debs out
       - name: Check the boot files
@@ -47,8 +51,9 @@ jobs:
           iso=$(ls out/*.iso)
           ls -l "$iso"
           (cd out && sha256sum -c SHA256SUMS)
-          # The EFI directory's case differs between live-build versions.
-          efidir=$(xorriso -indev "$iso" -find / -iname bootx64.efi 2>/dev/null | head -n 1 | tr -d "'" | xargs dirname)
+          # The EFI directory's case differs between live-build versions,
+          # and xorriso's -find has no -iname: match case-insensitively here.
+          efidir=$(xorriso -indev "$iso" -find / -type f 2>/dev/null | tr -d "'" | grep -i '/bootx64\.efi$' | head -n 1 | xargs dirname)
           test -n "$efidir"
           xorriso -osirrox on -indev "$iso" -extract "$efidir" efi -extract /live live -extract /isolinux isolinux
           ls -l efi live isolinux
@@ -60,6 +65,12 @@ jobs:
           # Kernel and initramfs: plain or versioned names, by live-build version.
           ls live/vmlinuz* live/initrd.img* >/dev/null
           test -f live/filesystem.squashfs
+          # USB: a hybrid image (MBR boot signature, and an EFI partition
+          # in its partition table), so it boots when written to a drive.
+          test "$(od -An -tx1 -j510 -N2 "$iso" | tr -d ' ')" = 55aa
+          apt-get install -y --no-install-recommends fdisk
+          fdisk -l "$iso"
+          fdisk -l "$iso" | grep -qiE 'EFI|ef '
       - name: Check the image contents
         run: |
           sq=live/filesystem.squashfs
@@ -82,6 +93,8 @@ jobs:
           grep -Eq 'squashfs-root/usr/local/lib/tarsier-installer/debs/grub-pc_.*\.deb$' files.txt
           grep -Eq 'squashfs-root/usr/local/lib/tarsier-installer/debs/grub-efi-amd64_.*\.deb$' files.txt
           grep -Eq 'squashfs-root/usr/lib/shim/shimx64.efi.signed' files.txt
+          # Only "Install Tarsier" shows in the launcher, not Calamares' own entry.
+          unsquashfs -cat "$sq" usr/share/applications/calamares.desktop | grep -qx 'NoDisplay=true'
           # The version was filled in, and every Calamares file is valid YAML.
           rm -rf cal && unsquashfs -q -d cal "$sq" etc/calamares
           if grep -r '@TARSIER_VERSION@' cal; then exit 1; fi

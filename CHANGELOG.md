@@ -6,6 +6,59 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Bootable USB image (branch `feature/bootable-image`)
+
+**Added**
+- **README › Install from a USB flash drive**: how to get the ISO (the CI
+  artifact, a Debian 13 build, or the same build in a `debian:trixie`
+  container), write it to a USB drive on Linux, Windows (Rufus in DD mode,
+  balenaEtcher) and macOS, boot it, and install.
+- `distro/write-usb`: writes the ISO to a USB drive. It refuses anything
+  that is not a whole removable or USB disk, a drive with mounted
+  partitions, the disk the running system is on, and a drive smaller than
+  the ISO. It asks for the device name to be typed again, then reads the
+  drive back and compares it with the ISO.
+- `distro/test-write-usb`, run in the Live ISO workflow: each refusal and
+  two real writes, against a loop device.
+- The Live ISO workflow now also checks that the ISO is a hybrid image (MBR
+  boot signature and an EFI partition), so it boots from a USB drive.
+
+**Fixed**
+- `build-iso` makes `auto/config`, the hooks and the installer scripts
+  executable in its working copy. It now stops if live-build did not apply
+  the configuration. A checkout or archive that had lost the modes used to
+  build a default Debian *testing* image without any warning.
+- The Live ISO workflow's boot-file check failed: Debian 13's `xorriso`
+  has no `-find -iname`. The EFI loader is now found with a
+  case-insensitive match on the file list.
+- The live session listed two installers ("Install System" from Calamares
+  and "Install Tarsier"). Only "Install Tarsier" shows now.
+
+**Files:** `README.md`, `distro/write-usb`, `distro/test-write-usb`,
+`distro/build-iso`, `distro/live/config/hooks/normal/9000-tarsier.hook.chroot`,
+`distro/README.md`, `.github/workflows/iso.yml`,
+`docs/FEATURE_GAP_ANALYSIS.md`.
+
+**Tests:** on the Debian 13 VM:
+- `distro/test-write-usb` passed (15 checks);
+- `distro/build-iso` built `tarsier-desktop-2026.12~dev1-amd64.iso`
+  (1.5 GB), which passed the workflow's checks (checksum; MBR `55aa`; EFI
+  partition; shim signed by the Microsoft UEFI CA 2011; GRUB, isolinux,
+  kernel, squashfs; Debian 13 trixie; shell, greeter, desktop service,
+  installer and GRUB packages present; `Theme=tarsier`).
+
+The ISO was booted in a new VirtualBox VM with UEFI firmware: GRUB menu,
+Tarsier splash, the live session logged in automatically, and **Install
+Tarsier** opened the branded Calamares welcome page.
+
+**Known issues:**
+- A full installation to disk from this ISO was not run in this pass.
+- The boot menus (GRUB, isolinux) use live-build's default look, not
+  Tarsier branding.
+- amd64 only.
+- Writing a physical USB drive was not tested: the VM has none. The writer
+  was tested against a loop device.
+
 ### Taskbar position and auto-hide (branch `feature/dock-position`)
 
 **Added**
