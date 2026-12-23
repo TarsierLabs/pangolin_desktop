@@ -20,6 +20,7 @@ import 'package:flutter/material.dart';
 import 'package:pangolin/core/display/outputs.dart';
 import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/settings/backends.dart';
+import 'package:pangolin/settings/night_light_section.dart';
 import 'package:pangolin/settings/widgets.dart';
 
 /// Seconds before an unconfirmed display change is undone.
@@ -178,6 +179,7 @@ class _DisplayPageState extends State<DisplayPage> {
                   ),
               ],
             ),
+            const NightLightSection(),
           ],
         );
       },
@@ -264,7 +266,7 @@ class _DisplayPageState extends State<DisplayPage> {
         ListTile(
           leading: Icon(o.builtIn ? Icons.laptop_rounded : Icons.monitor_rounded),
           title: Text(o.name),
-          subtitle: o.description.isEmpty ? null : Text(o.description),
+          subtitle: o.detail.isEmpty ? null : Text(o.detail),
           trailing: multiple
               ? Row(
                   mainAxisSize: MainAxisSize.min,

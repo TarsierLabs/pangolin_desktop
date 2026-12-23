@@ -23,6 +23,7 @@ import 'package:pangolin/core/accounts/accounts_client.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/core/apps/mime_apps.dart';
 import 'package:pangolin/core/dbus/bus.dart';
+import 'package:pangolin/core/display/night_light.dart';
 import 'package:pangolin/core/display/outputs.dart';
 import 'package:pangolin/core/firewall/firewalld.dart';
 import 'package:pangolin/core/input/input_config.dart';
@@ -49,6 +50,7 @@ class SettingsBackends {
   final AccountsClient? accounts;
   final MimeAppsStore? mimeApps;
   final OutputManager? outputs;
+  final NightLightStore? nightLight;
   final InputConfigStore? input;
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
@@ -75,6 +77,7 @@ class SettingsBackends {
     this.accounts,
     this.mimeApps,
     this.outputs,
+    this.nightLight,
     this.input,
     this.packageKit,
     this.firewall,
@@ -113,6 +116,11 @@ class SettingsBackends {
       outputs: OutputManager(
         runner: const SystemProcessRunner(),
         configDir: configDir,
+        pathEnv: env['PATH'],
+      ),
+      nightLight: NightLightStore(
+        configDir: configDir,
+        runner: const SystemProcessRunner(),
         pathEnv: env['PATH'],
       ),
       input: InputConfigStore(

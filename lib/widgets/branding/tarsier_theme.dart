@@ -147,6 +147,13 @@ ThemeData _withTarsierShapes(ThemeData theme) {
     dialogTheme: theme.dialogTheme.copyWith(
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(windowCornerRadius))),
     ),
+    // The pickers are dialogs too, but take their shape from their own themes.
+    timePickerTheme: theme.timePickerTheme.copyWith(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(windowCornerRadius))),
+    ),
+    datePickerTheme: theme.datePickerTheme.copyWith(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(windowCornerRadius))),
+    ),
     filledButtonTheme: FilledButtonThemeData(style: shaped(theme.filledButtonTheme.style)),
     elevatedButtonTheme: ElevatedButtonThemeData(style: shaped(theme.elevatedButtonTheme.style)),
     outlinedButtonTheme: OutlinedButtonThemeData(style: shaped(theme.outlinedButtonTheme.style)),

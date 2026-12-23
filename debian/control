@@ -54,6 +54,7 @@ Recommends: pipewire,
             orca,
             at-spi2-core,
             adwaita-icon-theme-legacy,
+            wlsunset,
 # Not recommended: greetd would compete with an installed display manager.
 Suggests: greetd,
           cage,

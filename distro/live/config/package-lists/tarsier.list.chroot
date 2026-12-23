@@ -31,6 +31,8 @@ xdg-user-dirs
 # Full-colour icons that Adwaita 47+ moved out (dialog-*, preferences-*,
 # application-x-executable), still named by many applications.
 adwaita-icon-theme-legacy
+# Night light (Settings › Display).
+wlsunset
 
 # Firmware for common Wi-Fi, GPU and CPU hardware (non-free-firmware)
 firmware-linux

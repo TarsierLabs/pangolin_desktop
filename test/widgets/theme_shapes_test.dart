@@ -18,6 +18,8 @@ void main() {
         const BorderRadius button = BorderRadius.all(Radius.circular(buttonCornerRadius));
 
         expect(_radius(t.dialogTheme.shape), window);
+        expect(_radius(t.timePickerTheme.shape), window);
+        expect(_radius(t.datePickerTheme.shape), window);
         for (final ButtonStyle? style in [
           t.filledButtonTheme.style,
           t.elevatedButtonTheme.style,

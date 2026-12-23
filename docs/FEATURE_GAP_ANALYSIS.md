@@ -56,7 +56,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Appearance: icons, fonts, cursors, animations | ❌ | `org.gnome.desktop.interface` GSettings, `xdg-desktop-portal` Settings |
 | Dock / panel customisation | ❌ | Tarsier settings schema |
 | Display: resolution, refresh, scale, rotation, primary, multi-monitor | 🟡 *(S)* | **M5.2:** `wlr-randr` (`wlr-output-management`): mode, scale, rotation, on/off, left-to-right order; 15 s confirmation; saved and applied at login; **M5.3:** re-applied when monitors are plugged in or out. No free positioning or primary yet. |
-| Night light | ❌ | `wlr-gamma-control` or compositor built-in |
+| Night light | ✅ | Settings › Display: on/off, warmth, hours; wlsunset over `wlr-gamma-control` (`tarsier-night-light.service`) |
 | Network: Ethernet, Wi-Fi, saved, VPN, proxy, DNS | 🟡 | Quick settings: Wi-Fi on/off, scan, connect (open/WPA2/WPA3, saved profiles) over NetworkManager D-Bus (M3). **M5.1 Settings:** same plus airplane mode and status. **M5.3:** Enterprise (PEAP/TTLS, server certificate always validated, domain required) and hidden networks. EAP-TLS, saved-connection editor, VPN, proxy, DNS ❌. |
 | Bluetooth | 🟡 | Adapter power and paired/connected device list over BlueZ D-Bus (M3). **M5.1 Settings:** connect/disconnect/forget. **M5.3:** discovery and pairing, with Settings as `org.bluez.Agent1` while its Bluetooth page is open. |
 | Keyboard, mouse, touchpad | 🟡 *(S)* | **M5.3:** layout and variant, Caps Lock, Compose, repeat; tap, natural scrolling, disable while typing, pointer speed, left-handed. Written by `tarsier-labwc-config` into a per-session labwc directory. No layout switching or per-device settings. |

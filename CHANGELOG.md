@@ -6,6 +6,37 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Night light (branch `feature/night-light`)
+
+**Added**
+- **Settings › Display › Night light**: on/off, a warmth slider (6000 K to
+  2500 K) and the hours it is on (from/to, may cross midnight). Each change
+  is saved to `~/.config/tarsier/night-light.conf` and applied at once.
+- `system/libexec/tarsier-night-light` and `tarsier-night-light.service`
+  (part of `tarsier-session.target`) run **wlsunset** over
+  `wlr-gamma-control` with fixed sunset/sunrise times and a 30-minute
+  transition. The script parses the file with `sed` (never sources it) and
+  exits cleanly when night light is off, the hours are equal, or wlsunset is
+  missing. Settings restarts the unit after every change.
+- `debian/control` recommends `wlsunset`; the live image includes it.
+  Without it the section says what to install.
+
+**Fixed**
+- Display page: virtual outputs no longer show "(null) (null) (Virtual-1)";
+  wlroots' `(null)` placeholders for make and model are hidden.
+- The time and date pickers have the same 8 px corners as other dialogs.
+
+**Tests:** `test/core/display/night_light_test.dart` (file format, clamping,
+the warm period across midnight, saving and the unit restart, the
+section's states), `outputs_test.dart`, `theme_shapes_test.dart`. Checked on
+the Debian 13 VM: the switch starts and stops wlsunset ("setting
+temperature on output to 3000 K"), the slider and the time picker rewrite
+the file and restart it.
+
+**Known issues**
+- The VirtualBox screenshot does not show the gamma ramp, so the colour
+  change itself was only confirmed through wlsunset's log.
+
 ### Workspaces (branch `feature/workspaces`)
 
 **Added**

@@ -149,8 +149,15 @@ class OutputInfo {
 
   String get displayName {
     if (builtIn) return 'Built-in display';
-    final String m = [make, model].where((e) => e.isNotEmpty && e != 'Unknown').join(' ');
+    final String m = [make, model].where((e) => e.isNotEmpty && e != 'Unknown' && e != '(null)').join(' ');
     return m.isEmpty ? name : m;
+  }
+
+  /// [description] without wlroots' `(null)` placeholders for a missing
+  /// make or model; empty when nothing but the connector name is left.
+  String get detail {
+    final String d = description.replaceAll('(null)', '').replaceAll(RegExp(r'\s+'), ' ').trim();
+    return d == name || d == '($name)' ? '' : d;
   }
 
   OutputInfo withConfig(OutputConfig c) => OutputInfo(

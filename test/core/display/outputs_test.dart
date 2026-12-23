@@ -69,6 +69,20 @@ void main() {
     expect(o[1].displayName, 'DP-2'); // "Unknown" make/model
   });
 
+  test('virtual outputs hide the (null) make and model', () {
+    const OutputConfig c = OutputConfig(enabled: true);
+    const OutputInfo vm = OutputInfo(
+      name: 'Virtual-1',
+      description: '(null) (null) (Virtual-1)',
+      make: '(null)',
+      model: '(null)',
+      config: c,
+    );
+    expect(vm.displayName, 'Virtual-1');
+    expect(vm.detail, '');
+    expect(const OutputInfo(name: 'DP-1', description: 'Dell U2720Q (DP-1)', config: c).detail, 'Dell U2720Q (DP-1)');
+  });
+
   test('logical size follows rotation and scale', () {
     const OutputConfig c = OutputConfig(
       enabled: true,
