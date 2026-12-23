@@ -6,6 +6,39 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Sound devices (branch `feature/sound-devices`)
+
+**Added**
+- **Settings › Sound** shows the whole PipeWire graph: choose the output
+  and input device, set their volume and mute (the microphone included),
+  set the volume of and mute each application playing or recording, and
+  pick a sound card profile (only available ones; e.g. HDMI, output only,
+  off). The page re-reads the graph every 2 seconds while it is open, so
+  devices and applications come and go live.
+- `lib/core/audio/pipewire.dart`: `parsePwDump` reads `pw-dump`'s JSON
+  (nodes, cards with profiles and routes, the `default` metadata) and
+  `PipeWireAudio` changes it with fixed `wpctl` arguments (`set-default`,
+  `set-volume`, `set-mute`, `set-profile`) and integer ids from the graph.
+  Volumes use wpctl's cubic scale; for device nodes the card's active
+  route is authoritative, as in wpctl (a route mute does not show in the
+  node's own properties).
+- `debian/control` recommends `pipewire-bin` (pw-dump).
+
+**Changed**
+- Settings no longer starts the shell's `AudioService`; the Sound page
+  has its own `SoundController`.
+
+**Tests:** `test/core/audio/pipewire_test.dart` (fixture shaped like the
+VM's `pw-dump`: defaults, cubic volumes, route mute, streams, profiles,
+malformed input, the exact wpctl calls, the page's device switch, mute,
+profile menu and polling, slider writes). Checked on the Debian 13 VM:
+output volume, microphone mute and unmute, a pw-play stream's volume (kept
+by WirePlumber across restarts of the stream), and switching to an
+output-only profile, after which the input disappears.
+
+**Known issues**
+- Reading every 2 seconds rather than subscribing (`pw-dump --monitor`).
+- Moving one application to another device is not offered yet.
 ### Night light (branch `feature/night-light`)
 
 **Added**

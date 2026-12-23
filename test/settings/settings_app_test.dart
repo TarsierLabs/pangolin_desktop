@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/services/app_window.dart';
-import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/services/network.dart';
@@ -46,7 +45,6 @@ void main() {
       // On the test host the factories give the "unavailable" services.
       ServiceManager.registerService(const NetworkServiceFactory());
       ServiceManager.registerService(const BluetoothServiceFactory());
-      ServiceManager.registerService(const AudioServiceFactory());
       ServiceManager.registerService(const BrightnessServiceFactory());
       ServiceManager.registerService(const SessionServiceFactory());
       await ServiceManager.startServices();

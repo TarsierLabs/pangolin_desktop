@@ -22,6 +22,7 @@ import 'package:pangolin/core/accessibility/accessibility_prefs.dart';
 import 'package:pangolin/core/accounts/accounts_client.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/core/apps/mime_apps.dart';
+import 'package:pangolin/core/audio/pipewire.dart';
 import 'package:pangolin/core/dbus/bus.dart';
 import 'package:pangolin/core/display/night_light.dart';
 import 'package:pangolin/core/display/outputs.dart';
@@ -51,6 +52,9 @@ class SettingsBackends {
   final MimeAppsStore? mimeApps;
   final OutputManager? outputs;
   final NightLightStore? nightLight;
+
+  /// Devices, volumes and streams (PipeWire: pw-dump and wpctl).
+  final PipeWireAudio? sound;
   final InputConfigStore? input;
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
@@ -78,6 +82,7 @@ class SettingsBackends {
     this.mimeApps,
     this.outputs,
     this.nightLight,
+    this.sound,
     this.input,
     this.packageKit,
     this.firewall,
@@ -123,6 +128,7 @@ class SettingsBackends {
         runner: const SystemProcessRunner(),
         pathEnv: env['PATH'],
       ),
+      sound: PipeWireAudio(pathEnv: env['PATH']),
       input: InputConfigStore(
         configDir: configDir,
         runner: const SystemProcessRunner(),

@@ -39,6 +39,9 @@ class LatestValueWriter<T> {
     if (!_busy) unawaited(_drain());
   }
 
+  /// Whether a value is being written or waits to be.
+  bool get busy => _busy || _hasPending;
+
   /// Completes when every submitted value has been handled.
   Future<void> get idle => _busy ? (_idle ??= Completer()).future : Future.value();
 

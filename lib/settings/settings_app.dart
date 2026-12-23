@@ -18,7 +18,6 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:logging/logging.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/services/app_window.dart';
-import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/services/network.dart';
@@ -102,7 +101,6 @@ void runSettings(List<String> args) {
       services: const [
         ServiceEntry<NetworkService>.critical(NetworkServiceFactory()),
         ServiceEntry<BluetoothService>.critical(BluetoothServiceFactory()),
-        ServiceEntry<AudioService>.critical(AudioServiceFactory()),
         ServiceEntry<BrightnessService>.critical(BrightnessServiceFactory()),
         ServiceEntry<SessionService>.critical(SessionServiceFactory()),
       ],
