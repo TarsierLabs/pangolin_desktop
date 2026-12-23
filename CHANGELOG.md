@@ -6,6 +6,58 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Known issues from the VM run, fixed (branch `feature/known-issues`)
+
+All checked on the Debian 13 VM. That VM now has a virtual sound card and a
+simulated Wi-Fi network (`tool/hwsim-test-ap`, below), so audio, speech
+and Wi-Fi are tested there too.
+
+**Fixed**
+- **Keyboard focus was hard to see** on rows, tiles and buttons (Flutter's
+  default is a 12 % grey tint). Focused rows and tiles get an accent tint
+  (24 %, 40 % with high contrast); focused buttons and quick settings tiles
+  get a 2 px outline in the text colour, which shows on the accent fill too.
+- **Quick settings tiles cut off their labels** with large text ("Do not
+  disturb" at 1.5×). Tiles grow taller instead, and a label longer than two
+  lines ends with an ellipsis.
+- **Settings › Tab order jumped** between sidebar rows and page rows at the
+  same height. The sidebar and the page are separate focus groups: Tab walks
+  all of the sidebar, in order, then the page.
+- **The launcher and quick settings headers showed the login name.** They show
+  the real name from the account (passwd GECOS, which Settings › Users
+  writes), re-read when it changes, with the login name below it.
+- **logind's LockedHint stayed "no"** while the screen was locked.
+  `tarsier-lock` sets it once swaylock has locked the screen, and a watcher
+  clears it when swaylock exits (new dependency: `procps`, for `pidwait`).
+- **Escape did not close a panel opened with the pointer** (or the welcome
+  screen): nothing in the shell had keyboard focus. The shell takes the focus
+  when a panel opens without focusing anything itself.
+- **The launcher stayed open over a new window** (Super+I with the launcher
+  open): while a panel is open the shell holds the keyboard, so labwc never
+  activates the new window. A window that appears or becomes active now
+  closes the panels.
+- **A Wi-Fi network showed "Connected" while still connecting**, also with a
+  wrong password: NetworkManager sets the active access point as soon as it
+  starts associating. A network counts as connected once its device is
+  activated, and the row says "Connecting…" meanwhile.
+
+**Not bugs**
+- *Slow shutdown*: shutdown takes about 2 s. The delay came from the test's
+  own `systemd-run --on-active` timer, which fires up to a minute late.
+- *Orca was silent*: the VM had no sound card. With one, the speech goes
+  from speech-dispatcher and espeak-ng through PipeWire to the sound card.
+
+**Added**
+- `tool/hwsim-test-ap`: a simulated WPA2 network (mac80211_hwsim, hostapd,
+  dnsmasq in a network namespace) for testing the Wi-Fi pages without a
+  Wi-Fi adapter.
+
+**Tests:** `test/widgets/focus_visibility_test.dart` (focus outline and tint,
+tiles with large text, real names); new cases in
+`test/settings/settings_app_test.dart` (Tab order) and
+`test/core/network/network_manager_client_test.dart` (connected only when
+activated). 601 tests pass.
+
 ### Verified on Debian 13, and the fixes it needed (branch `feature/vm-verification`)
 
 The package was built, linted and installed on a Debian 13.8 VirtualBox VM,

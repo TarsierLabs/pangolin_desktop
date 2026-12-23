@@ -32,6 +32,42 @@ String get username {
   return env['USER'] ?? env['LOGNAME'] ?? env['USERNAME'] ?? "User";
 }
 
+/// The user's real name for headers ("Tarsier Tester"), or [username] when
+/// the account has none. Read from the GECOS field of /etc/passwd, which
+/// accountsservice (Settings › Users) writes; re-read only when the file
+/// changes, so a rename shows without a restart.
+String get displayName {
+  if (kIsWeb) return username;
+  try {
+    final File file = File('/etc/passwd');
+    final DateTime modified = file.statSync().modified;
+    if (_passwdModified != modified) {
+      _passwdModified = modified;
+      _realName = realNameFromPasswd(file.readAsStringSync(), username);
+    }
+  } on FileSystemException {
+    _realName = null;
+  }
+  final String? real = _realName;
+  return real == null || real.isEmpty ? username : real;
+}
+
+DateTime? _passwdModified;
+String? _realName;
+
+/// The real name of [user] in passwd(5) text: the GECOS field up to its
+/// first comma (the rest is room, phone…). Null when [user] is not listed.
+@visibleForTesting
+String? realNameFromPasswd(String passwd, String user) {
+  for (final String line in const LineSplitter().convert(passwd)) {
+    final List<String> fields = line.split(':');
+    if (fields.length >= 5 && fields[0] == user) {
+      return fields[4].split(',').first.trim();
+    }
+  }
+  return null;
+}
+
 double horizontalPadding(BuildContext context, double size) =>
     WindowHierarchy.of(context).wmBounds.width / 2 - size / 2;
 

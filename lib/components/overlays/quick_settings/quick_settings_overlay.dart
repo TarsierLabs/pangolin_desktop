@@ -191,7 +191,7 @@ class _QsMainState extends State<QsMain> {
     final List<Widget> qsActionButton = [
       QuickActionButton(
         leading: const Icon(Icons.account_circle_outlined, size: 18),
-        title: username,
+        title: displayName,
         onPressed: () => QsController.pushRoute(context, "/pages/account"),
         margin: EdgeInsets.zero,
         textStyle: TextStyle(

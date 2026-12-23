@@ -100,8 +100,22 @@ ThemeData tarsierTheme({
   final ThemeData fixed = _fixOnAccent(base, tuned);
   return _withTarsierShapes(fixed).copyWith(
     inputDecorationTheme: tarsierInputDecorationTheme(base, highContrast: highContrast),
+    // Flutter's default focus highlight (12 % black) is barely visible on
+    // list rows and tiles; tint it with the accent and make it stronger.
+    focusColor: focusHighlightColor(fixed.colorScheme, highContrast: highContrast),
   );
 }
+
+/// The fill drawn over a focused row, tile or other ink surface.
+Color focusHighlightColor(ColorScheme scheme, {bool highContrast = false}) =>
+    scheme.primary.withValues(alpha: highContrast ? 0.4 : 0.24);
+
+/// Width of the outline drawn around a focused button or tile.
+const double focusOutlineWidth = 2;
+
+/// The colour of that outline: the text colour, which stands out against
+/// both the accent and the surface.
+Color focusOutlineColor(ColorScheme scheme) => scheme.onSurface;
 
 /// Corner radius of windows: labwc's `cornerRadius` in system/labwc/rc.xml.
 /// Dialogs use it too, so they look like the windows they open over.
@@ -111,13 +125,24 @@ const double windowCornerRadius = 8;
 const double buttonCornerRadius = 6;
 
 /// Dialogs with window corners, and buttons with small rounded corners
-/// instead of Material's pill shape. Every other part of each button style
-/// (colours, padding, text) is kept.
+/// instead of Material's pill shape. A focused button gets a 2 px outline,
+/// which shows on the accent fill where the focus tint cannot. Every other
+/// part of each button style (colours, padding, text) is kept.
 ThemeData _withTarsierShapes(ThemeData theme) {
   const WidgetStatePropertyAll<OutlinedBorder> button = WidgetStatePropertyAll(
     RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(buttonCornerRadius))),
   );
-  ButtonStyle shaped(ButtonStyle? style) => (style ?? const ButtonStyle()).copyWith(shape: button);
+  final BorderSide focused = BorderSide(color: focusOutlineColor(theme.colorScheme), width: focusOutlineWidth);
+  ButtonStyle shaped(ButtonStyle? style) {
+    final ButtonStyle s = style ?? const ButtonStyle();
+    final WidgetStateProperty<BorderSide?>? side = s.side;
+    return s.copyWith(
+      shape: button,
+      side: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.focused) ? focused : side?.resolve(states),
+      ),
+    );
+  }
   return theme.copyWith(
     dialogTheme: theme.dialogTheme.copyWith(
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(windowCornerRadius))),

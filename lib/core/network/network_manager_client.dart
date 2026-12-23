@@ -420,6 +420,7 @@ class NetworkManagerClient {
   static const String _connection = 'org.freedesktop.NetworkManager.Settings.Connection';
 
   static const int _deviceTypeWifi = 2;
+  static const int _deviceStateActivated = 100;
   static const int _activeStateActivated = 2;
   static const int _activeStateDeactivated = 4;
 
@@ -478,7 +479,12 @@ class NetworkManagerClient {
   Future<List<WifiNetwork>> _readNetworks(String wifiPath) async {
     final BusObject wifi = object(wifiPath);
     final Map<String, DBusValue> props = await wifi.getAllProperties(_wireless);
-    final String activeAp = props['ActiveAccessPoint']?.asObjectPath().value ?? '/';
+    // ActiveAccessPoint is set as soon as the device starts associating,
+    // also with a wrong password; a network counts as connected only once
+    // the device is activated.
+    final int deviceState = (await wifi.getProperty(_device, 'State')).asUint32();
+    final String activeAp =
+        deviceState == _deviceStateActivated ? props['ActiveAccessPoint']?.asObjectPath().value ?? '/' : '/';
     final Iterable<DBusObjectPath> apPaths =
         props['AccessPoints']?.asObjectPathArray() ?? const [];
 

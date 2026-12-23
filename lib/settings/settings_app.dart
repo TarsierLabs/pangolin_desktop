@@ -185,14 +185,22 @@ class _SettingsAppState extends State<SettingsApp> {
             home: SettingsScope(
               backends: widget.backends,
               child: Scaffold(
+                // Separate traversal groups: Tab walks the whole sidebar,
+                // then the page. Without them, Flutter orders focus by
+                // position, jumping between sidebar rows and page rows that
+                // sit at the same height.
                 body: Row(
                   children: [
-                    _Sidebar(selected: _page, onSelected: _select),
+                    FocusTraversalGroup(
+                      child: _Sidebar(selected: _page, onSelected: _select),
+                    ),
                     const VerticalDivider(width: 1),
                     Expanded(
-                      child: KeyedSubtree(
-                        key: ValueKey(_page),
-                        child: _pageWidget(_page),
+                      child: FocusTraversalGroup(
+                        child: KeyedSubtree(
+                          key: ValueKey(_page),
+                          child: _pageWidget(_page),
+                        ),
                       ),
                     ),
                   ],

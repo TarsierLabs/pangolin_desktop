@@ -68,6 +68,25 @@ void main() {
       expect(find.textContaining('need PackageKit'), findsOneWidget);
     });
 
+    // Without separate traversal groups, Flutter orders focus by position
+    // and Tab jumped between sidebar rows and page rows at the same height.
+    testWidgets('Tab walks the whole sidebar, in order, before the page', (tester) async {
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(const SettingsApp(backends: SettingsBackends.none, initialPage: SettingsPageId.display));
+      await tester.pump();
+      final List<String> visited = [];
+      for (int i = 0; i < SettingsPageId.values.length; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await tester.pump();
+        final ListTile? tile = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ListTile>();
+        visited.add((tile?.title as Text?)?.data ?? '(not a sidebar row)');
+      }
+      expect(visited, [for (final SettingsPageId page in SettingsPageId.values) page.label]);
+    });
+
     testWidgets('every page explains what is missing', (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1;

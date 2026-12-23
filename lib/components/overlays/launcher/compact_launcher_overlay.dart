@@ -159,11 +159,11 @@ class CompactLauncher extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(username),
+                      Text(displayName),
                       const SizedBox(height: 2.0),
-                      const Text(
-                        "Local Account",
-                        style: TextStyle(fontSize: 12),
+                      Text(
+                        username,
+                        style: const TextStyle(fontSize: 12),
                       ),
                     ],
                   ),

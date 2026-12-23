@@ -32,7 +32,7 @@ void addAp(
   });
 }
 
-FakeBus networkBus({bool wifiEnabled = true}) {
+FakeBus networkBus({bool wifiEnabled = true, int wifiState = 100}) {
   final bus = FakeBus();
   bus.setProps(managerPath, nm, {
     'Devices': paths([ethDev, wifiDev]),
@@ -42,7 +42,7 @@ FakeBus networkBus({bool wifiEnabled = true}) {
     'PrimaryConnection': DBusObjectPath('/active/1'),
   });
   bus.setProps(ethDev, '$nm.Device', {'DeviceType': const DBusUint32(1)});
-  bus.setProps(wifiDev, '$nm.Device', {'DeviceType': const DBusUint32(2)});
+  bus.setProps(wifiDev, '$nm.Device', {'DeviceType': const DBusUint32(2), 'State': DBusUint32(wifiState)});
   bus.setProps(wifiDev, '$nm.Device.Wireless', {
     'ActiveAccessPoint': DBusObjectPath('/ap/1'),
     // /ap/9 vanished during the scan and must be skipped.
@@ -266,6 +266,15 @@ void main() {
       expect(state.networks.first.active, isTrue);
       expect(state.networks.first.security, WifiSecurity.wpaPersonal);
       expect(state.networks.last.security, WifiSecurity.open);
+    });
+
+    // NM sets ActiveAccessPoint as soon as it starts associating, also with
+    // a wrong password (seen on the VM): that is not "Connected" yet.
+    test('a network is active only once the device is activated', () async {
+      for (final int state in [40, 50, 60, 70, 80, 90, 120]) {
+        final NetworkState s = await NetworkManagerClient(networkBus(wifiState: state)).read();
+        expect(s.networks.any((n) => n.active), isFalse, reason: 'device state $state');
+      }
     });
 
     test('does not list networks while Wi-Fi is off', () async {

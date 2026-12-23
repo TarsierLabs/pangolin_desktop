@@ -159,7 +159,7 @@ class _NetworkPageState extends State<NetworkPage> {
     return ListTile(
       leading: Icon(wifiStrengthIcon(network.strength)),
       title: Text(network.ssid, overflow: TextOverflow.ellipsis),
-      subtitle: Text(_describe(network)),
+      subtitle: Text(_connecting == network.ssid ? 'Connecting…' : _describe(network)),
       trailing: _connecting == network.ssid
           ? const SmallProgress()
           : network.security == WifiSecurity.open

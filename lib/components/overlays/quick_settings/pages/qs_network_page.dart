@@ -98,7 +98,7 @@ class _QsNetworkPageState extends State<QsNetworkPage> {
           dense: true,
           leading: Icon(wifiStrengthIcon(network.strength)),
           title: Text(network.ssid, overflow: TextOverflow.ellipsis),
-          subtitle: Text(_describe(network)),
+          subtitle: Text(busy ? 'Connecting…' : _describe(network)),
           trailing: busy
               ? const SizedBox.square(
                   dimension: 18,
