@@ -19,6 +19,7 @@ import 'dart:async';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/launcher/launcher_view.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/core/launcher/launcher_catalog.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/launcher_prefs.dart';
@@ -81,14 +82,17 @@ class _CompactLauncherOverlayState extends ShellOverlayState<CompactLauncherOver
     final CustomizationService customization = CustomizationService.current;
     final bool canUninstall = ApplicationService.current.getApp(softwareAppId) != null;
 
+    final PanelAnchor at = PanelAnchor.of(currentTaskbarPosition(), end: false);
     return Positioned(
-      bottom: 56,
-      left: 8,
+      left: at.left,
+      top: at.top,
+      right: at.right,
+      bottom: at.bottom,
       child: FadeTransition(
         opacity: animation,
         child: ScaleTransition(
           scale: animation,
-          alignment: const FractionalOffset(0.025, 1.0),
+          alignment: at.alignment,
           child: SurfaceLayer(
             shape: Constants.bigShape,
             height: 560,

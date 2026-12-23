@@ -18,6 +18,7 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/quick_settings/quick_settings_overlay.dart';
 import 'package:pangolin/components/taskbar/taskbar_element.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/date_time.dart';
 import 'package:pangolin/services/network.dart';
@@ -39,46 +40,59 @@ class QuickSettingsButton extends StatelessWidget with StatelessServiceListener<
           QuickSettingsOverlay.overlayId,
         ) ??
         ValueNotifier(false);
+    final bool vertical = TaskbarScope.of(context).vertical;
     return TaskbarElement(
       iconSize: 18,
       overlayID: QuickSettingsOverlay.overlayId,
       semanticLabel: 'Quick settings',
       height: 40.0,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12.0),
+        padding: vertical ? const EdgeInsets.symmetric(vertical: 10.0) : const EdgeInsets.symmetric(horizontal: 12.0),
         child: ValueListenableBuilder<bool>(
           valueListenable: showingNotifier,
           builder: (context, showing, child) {
             // The theme's text colour, like the other taskbar items; on the
             // accent while the overlay is open.
             final foregroundColor = showing ? theme.accentForegroundColor : theme.colorScheme.onSurface;
+            final TextStyle timeStyle = TextStyle(
+              fontWeight: FontWeight.w600,
+              fontSize: vertical ? 12 : 13,
+              color: foregroundColor,
+            );
             return SeparatedFlex(
-              axis: Axis.horizontal,
-              separator: const SizedBox(width: 8),
+              axis: vertical ? Axis.vertical : Axis.horizontal,
+              separator: const SizedBox.square(dimension: 8),
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 ...items(context, foregroundColor, service),
-                VerticalDivider(
-                  width: 2,
-                  endIndent: 12,
-                  indent: 12,
-                  color: foregroundColor,
-                ),
-                SizedBox(
-                  child: ListenableServiceBuilder<DateTimeService>(
-                    builder: (BuildContext context, _) {
-                      final DateTimeService service = DateTimeService.current;
-                      return Text(
-                        service.formattedTime,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 13,
-                          color: foregroundColor,
-                        ),
-                      );
-                    },
+                if (vertical)
+                  Divider(height: 2, endIndent: 10, indent: 10, color: foregroundColor)
+                else
+                  VerticalDivider(
+                    width: 2,
+                    endIndent: 12,
+                    indent: 12,
+                    color: foregroundColor,
                   ),
+                ListenableServiceBuilder<DateTimeService>(
+                  builder: (BuildContext context, _) {
+                    final String time = DateTimeService.current.formattedTime;
+                    if (!vertical) return Text(time, style: timeStyle);
+                    // Hours, minutes (and seconds) on lines of their own:
+                    // the whole time does not fit across a side bar.
+                    return Semantics(
+                      label: time,
+                      excludeSemantics: true,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final String part in time.split(RegExp(r'[:\s]+')))
+                            if (part.isNotEmpty) Text(part, style: timeStyle),
+                        ],
+                      ),
+                    );
+                  },
                 ),
               ],
             );

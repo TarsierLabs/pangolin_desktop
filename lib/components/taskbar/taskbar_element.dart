@@ -16,6 +16,7 @@ limitations under the License.
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/shell.dart';
 
 typedef ArgsBuilder = Map<String, dynamic> Function();
@@ -69,12 +70,17 @@ class _TaskbarElementState extends State<TaskbarElement> {
     );
 
     final bool enabled = widget.overlayID != null;
+    // [width] runs along the bar and [height] across it: swapped on a
+    // vertical bar.
+    final bool vertical = TaskbarScope.of(context).vertical;
+    final double? width = vertical ? widget.height : widget.width;
+    final double? height = vertical ? widget.width : widget.height;
     final Widget element = ConstrainedBox(
       constraints: BoxConstraints(
-        minWidth: widget.width != null ? widget.width! : minSize.width,
-        minHeight: widget.height != null ? widget.height! : minSize.height,
-        maxWidth: widget.width != null ? widget.width! : double.infinity,
-        maxHeight: widget.height != null ? widget.height! : double.infinity,
+        minWidth: width ?? minSize.width,
+        minHeight: height ?? minSize.height,
+        maxWidth: width ?? double.infinity,
+        maxHeight: height ?? double.infinity,
       ),
       child: GestureDetector(
         onTap: enabled ? _activate : null,

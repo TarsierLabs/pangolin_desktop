@@ -16,6 +16,7 @@ limitations under the License.
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/window_list.dart';
 
@@ -31,6 +32,7 @@ class _ShowDesktopButtonState extends State<ShowDesktopButton> {
 
   @override
   Widget build(BuildContext context) {
+    final bool vertical = TaskbarScope.of(context).vertical;
     return Tooltip(
       message: strings.desktop.miscShowDesktop,
       child: InkWell(
@@ -46,13 +48,14 @@ class _ShowDesktopButtonState extends State<ShowDesktopButton> {
           WindowListService.current.toggleShowDesktop();
         },
         child: SizedBox(
-          width: 16,
+          width: vertical ? null : 16,
+          height: vertical ? 16 : null,
           child: Center(
             child: ClipRRect(
               borderRadius: BorderRadius.circular(4),
               child: Container(
-                height: 20,
-                width: 2,
+                height: vertical ? 2 : 20,
+                width: vertical ? 20 : 2,
                 color: isHovered
                     ? context.theme.textTheme.bodyLarge?.color
                     : Colors.transparent,

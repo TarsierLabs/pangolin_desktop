@@ -150,6 +150,7 @@ tarsierctl toggle launcher
 tarsier-settings --page=about              # Settings on a page
 journalctl --user -u tarsier-polkit-agent   # is an agent running?
 busctl --user get-property io.tarsier.Shell /io/tarsier/Shell io.tarsier.Shell DarkMode
+busctl --user set-property io.tarsier.Shell /io/tarsier/Shell io.tarsier.Shell TaskbarPosition s left
 ```
 
 Run the shell as an ordinary window on any desktop (no layer-shell, draws

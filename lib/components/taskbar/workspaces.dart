@@ -18,6 +18,7 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/core/workspaces/workspaces.dart';
 import 'package:pangolin/services/workspaces.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
@@ -41,6 +42,7 @@ class WorkspaceSwitcher extends StatelessWidget {
       builder: (context, _) {
         final List<Workspace> workspaces = service.workspaces;
         if (workspaces.length < 2) return const SizedBox.shrink();
+        final bool vertical = TaskbarScope.of(context).vertical;
         return Semantics(
           container: true,
           label: 'Workspaces',
@@ -52,12 +54,14 @@ class WorkspaceSwitcher extends StatelessWidget {
               }
             },
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(
+              padding: vertical ? const EdgeInsets.symmetric(vertical: 4) : const EdgeInsets.symmetric(horizontal: 4),
+              child: Flex(
+                direction: vertical ? Axis.vertical : Axis.horizontal,
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   for (final (int i, Workspace w) in workspaces.indexed)
                     _WorkspaceButton(
+                      vertical: vertical,
                       workspace: w,
                       label: workspaceLabel(w, i),
                       onPressed: () => _run(() => service.activate(w)),
@@ -87,8 +91,14 @@ class _WorkspaceButton extends StatefulWidget {
   final Workspace workspace;
   final String label;
   final VoidCallback onPressed;
+  final bool vertical;
 
-  const _WorkspaceButton({required this.workspace, required this.label, required this.onPressed});
+  const _WorkspaceButton({
+    required this.workspace,
+    required this.label,
+    required this.onPressed,
+    this.vertical = false,
+  });
 
   @override
   State<_WorkspaceButton> createState() => _WorkspaceButtonState();
@@ -118,7 +128,7 @@ class _WorkspaceButtonState extends State<_WorkspaceButton> {
         excludeSemantics: true,
         onTap: widget.onPressed,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 2),
+          padding: widget.vertical ? const EdgeInsets.symmetric(vertical: 2) : const EdgeInsets.symmetric(horizontal: 2),
           child: ConstrainedBox(
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             child: Material(

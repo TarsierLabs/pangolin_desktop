@@ -195,9 +195,19 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byType(Switch));
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Dark mode'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Teal'));
+    await tester.pumpAndSettle();
+
+    // Taskbar: position and auto-hide.
+    await tester.ensureVisible(find.text('Hide automatically'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Bottom'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Left').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(SwitchListTile, 'Hide automatically'));
     await tester.pumpAndSettle();
 
     expect(
@@ -205,8 +215,13 @@ void main() {
         containsAllInOrder([
           'set $appearancePath DarkMode=true interactive=false',
           'set $appearancePath AccentColor=teal interactive=false',
+          'set $appearancePath TaskbarPosition=left interactive=false',
+          'set $appearancePath TaskbarAutoHide=true interactive=false',
         ]));
-    expect(controller.appearance, const Appearance(darkMode: true, accentColor: 'teal'));
+    expect(
+      controller.appearance,
+      const Appearance(darkMode: true, accentColor: 'teal', taskbarPosition: 'left', taskbarAutoHide: true),
+    );
   });
 
   test('password rules and output ordering', () {

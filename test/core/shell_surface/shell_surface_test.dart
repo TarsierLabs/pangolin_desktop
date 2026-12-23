@@ -81,7 +81,7 @@ void main() {
       expect(await surface.backend(), ShellBackend.layerShell);
       await surface.setInputRegion(const [Rect.fromLTWH(0, 1032, 1920, 48)]);
       await surface.setKeyboardMode(KeyboardMode.onDemand);
-      await surface.setExclusiveZone(48);
+      await surface.setExclusiveZone(48, edge: 'left');
 
       expect(calls.map((c) => c.method),
           ['getInfo', 'setInputRegion', 'setKeyboardMode', 'setExclusiveZone']);
@@ -89,7 +89,7 @@ void main() {
         [0.0, 1032.0, 1920.0, 48.0],
       ]);
       expect(calls[2].arguments, 'on_demand');
-      expect(calls[3].arguments, 48.0);
+      expect(calls[3].arguments, {'size': 48.0, 'edge': 'left'});
     });
   });
 

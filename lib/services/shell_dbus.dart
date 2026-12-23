@@ -23,9 +23,10 @@ import 'package:flutter/foundation.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
 import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/services/taskbar_prefs.dart';
 
 export 'package:pangolin/core/appearance/appearance.dart'
-    show Appearance, accentColorNames;
+    show Appearance, accentColorNames, taskbarPositionNames;
 
 const String shellBusName = 'io.tarsier.Shell';
 const String shellInterface = 'io.tarsier.Shell';
@@ -58,6 +59,11 @@ abstract interface class ShellActions {
   void setAccentColor(String name);
 
   void setOnlineWallpapers(bool value);
+
+  /// [name] is one of [taskbarPositionNames] (checked by the bus object).
+  void setTaskbarPosition(String name);
+
+  void setTaskbarAutoHide(bool value);
 }
 
 /// Appearance of [service]; an accent that is not a built-in color (e.g. a
@@ -65,11 +71,15 @@ abstract interface class ShellActions {
 Appearance appearanceOf(
   CustomizationService service, {
   bool onlineWallpapers = false,
+  TaskbarPosition taskbarPosition = TaskbarPosition.bottom,
+  bool taskbarAutoHide = false,
 }) {
   final ColorResource accent = service.accentColor;
   return Appearance(
     darkMode: service.darkMode,
     onlineWallpapers: onlineWallpapers,
+    taskbarPosition: taskbarPosition.name,
+    taskbarAutoHide: taskbarAutoHide,
     accentColor: accent.subtype == ColorResourceType.dahlia &&
             accentColorNames.contains(accent.value)
         ? accent.value
@@ -84,7 +94,15 @@ class _ShellServiceActions implements ShellActions {
   Appearance get appearance => appearanceOf(
         CustomizationService.current,
         onlineWallpapers: PrivacyService.current.onlineWallpapers,
+        taskbarPosition: TaskbarPrefsService.current.position,
+        taskbarAutoHide: TaskbarPrefsService.current.autoHide,
       );
+
+  @override
+  void setTaskbarPosition(String name) => TaskbarPrefsService.current.position = TaskbarPosition.parse(name);
+
+  @override
+  void setTaskbarAutoHide(bool value) => TaskbarPrefsService.current.autoHide = value;
 
   @override
   void setOnlineWallpapers(bool value) =>
@@ -167,6 +185,8 @@ class ShellBusObject extends DBusObject {
       darkModeProperty: DBusBoolean(a.darkMode),
       accentColorProperty: DBusString(a.accentColor),
       onlineWallpapersProperty: DBusBoolean(a.onlineWallpapers),
+      taskbarPositionProperty: DBusString(a.taskbarPosition),
+      taskbarAutoHideProperty: DBusBoolean(a.taskbarAutoHide),
     };
   }
 
@@ -186,7 +206,7 @@ class ShellBusObject extends DBusObject {
     return DBusGetAllPropertiesResponse(_properties());
   }
 
-  /// The only writable state: three typed values. Anything else is
+  /// The only writable state: five typed values. Anything else is
   /// refused; the change notification is sent by [notifyAppearance] once
   /// the shell has applied it.
   @override
@@ -215,6 +235,18 @@ class ShellBusObject extends DBusObject {
         if (value is! DBusBoolean) return DBusMethodErrorResponse.invalidArgs();
         actions.setOnlineWallpapers(value.value);
         return DBusMethodSuccessResponse();
+      case taskbarPositionProperty:
+        if (value is! DBusString || !taskbarPositionNames.contains(value.value)) {
+          return DBusMethodErrorResponse.invalidArgs(
+            'TaskbarPosition must be one of: ${taskbarPositionNames.join(', ')}',
+          );
+        }
+        actions.setTaskbarPosition(value.value);
+        return DBusMethodSuccessResponse();
+      case taskbarAutoHideProperty:
+        if (value is! DBusBoolean) return DBusMethodErrorResponse.invalidArgs();
+        actions.setTaskbarAutoHide(value.value);
+        return DBusMethodSuccessResponse();
       default:
         return DBusMethodErrorResponse.unknownProperty();
     }
@@ -236,6 +268,10 @@ class ShellBusObject extends DBusObject {
         accentColorProperty: DBusString(current.accentColor),
       if (previous.onlineWallpapers != current.onlineWallpapers)
         onlineWallpapersProperty: DBusBoolean(current.onlineWallpapers),
+      if (previous.taskbarPosition != current.taskbarPosition)
+        taskbarPositionProperty: DBusString(current.taskbarPosition),
+      if (previous.taskbarAutoHide != current.taskbarAutoHide)
+        taskbarAutoHideProperty: DBusBoolean(current.taskbarAutoHide),
     });
   }
 
@@ -266,6 +302,8 @@ class ShellBusObject extends DBusObject {
           DBusIntrospectProperty(darkModeProperty, DBusSignature('b')),
           DBusIntrospectProperty(accentColorProperty, DBusSignature('s')),
           DBusIntrospectProperty(onlineWallpapersProperty, DBusSignature('b')),
+          DBusIntrospectProperty(taskbarPositionProperty, DBusSignature('s')),
+          DBusIntrospectProperty(taskbarAutoHideProperty, DBusSignature('b')),
         ],
       ),
     ];
@@ -298,6 +336,7 @@ class ShellDBusService extends Service {
     if (!_enabled) return;
     await ServiceManager.waitForService<CustomizationService>();
     await ServiceManager.waitForService<PrivacyService>();
+    await ServiceManager.waitForService<TaskbarPrefsService>();
     final DBusClient client = DBusClient.session();
     final DBusRequestNameReply reply = await client.requestName(
       shellBusName,
@@ -318,6 +357,7 @@ class ShellDBusService extends Service {
     await object.notifyAppearance();
     CustomizationService.current.addListener(_onCustomization);
     PrivacyService.current.addListener(_onCustomization);
+    TaskbarPrefsService.current.addListener(_onCustomization);
   }
 
   void _onCustomization() => _object?.notifyAppearance();
@@ -328,6 +368,7 @@ class ShellDBusService extends Service {
     if (client == null) return;
     CustomizationService.current.removeListener(_onCustomization);
     PrivacyService.current.removeListener(_onCustomization);
+    TaskbarPrefsService.current.removeListener(_onCustomization);
     if (_object != null) await client.unregisterObject(_object!);
     await client.releaseName(shellBusName);
     await client.close();

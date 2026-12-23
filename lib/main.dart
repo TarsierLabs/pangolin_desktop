@@ -45,6 +45,7 @@ import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/shell_dbus.dart';
 import 'package:pangolin/services/shell_surface.dart';
+import 'package:pangolin/services/taskbar_prefs.dart';
 import 'package:pangolin/services/tray.dart';
 import 'package:pangolin/services/update_notifier.dart';
 import 'package:pangolin/services/window_list.dart';
@@ -108,10 +109,11 @@ Future<void> main(List<String> args) async {
         ),
         ServiceEntry<LangPacksService>(LangPacksServiceFactory()),
         ServiceEntry<ApplicationService>(ApplicationServiceFactory()),
-    ServiceEntry<LauncherPrefsService>(LauncherPrefsServiceFactory()),
+        ServiceEntry<LauncherPrefsService>(LauncherPrefsServiceFactory()),
         ServiceEntry<IconService>(IconServiceFactory()),
         ServiceEntry<PreferencesService>.critical(PreferencesServiceFactory()),
         ServiceEntry<PrivacyService>.critical(PrivacyServiceFactory()),
+        ServiceEntry<TaskbarPrefsService>.critical(TaskbarPrefsServiceFactory()),
         ServiceEntry<TrayService>(TrayServiceFactory()),
         ServiceEntry<NotificationService>(NotificationServiceFactory()),
         ServiceEntry<PowerService>(PowerServiceFactory()),

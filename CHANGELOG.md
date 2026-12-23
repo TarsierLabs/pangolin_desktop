@@ -6,6 +6,68 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Taskbar position and auto-hide (branch `feature/dock-position`)
+
+**Added**
+- **Settings › Appearance › Taskbar:** Position (Bottom, Top, Left, Right)
+  and Hide automatically. The shell owns both settings and keeps them in
+  its preferences. Settings changes them through two new typed properties
+  of `io.tarsier.Shell`, `TaskbarPosition` (`s`: bottom, top, left or
+  right) and `TaskbarAutoHide` (`b`). Any other value is refused.
+- The taskbar lays out along its edge. On a side bar the items run
+  top to bottom: workspace buttons in a column, the time on stacked lines,
+  the running-app line on the screen-edge side of each icon, and the tray
+  arrow pointing where the tray opens.
+- Panels open beside the bar, wherever it is: the launcher at the bar's
+  start; quick settings, notifications and their toasts at its end; the
+  tray next to its button.
+- The space the compositor reserves follows the bar's edge. The native
+  `setExclusiveZone` takes `{size, edge}`. Maximized windows keep clear of
+  the bar, and of nothing while it auto-hides.
+- **Auto-hide:** the bar slides off 0.6 s after the pointer leaves it. It
+  comes back when the pointer touches the edge (a 2 px strip) or when a
+  panel opens, for example with the Super key. With Reduce motion it
+  appears and disappears without sliding.
+
+**Fixed**
+- Restored the backticks and letters that had become control characters
+  in `docs/FEATURE_GAP_ANALYSIS.md`, `docs/IMPLEMENTATION_ROADMAP.md` and
+  `docs/SECURITY_AUDIT.md` (written through PowerShell, which reads `` `t``,
+  `` `f`` and `` `b`` as escape sequences).
+
+**Files:** `lib/core/taskbar/taskbar_layout.dart`,
+`lib/services/taskbar_prefs.dart`, `lib/components/taskbar/` (taskbar,
+scope, element, item, tray, quick settings, workspaces, app list, show
+desktop), `lib/components/shell/{shell,desktop}.dart`, the launcher, quick
+settings, notifications and tray overlays,
+`lib/core/appearance/appearance.dart`, `lib/services/shell_dbus.dart`,
+`lib/services/shell_surface.dart`,
+`lib/core/shell_surface/shell_surface.dart`, `lib/settings/`,
+`lib/main.dart`, `linux/shell_surface.cc`, `system/README.md`.
+
+**Tests:** `test/core/taskbar/taskbar_layout_test.dart`: the bar,
+insets and reveal strip on each edge; panel anchors; popup placement and
+clamping; the auto-hide state machine; a widget test that moves the bar
+and hides and reveals it with a mouse. Also updated: the D-Bus property
+tests (new properties, refused values, introspection), the channel's
+`setExclusiveZone` arguments, and the Settings Appearance page (position
+and auto-hide). On the Debian 13 VM, with its window shown:
+- choosing Left in Settings moved the bar, and a maximized window
+  started at x = 48;
+- the launcher opened at the top of a left bar, quick settings at the
+  bottom;
+- with auto-hide on, the bar slid away and the window took the full
+  width; touching the left edge brought the bar back, and it hid again;
+- Top (set over D-Bus) updated Settings and opened the tray below its
+  button; Right worked; an unknown position was refused;
+- the position survived a shell restart.
+
+**Known issues:**
+- A right-click menu opened from an auto-hiding bar does not keep it
+  shown: the bar hides once the pointer moves into the menu (the menu
+  stays usable).
+- Bar size, and a different position per monitor, are not configurable.
+
 ### Desktop icons (branch `feature/desktop-icons`)
 
 **Added**

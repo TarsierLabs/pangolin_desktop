@@ -2,6 +2,7 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/taskbar/taskbar_item.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/core/windows/panel_windows.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/shell_surface.dart';
@@ -87,7 +88,7 @@ class _AppListElementState extends State<AppListElement> {
 
     return ReorderableListView.builder(
       shrinkWrap: true,
-      scrollDirection: Axis.horizontal,
+      scrollDirection: TaskbarScope.of(context).axis,
       buildDefaultDragHandles: false,
       proxyDecorator: (child, index, animation) => child,
       onReorderItem: (oldIndex, newIndex) {

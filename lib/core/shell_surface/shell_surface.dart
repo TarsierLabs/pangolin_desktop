@@ -112,9 +112,10 @@ abstract interface class ShellSurfaceChannel {
   /// stay the same (single-panel mode).
   Stream<void> get outputChanges;
 
-  /// Space reserved at the bottom of the output so maximised windows don't
-  /// go under the taskbar.
-  Future<void> setExclusiveZone(double size);
+  /// Space reserved along [edge] ("bottom", "top", "left" or "right") of
+  /// every output so maximised windows don't go under the taskbar; 0
+  /// reserves nothing.
+  Future<void> setExclusiveZone(double size, {String edge = 'bottom'});
 }
 
 class MethodChannelShellSurface implements ShellSurfaceChannel {
@@ -197,8 +198,8 @@ class MethodChannelShellSurface implements ShellSurfaceChannel {
       );
 
   @override
-  Future<void> setExclusiveZone(double size) =>
-      _channel.invokeMethod<void>('setExclusiveZone', size);
+  Future<void> setExclusiveZone(double size, {String edge = 'bottom'}) =>
+      _channel.invokeMethod<void>('setExclusiveZone', {'size': size, 'edge': edge});
 }
 
 /// Wire format: null, or a list of `[x, y, width, height]`.

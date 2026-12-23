@@ -17,11 +17,12 @@ limitations under the License.
 import 'package:dahlia_shared/dahlia_shared.dart' show BuiltinColor;
 import 'package:flutter/material.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/core/taskbar/taskbar_layout.dart';
 import 'package:pangolin/settings/appearance_controller.dart';
 import 'package:pangolin/settings/interface_sections.dart';
 import 'package:pangolin/settings/widgets.dart';
 
-/// Dark mode, accent color and wallpaper of the shell. The shell owns
+/// Dark mode, accent color, wallpaper and taskbar of the shell. The shell owns
 /// these; Settings changes them through `io.tarsier.Shell`.
 class AppearancePage extends StatelessWidget {
   final AppearanceController controller;
@@ -100,6 +101,47 @@ class AppearancePage extends StatelessWidget {
                       context,
                       'open the wallpaper picker',
                       controller.showWallpaperPicker,
+                    ),
+                  ),
+                ],
+              ),
+              SettingsSection(
+                title: 'Taskbar',
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.dock_rounded),
+                    title: const Text('Position'),
+                    subtitle: const Text('The screen edge the taskbar is on'),
+                    trailing: SizedBox(
+                      width: 140,
+                      child: DropdownButton<String>(
+                        value: a.taskbarPosition,
+                        isExpanded: true,
+                        underline: const SizedBox.shrink(),
+                        items: [
+                          for (final TaskbarPosition p in TaskbarPosition.values)
+                            DropdownMenuItem(value: p.name, child: Text(p.label)),
+                        ],
+                        onChanged: (name) {
+                          if (name == null || name == a.taskbarPosition) return;
+                          runSettingsAction(
+                            context,
+                            'move the taskbar',
+                            () => controller.setTaskbarPosition(name),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                  SwitchListTile(
+                    secondary: const Icon(Icons.unfold_less_rounded),
+                    title: const Text('Hide automatically'),
+                    subtitle: const Text('Shows when the pointer touches its edge, or when a panel opens'),
+                    value: a.taskbarAutoHide,
+                    onChanged: (on) => runSettingsAction(
+                      context,
+                      'change taskbar hiding',
+                      () => controller.setTaskbarAutoHide(on),
                     ),
                   ),
                 ],

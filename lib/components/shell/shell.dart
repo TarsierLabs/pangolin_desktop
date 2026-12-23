@@ -26,11 +26,12 @@ import 'package:pangolin/components/taskbar/quick_settings.dart';
 import 'package:pangolin/components/taskbar/search.dart';
 import 'package:pangolin/components/taskbar/show_desktop.dart';
 import 'package:pangolin/components/taskbar/taskbar.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/components/taskbar/tray.dart';
 import 'package:pangolin/components/taskbar/workspaces.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/services/taskbar_prefs.dart';
 import 'package:pangolin/services/window_list.dart';
-import 'package:pangolin/utils/wm/wm.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 
 class Shell extends StatefulWidget {
@@ -50,6 +51,9 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
   /// itself (opened with the pointer), so that Escape still closes it.
   final FocusNode _focus = FocusNode(debugLabel: 'Shell');
   final List<VoidCallback> _overlayListeners = [];
+
+  /// Some panel is open: keeps an auto-hiding taskbar on screen.
+  final ValueNotifier<bool> _panelOpen = ValueNotifier(false);
   WindowListService? _windows;
   String? _activeWindow;
   final Set<String> _knownWindows = {};
@@ -61,6 +65,7 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     for (final ShellOverlay overlay in widget.overlays) {
       final ValueNotifier<bool> showing = ShellService.current.getShowingNotifier(overlay.id);
       void listener() {
+        _panelOpen.value = ShellService.current.anyOverlayShown;
         if (showing.value) WidgetsBinding.instance.addPostFrameCallback((_) => _takeFocusIfNone());
       }
 
@@ -86,6 +91,7 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
     }
     _windows?.removeListener(_onWindowsChanged);
     _focus.dispose();
+    _panelOpen.dispose();
     super.dispose();
   }
 
@@ -169,16 +175,17 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
                   behavior: HitTestBehavior.translucent,
                 ),
               ),
-              const Taskbar(
-                leading: [
+              Taskbar(
+                panelOpen: _panelOpen,
+                leading: const [
                   LauncherButton(),
                   SearchButton(),
                   OverviewButton(),
                   WorkspaceSwitcher(),
                 ],
                 centerRelativeToScreen: true,
-                center: [AppListElement()],
-                trailing: [
+                center: const [AppListElement()],
+                trailing: const [
                   //TODO: here is the keyboard button
                   //KeyboardButton(),
                   TrayMenuButton(),
@@ -188,10 +195,20 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
                 ],
               ),
               ...widget.overlays,
-              Positioned(
-                width: 420,
-                right: WindowHierarchy.of(context).wmInsets.right + 8,
-                bottom: WindowHierarchy.of(context).wmInsets.bottom + 8,
+              // Toasts by the end of the taskbar, as the notifications panel.
+              ListenableBuilder(
+                listenable: TaskbarPrefsService.maybeCurrent ?? _panelOpen,
+                builder: (context, child) {
+                  final PanelAnchor at = PanelAnchor.of(currentTaskbarPosition(), end: true);
+                  return Positioned(
+                    width: 420,
+                    left: at.left,
+                    top: at.top,
+                    right: at.right,
+                    bottom: at.bottom,
+                    child: child!,
+                  );
+                },
                 child: const InputRegion(child: NotificationQueue()),
               ),
             ],

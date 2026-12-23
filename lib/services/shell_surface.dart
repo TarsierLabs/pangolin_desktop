@@ -29,6 +29,7 @@ import 'package:pangolin/core/wallpaper/local_wallpapers.dart' show bundledOrDef
 import 'package:pangolin/core/wallpaper/wallpaper_sync.dart';
 import 'package:pangolin/services/privacy.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/services/taskbar_prefs.dart';
 import 'package:pangolin/widgets/shell/input_region.dart';
 import 'package:path/path.dart' as p;
 import 'package:xdg_directories/xdg_directories.dart' as xdg;
@@ -37,7 +38,7 @@ export 'package:pangolin/core/shell_surface/shell_surface.dart'
     show ShellBackend, ShellPanel;
 
 /// Height of the taskbar, reserved on the output in compositor mode.
-const double taskbarHeight = 48;
+const double taskbarHeight = taskbarThickness;
 
 class ShellSurfaceServiceFactory extends ServiceFactory<ShellSurfaceService> {
   const ShellSurfaceServiceFactory();
@@ -120,8 +121,10 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
     logger.info('Running as a layer-shell surface (compositor backend)');
     _panelSub = channel.panelChanges.listen(_setPanels);
     _setPanels(await channel.panels());
-    await channel.setExclusiveZone(taskbarHeight);
     _active = true;
+    await ServiceManager.waitForService<TaskbarPrefsService>();
+    TaskbarPrefsService.current.addListener(_applyZone);
+    await _applyZone();
     unawaited(_watchHotplug(channel));
     if (!_callbackAdded) {
       SchedulerBinding.instance.addPersistentFrameCallback(_onFrame);
@@ -173,8 +176,26 @@ class ShellSurfaceServiceImpl extends ShellSurfaceService {
     }
   }
 
+  (TaskbarPosition, bool)? _zone;
+
+  /// Reserves room along the taskbar's edge, or none while it auto-hides.
+  Future<void> _applyZone() async {
+    final ShellSurfaceChannel? channel = _channel;
+    if (channel == null || !_active) return;
+    final TaskbarPrefsService prefs = TaskbarPrefsService.current;
+    final (TaskbarPosition, bool) zone = (prefs.position, prefs.autoHide);
+    if (zone == _zone) return;
+    _zone = zone;
+    try {
+      await channel.setExclusiveZone(exclusiveZone(autoHide: zone.$2), edge: zone.$1.name);
+    } catch (e) {
+      logger.warning('Could not reserve room for the taskbar', e);
+    }
+  }
+
   @override
   void stop() {
+    if (_active) TaskbarPrefsService.maybeCurrent?.removeListener(_applyZone);
     _active = false;
     unawaited(_panelSub?.cancel());
     _panelSub = null;

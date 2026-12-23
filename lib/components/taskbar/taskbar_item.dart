@@ -17,6 +17,7 @@ limitations under the License.
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/application.dart';
 import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
@@ -75,11 +76,15 @@ class _TaskbarItemState extends State<TaskbarItem> {
             ? '$name (${widget.windows.length} windows)'
             : name;
 
+    final TaskbarPosition position = TaskbarScope.of(context);
+    final bool vertical = position.vertical;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 3.0),
+      padding: vertical
+          ? const EdgeInsets.symmetric(horizontal: 3.0, vertical: 4.0)
+          : const EdgeInsets.symmetric(horizontal: 4.0, vertical: 3.0),
       child: SizedBox(
-        height: 44,
-        width: 42,
+        height: vertical ? 42 : 44,
+        width: vertical ? 44 : 42,
         child: ContextMenu(
           entries: _menuEntries(context, name),
           child: Tooltip(
@@ -100,7 +105,7 @@ class _TaskbarItemState extends State<TaskbarItem> {
                         child: _icon(),
                       ),
                     ),
-                    _indicator(theme),
+                    _indicator(theme, position),
                   ],
                 ),
               ),
@@ -119,7 +124,8 @@ class _TaskbarItemState extends State<TaskbarItem> {
     return const Icon(Icons.web_asset_rounded, size: 28);
   }
 
-  Widget _indicator(ThemeData theme) {
+  /// On the side of the icon towards the screen edge.
+  Widget _indicator(ThemeData theme, TaskbarPosition position) {
     // A short line when running, wider on hover, full width when focused.
     final double inset = !_running
         ? 21
@@ -128,13 +134,17 @@ class _TaskbarItemState extends State<TaskbarItem> {
             : _hovering
                 ? 8
                 : 14;
+    final double thickness = _running ? 3 : 0;
+    final bool vertical = position.vertical;
     return AnimatedPositioned(
       duration: motionDuration(context, const Duration(milliseconds: 150)),
       curve: Curves.ease,
-      bottom: 1,
-      left: inset,
-      right: inset,
-      height: _running ? 3 : 0,
+      bottom: position == TaskbarPosition.bottom ? 1 : (vertical ? inset : null),
+      top: position == TaskbarPosition.top ? 1 : (vertical ? inset : null),
+      left: position == TaskbarPosition.left ? 1 : (vertical ? null : inset),
+      right: position == TaskbarPosition.right ? 1 : (vertical ? null : inset),
+      height: vertical ? null : thickness,
+      width: vertical ? thickness : null,
       child: Material(
         borderRadius: BorderRadius.circular(2),
         color: theme.colorScheme.secondary,

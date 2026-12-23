@@ -74,6 +74,16 @@ class AppearanceController extends ChangeNotifier {
     await refresh();
   }
 
+  Future<void> setTaskbarPosition(String name) async {
+    await _client!.setTaskbarPosition(name);
+    await refresh();
+  }
+
+  Future<void> setTaskbarAutoHide(bool value) async {
+    await _client!.setTaskbarAutoHide(value);
+    await refresh();
+  }
+
   Future<void> showWallpaperPicker() => _client!.showWallpaperPicker();
 
   @override

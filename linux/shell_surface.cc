@@ -32,6 +32,9 @@
 static const char kChannelName[] = "io.tarsier/shell_surface";
 static const char kNamespace[] = "tarsier-shell";
 
+// The output edge the taskbar sits on (setExclusiveZone's "edge").
+typedef enum { ZONE_BOTTOM, ZONE_TOP, ZONE_LEFT, ZONE_RIGHT } ZoneEdge;
+
 typedef struct {
   GtkWindow* window;
   FlView* view;
@@ -51,6 +54,7 @@ typedef struct {
   FlEngine* engine;
   FlMethodChannel* channel;
   int exclusive_zone;  // -1 until the shell asks for one
+  int zone_edge;       // ZoneEdge: the output edge the taskbar is on
   GPtrArray* closed;   // GtkWidget* refs the compositor closed
   guint remap_source;
   guint sync_source;
@@ -267,9 +271,6 @@ static GtkWindow* create_reserver(ShellSurface* self, GdkMonitor* monitor) {
   gtk_layer_set_layer(reserver, GTK_LAYER_SHELL_LAYER_BOTTOM);
   gtk_layer_set_namespace(reserver, "tarsier-shell-reserve");
   gtk_layer_set_keyboard_mode(reserver, GTK_LAYER_SHELL_KEYBOARD_MODE_NONE);
-  gtk_layer_set_anchor(reserver, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
-  gtk_layer_set_anchor(reserver, GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
-  gtk_layer_set_anchor(reserver, GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
   gtk_widget_show(GTK_WIDGET(reserver));
   set_empty_input_region(reserver);
   return reserver;
@@ -280,9 +281,19 @@ static void panel_apply_zone(ShellSurface* self, Panel* panel) {
   if (panel->reserver == nullptr) {
     panel->reserver = create_reserver(self, panel->monitor);
   }
-  gtk_widget_set_size_request(GTK_WIDGET(panel->reserver), -1,
-                              self->exclusive_zone > 0 ? self->exclusive_zone : 1);
-  gtk_layer_set_exclusive_zone(panel->reserver, self->exclusive_zone);
+  // Anchored to the taskbar's edge and stretched along it.
+  const int edge = self->zone_edge;
+  const gboolean vertical = edge == ZONE_LEFT || edge == ZONE_RIGHT;
+  GtkWindow* r = panel->reserver;
+  gtk_layer_set_anchor(r, GTK_LAYER_SHELL_EDGE_BOTTOM, edge != ZONE_TOP);
+  gtk_layer_set_anchor(r, GTK_LAYER_SHELL_EDGE_TOP, edge != ZONE_BOTTOM);
+  gtk_layer_set_anchor(r, GTK_LAYER_SHELL_EDGE_LEFT, edge != ZONE_RIGHT);
+  gtk_layer_set_anchor(r, GTK_LAYER_SHELL_EDGE_RIGHT, edge != ZONE_LEFT);
+  const int thickness = self->exclusive_zone > 0 ? self->exclusive_zone : 1;
+  gtk_widget_set_size_request(GTK_WIDGET(r), vertical ? thickness : -1,
+                              vertical ? -1 : thickness);
+  gtk_window_resize(r, 1, 1);  // shrink back after a change of edge
+  gtk_layer_set_exclusive_zone(r, self->exclusive_zone);
 }
 
 static void panel_set_monitor(Panel* panel, GdkMonitor* monitor) {
@@ -574,15 +585,34 @@ static FlMethodResponse* set_keyboard_mode(ShellSurface* self, FlValue* args) {
 }
 
 // Applies to every panel: each output reserves room for its taskbar.
+// Arguments: a size (bottom edge), or {"size": n, "edge": "bottom" | "top" |
+// "left" | "right"}. A size of 0 reserves nothing (auto-hide).
 static FlMethodResponse* set_exclusive_zone(ShellSurface* self, FlValue* args) {
   double zone = 0;
-  if (!read_number(args, &zone) || zone < 0 || zone > 4096) {
+  int edge = ZONE_BOTTOM;
+  FlValue* size = args;
+  if (args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP) {
+    size = fl_value_lookup_string(args, "size");
+    FlValue* e = fl_value_lookup_string(args, "edge");
+    if (e == nullptr || fl_value_get_type(e) != FL_VALUE_TYPE_STRING) {
+      edge = -1;
+    } else {
+      const gchar* name = fl_value_get_string(e);
+      edge = strcmp(name, "bottom") == 0  ? ZONE_BOTTOM
+             : strcmp(name, "top") == 0   ? ZONE_TOP
+             : strcmp(name, "left") == 0  ? ZONE_LEFT
+             : strcmp(name, "right") == 0 ? ZONE_RIGHT
+                                          : -1;
+    }
+  }
+  if (edge < 0 || !read_number(size, &zone) || zone < 0 || zone > 4096) {
     return FL_METHOD_RESPONSE(fl_method_error_response_new(
-        "bad-args", "expected a size in logical pixels", nullptr));
+        "bad-args", "expected a size in logical pixels and an edge", nullptr));
   }
 #ifdef HAVE_GTK_LAYER_SHELL
   if (self->layer_shell) {
     self->exclusive_zone = (int)ceil(zone);
+    self->zone_edge = edge;
     panel_apply_zone(self, &self->primary);
     for (guint i = 0; i < self->secondary->len; i++) {
       panel_apply_zone(self,

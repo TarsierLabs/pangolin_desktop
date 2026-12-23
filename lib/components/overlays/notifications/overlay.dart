@@ -4,10 +4,10 @@ import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/notifications/widgets/listener.dart';
 import 'package:pangolin/components/overlays/notifications/widgets/wrapper.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
-import 'package:pangolin/utils/wm/wm.dart';
 import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/separated_flex.dart';
 import 'package:pangolin/widgets/surface/surface_layer.dart';
@@ -130,17 +130,19 @@ class _NotificationsOverlayState extends ShellOverlayState<NotificationsOverlay>
   Widget buildChild(BuildContext context, NotificationService service) {
     if (shouldHide) return const SizedBox();
 
-    final EdgeInsets wmInsets = WindowHierarchy.of(context).wmInsets;
+    final PanelAnchor at = PanelAnchor.of(currentTaskbarPosition(), end: true);
 
     return Positioned(
-      right: wmInsets.right + 8,
-      bottom: wmInsets.bottom + 8,
+      left: at.left,
+      top: at.top,
+      right: at.right,
+      bottom: at.bottom,
       width: 420,
       child: FadeTransition(
         opacity: animation,
         child: SlideTransition(
           position: Tween<Offset>(
-            begin: const Offset(1, 0),
+            begin: Offset(at.right != null ? 1 : -1, 0),
             end: Offset.zero,
           ).animate(animation),
           child: SeparatedFlex(

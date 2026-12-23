@@ -434,7 +434,7 @@ M7.3 exit checks:
   * log uncaught errors in release builds;
   * review the vendored packages: `packages/VENDORED.md`, plus
     `tool/audit-vendored` in CI (S-10).
-* **M8.2 — Accessibility** (branch eature/m8.2-accessibility; see
+* **M8.2 — Accessibility** (branch `feature/m8.2-accessibility`; see
   docs/ACCESSIBILITY.md):
   * text size, high contrast, reduced motion and screen reader in Settings
     › Accessibility, stored in the standard GSettings keys;
@@ -442,7 +442,7 @@ M7.3 exit checks:
     in high contrast);
   * reduced motion in every shell animation;
   * labels, roles and keyboard focus on the taskbar and icon-only controls;
-  * Orca through 	arsier-screen-reader.service and Super+Alt+S;
+  * Orca through `tarsier-screen-reader.service` and Super+Alt+S;
   * the GTK portal for Settings, so other apps follow the same choices;
   * the greeter follows the system defaults (no toggles on the login
     screen yet).
@@ -473,9 +473,9 @@ M8.2 exit checks:
   name while Tab moves between them; Super+Alt+S again stops it.
 * 200 % text and high contrast, set in Settings, apply at once to the shell,
   Settings and a GTK app.
-* usctl --user call org.freedesktop.portal.Desktop
+* `busctl --user call org.freedesktop.portal.Desktop
   /org/freedesktop/portal/desktop org.freedesktop.portal.Settings ReadOne
-  ss org.gnome.desktop.interface text-scaling-factor returns the value
+  ss org.gnome.desktop.interface text-scaling-factor` returns the value
   from Settings.
 
 ## Performance targets (to be measured in M4 on reference hardware)

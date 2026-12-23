@@ -39,6 +39,18 @@ class FakeActions implements ShellActions {
   }
 
   @override
+  void setTaskbarPosition(String name) {
+    log.add('taskbar $name');
+    appearance = appearance.copyWith(taskbarPosition: name);
+  }
+
+  @override
+  void setTaskbarAutoHide(bool value) {
+    log.add('autohide $value');
+    appearance = appearance.copyWith(taskbarAutoHide: value);
+  }
+
+  @override
   void setAccentColor(String name) {
     log.add('accent $name');
     appearance = Appearance(darkMode: appearance.darkMode, accentColor: name);
@@ -91,12 +103,14 @@ void main() {
     expect(methods, containsAll(['ToggleOverlay', 'ShowOverlay', 'DismissAll', 'ShowWallpaperPicker', 'ListActions']));
   });
 
-  test('appearance is three typed, validated properties', () async {
+  test('appearance is five typed, validated properties', () async {
     final all = await object.getAllProperties(shellInterface) as DBusGetAllPropertiesResponse;
     expect(all.values.single.asStringVariantDict(), {
       'DarkMode': const DBusBoolean(false),
       'AccentColor': const DBusString('blue'),
       'OnlineWallpapers': const DBusBoolean(false),
+      'TaskbarPosition': const DBusString('bottom'),
+      'TaskbarAutoHide': const DBusBoolean(false),
     });
     final one = await object.getProperty(shellInterface, 'AccentColor') as DBusGetPropertyResponse;
     expect(one.values.single, const DBusVariant(DBusString('blue')));
@@ -107,7 +121,13 @@ void main() {
         isA<DBusMethodSuccessResponse>());
     expect(await object.setProperty(shellInterface, 'OnlineWallpapers', const DBusBoolean(true)),
         isA<DBusMethodSuccessResponse>());
-    expect(actions.log, ['dark true', 'accent teal', 'online true']);
+    expect(await object.setProperty(shellInterface, 'TaskbarPosition', const DBusString('left')),
+        isA<DBusMethodSuccessResponse>());
+    expect(await object.setProperty(shellInterface, 'TaskbarAutoHide', const DBusBoolean(true)),
+        isA<DBusMethodSuccessResponse>());
+    expect(actions.log, ['dark true', 'accent teal', 'online true', 'taskbar left', 'autohide true']);
+    final after = await object.getProperty(shellInterface, 'TaskbarPosition') as DBusGetPropertyResponse;
+    expect(after.values.single, const DBusVariant(DBusString('left')));
   });
 
   test('anything else is refused without touching the shell', () async {
@@ -117,6 +137,12 @@ void main() {
     final otherIface = await object.setProperty('org.example', 'DarkMode', const DBusBoolean(true));
     final getUnknown = await object.getProperty(shellInterface, 'Secret');
     final onlineType = await object.setProperty(shellInterface, 'OnlineWallpapers', const DBusString('true'));
+    final edge = await object.setProperty(shellInterface, 'TaskbarPosition', const DBusString('middle'));
+    final edgeType = await object.setProperty(shellInterface, 'TaskbarPosition', const DBusUint32(1));
+    final hideType = await object.setProperty(shellInterface, 'TaskbarAutoHide', const DBusString('yes'));
+    for (final r in [edge, edgeType, hideType]) {
+      expect((r as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
+    }
     expect((onlineType as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
 
     expect((wrongType as DBusMethodErrorResponse).errorName, 'org.freedesktop.DBus.Error.InvalidArgs');
@@ -129,7 +155,13 @@ void main() {
 
   test('introspection lists the properties', () {
     final props = object.introspect().single.properties;
-    expect(props.map((p) => '${p.name}:${p.type.value}'), ['DarkMode:b', 'AccentColor:s', 'OnlineWallpapers:b']);
+    expect(props.map((p) => '${p.name}:${p.type.value}'), [
+      'DarkMode:b',
+      'AccentColor:s',
+      'OnlineWallpapers:b',
+      'TaskbarPosition:s',
+      'TaskbarAutoHide:b',
+    ]);
   });
 
   test('notifyAppearance is safe before registration', () async {

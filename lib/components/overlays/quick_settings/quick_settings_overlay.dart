@@ -26,6 +26,7 @@ import 'package:pangolin/components/overlays/quick_settings/pages/qs_network_pag
 import 'package:pangolin/components/overlays/quick_settings/pages/qs_theme_page.dart';
 import 'package:pangolin/components/overlays/quick_settings/widgets/qs_system_controls.dart';
 import 'package:pangolin/components/overlays/quick_settings/widgets/qs_tray_item.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/audio.dart';
 import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/services/date_time.dart';
@@ -33,7 +34,6 @@ import 'package:pangolin/services/network.dart';
 import 'package:pangolin/services/power.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/tray.dart';
-import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/utils/data/globals.dart';
 import 'package:pangolin/widgets/accessibility_scope.dart';
@@ -111,14 +111,17 @@ class _QuickSettingsOverlayState extends ShellOverlayState<QuickSettingsOverlay>
   Widget build(BuildContext context) {
     if (shouldHide) return const SizedBox();
 
+    final PanelAnchor at = PanelAnchor.of(currentTaskbarPosition(), end: true);
     return Positioned(
-      bottom: WindowManagerService.current.controller.wmInsets.bottom + 8.0,
-      right: WindowManagerService.current.controller.wmInsets.right + 8,
+      left: at.left,
+      top: at.top,
+      right: at.right,
+      bottom: at.bottom,
       child: FadeTransition(
         opacity: animation,
         child: ScaleTransition(
           scale: animation,
-          alignment: const FractionalOffset(0.8, 1.0),
+          alignment: at.alignment,
           child: SurfaceLayer(
             shape: Constants.bigShape,
             width: 524,
