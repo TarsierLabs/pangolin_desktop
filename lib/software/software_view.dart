@@ -25,7 +25,11 @@ enum SoftwareTab { search, installed }
 class SoftwareView extends StatefulWidget {
   final SoftwareController controller;
 
-  const SoftwareView({required this.controller, super.key});
+  /// Started from the launcher's Uninstall: the app whose desktop file this
+  /// is is offered for removal.
+  final String? removeDesktopFile;
+
+  const SoftwareView({required this.controller, this.removeDesktopFile, super.key});
 
   @override
   State<SoftwareView> createState() => _SoftwareViewState();
@@ -35,6 +39,51 @@ class _SoftwareViewState extends State<SoftwareView> {
   SoftwareController get c => widget.controller;
   SoftwareTab _tab = SoftwareTab.search;
   Timer? _debounce;
+
+  @override
+  void initState() {
+    super.initState();
+    final String? target = widget.removeDesktopFile;
+    if (target != null) unawaited(_removeOwnerOf(target));
+  }
+
+  Future<void> _removeOwnerOf(String desktopFile) async {
+    if (!c.started) {
+      final Completer<void> started = Completer<void>();
+      void listener() {
+        if (c.started && !started.isCompleted) started.complete();
+      }
+
+      c.addListener(listener);
+      await started.future;
+      c.removeListener(listener);
+    }
+    SoftwareItem? item;
+    try {
+      item = await c.ownerOf(desktopFile);
+    } on Exception {
+      item = null;
+    }
+    if (!mounted) return;
+    if (item == null || (item is DebianItem && item.protected)) {
+      final String file = desktopFile.split('/').last;
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text("Can't uninstall"),
+          content: Text(
+            item == null
+                ? 'No installed package or Flatpak app provides $file. It may have been copied by hand; '
+                    'remove $desktopFile to take it out of the launcher.'
+                : '${item.name} is part of the system and cannot be removed here.',
+          ),
+          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
+        ),
+      );
+      return;
+    }
+    await _remove(item);
+  }
 
   @override
   void dispose() {

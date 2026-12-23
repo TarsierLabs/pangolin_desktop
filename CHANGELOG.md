@@ -6,6 +6,57 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Launcher: search, categories, favourites, recents, uninstall (branch `feature/launcher-categories`)
+
+**Added**
+- The launcher is wider and has three parts: the Settings/Account/Power
+  rail, a list of sections, and the apps.
+  - **Search** is focused when the launcher opens. It matches name, generic
+    name, comment, keywords and desktop id; every word must match. Names
+    that start with the query come first. Enter starts the best match;
+    Escape clears the search.
+  - **Sections:** All apps, Favourites and Recent (shown once they have
+    apps), then the freedesktop main categories that have apps (Internet,
+    Office, Graphics, Sound & Video, Games, Education, Development,
+    Accessories, System, Other).
+  - **Favourites:** the star on each app. Stored in
+    `~/.config/tarsier/launcher-favourites`.
+  - **Recent:** the last 8 apps started from the launcher or the search
+    overlay, in `~/.local/state/tarsier/launcher-recent`.
+  - **Right-click menu** (or long press): Open, Add to/Remove from
+    favourites, Pin/Unpin taskbar, and Uninstall….
+- **Uninstall…** starts Software with `--remove=<desktop file>`. Software
+  finds the app's owner: the Flatpak app that exports the file, or the
+  Debian package that owns it (new PackageKit `SearchFiles` call). It then
+  shows the usual removal confirmation; Debian removals are simulated first
+  and list everything that would go. Protected system packages are refused,
+  and a launcher file nobody owns is explained, not deleted.
+
+**Files:** `lib/core/launcher/launcher_catalog.dart`,
+`lib/components/overlays/launcher/launcher_view.dart`,
+`lib/components/overlays/launcher/compact_launcher_overlay.dart`,
+`lib/services/launcher_prefs.dart`, `lib/main.dart`,
+`lib/components/overlays/search/search_tile.dart`,
+`lib/core/updates/packagekit.dart`, `lib/software/`.
+
+**Tests:** `test/core/launcher/launcher_catalog_test.dart` (categories,
+search ranking, favourites and recents, the files, sections, the browser:
+search and Enter, sections, star, right-click menu). In
+`test/software/software_test.dart`: owner lookup for Flatpak and Debian,
+and the Uninstall dialogs. On the Debian 13 VM, with its window shown:
+- searching "calc" listed Calculator and LibreOffice Calc;
+- the star and Enter wrote the favourites and recents files and started
+  Calculator;
+- Favourites and Recent appeared;
+- the right-click menu's Uninstall… opened Software at "Remove
+  gnome-calculator?" with the dependent metapackages listed. It was
+  cancelled.
+
+**Known issues:**
+- When Software is already open, Uninstall… only raises its window: the
+  running instance does not receive the argument.
+- Clicking a star moves keyboard focus off the search field.
+
 ### Disk encryption status (branch `feature/disk-encryption`)
 
 **Added**

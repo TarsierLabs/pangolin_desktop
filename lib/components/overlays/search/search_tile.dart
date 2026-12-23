@@ -17,6 +17,7 @@ limitations under the License.
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/services/application.dart';
+import 'package:pangolin/services/launcher_prefs.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
 import 'package:pangolin/widgets/resource/auto_image.dart';
@@ -66,6 +67,7 @@ class _SearchTileState extends State<SearchTile>
             ...service.recentSearchResults,
             application.id
           ];
+          LauncherPrefsService.maybeCurrent?.recordLaunch(application.id);
           await ApplicationService.current.startApp(application.id);
           ShellService.current.dismissEverything();
         },

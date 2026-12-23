@@ -20,10 +20,10 @@ Legend:
 | Taskbar / dock | 🟡 | **M4.2:** real compositor windows (wlr-foreign-toplevel), grouped by app (desktop-id / WM class / Exec matching). Running and focused indicators; click to focus, minimize or cycle; context menu with New window, Pin, window list, Minimize/Maximize, Close. Show Desktop works on real windows. Needs Linux VM verification. Window previews ❌. |
 | Dock position, auto-hide | ❌ | Fixed bottom, 48 px. |
 | Top panel | ❌ | Single bottom taskbar. |
-| Application launcher | ✅ *(cr)* | Lists `.desktop` apps, sorted. Categories, favourites, recents ❌. |
+| Application launcher | ✅ *(cr)* | **Launcher branch:** search (name, generic name, comment, keywords; every word must match; Enter starts the best match), sections for All apps, Favourites, Recent and the freedesktop main categories that have apps; star to favourite; right-click menu (Open, favourite, pin to taskbar, Uninstall…). Favourites in `~/.config/tarsier/launcher-favourites`, the last 8 started apps in `~/.local/state/tarsier/launcher-recent`. |
 | App search | ✅ *(cr)* | Name/comment/keywords substring. |
 | App launch | 💥 | `Exec` split on spaces; field codes `%i %c %k` passed literally; child not detached. **Fixed in M2.** |
-| Uninstall shortcut | ❌ | |
+| Uninstall shortcut | ✅ | Launcher › right-click › Uninstall… opens Software with `--remove=<desktop file>`. Software finds the owner (the Flatpak app that exports it, or the Debian package via PackageKit `SearchFiles`) and shows its usual confirmation: the simulated plan for Debian packages, protected system packages refused. Files copied by hand are explained, not removed. |
 | Notification server | 🟡 | `replaces_id` and action equality bugs (**fixed in M2**). `expire_timeout` honoured only by UI queue. DND, urgency (critical stays until dismissed) and history caps **added in M3**. |
 | Notification centre UI | ✅ | |
 | System tray (SNI) | 🟡 | Item eviction bug (**fixed in M2**). |

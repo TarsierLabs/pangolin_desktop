@@ -316,6 +316,7 @@ class PackageKitClient {
 
   /// PkFilterEnum NONE, as a bitfield.
   static const int filterNone = 1 << 1;
+  static const int filterInstalled = 1 << 2;
 
   /// PkFilterEnum NEWEST and ARCH, as bits.
   static const int filterNewest = 1 << 16;
@@ -447,6 +448,18 @@ class PackageKitClient {
       if (old == null || (installed && !old.installed)) byName[id.name] = r;
     }
     return byName.values.toList();
+  }
+
+  /// The installed package that owns the file at [path] (SearchFiles), or
+  /// null when none does.
+  Future<PackageResult?> searchFile(String path) async {
+    final List<_Signal> signals =
+        await _run('SearchFiles', [const DBusUint64(filterInstalled), DBusArray.string([path])]);
+    for (final _Signal s in signals) {
+      if (s.name != 'Package') continue;
+      return PackageResult(PackageId.parse(s.values[1].asString()), s.values[2].asString(), installed: true);
+    }
+    return null;
   }
 
   /// Descriptions, sizes and licences. PackageKit ≥ 1.2 sends a dict;

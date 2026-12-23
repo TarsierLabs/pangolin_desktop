@@ -244,5 +244,60 @@ void main() {
       await pumpView(tester, controller(runner: flatpakRunner(flathub: false)));
       expect(find.text('Add Flathub'), findsOneWidget);
     });
+
+    Future<void> pumpRemove(WidgetTester tester, SoftwareController c, String file) async {
+      await tester.binding.setSurfaceSize(const Size(1000, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(MaterialApp(home: SoftwareView(key: UniqueKey(), controller: c, removeDesktopFile: file)));
+      await c.start();
+      await settle(tester);
+    }
+
+    testWidgets('launcher Uninstall offers the owning Flatpak app for removal', (tester) async {
+      await pumpRemove(tester, controller(), '/var/lib/flatpak/exports/share/applications/org.gimp.GIMP.desktop');
+      expect(find.text('Remove GIMP?'), findsOneWidget);
+    });
+
+    testWidgets('launcher Uninstall refuses protected and unowned apps', (tester) async {
+      final FakePackageKit pk = debian();
+      pk.script['SearchFiles'] = (tx, _) {
+        pk.package(tx, 1, 'bash;5.2;amd64;installed', 'shell');
+        pk.finished(tx);
+      };
+      await pumpRemove(tester, controller(pk: pk), '/usr/share/applications/bash.desktop');
+      expect(find.textContaining('bash is part of the system'), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await settle(tester);
+
+      await pumpRemove(tester, controller(), '/home/u/.local/share/applications/mine.desktop');
+      expect(find.textContaining('No installed package or Flatpak app provides mine.desktop'), findsOneWidget);
+    });
+  });
+
+  group('ownerOf', () {
+    test('Flatpak exports, Debian files, and nothing for the rest', () async {
+      final FakePackageKit pk = debian();
+      pk.script['SearchFiles'] = (tx, _) {
+        pk.package(tx, 1, 'gnome-calculator;46.1;amd64;installed', 'calculator');
+        pk.finished(tx);
+      };
+      final SoftwareController c = controller(pk: pk);
+      await c.start();
+      final SoftwareItem? flatpak =
+          await c.ownerOf('/home/u/.local/share/flatpak/exports/share/applications/org.gimp.GIMP.desktop');
+      expect(flatpak?.name, 'GIMP');
+      expect(await c.ownerOf('/var/lib/flatpak/exports/share/applications/org.other.App.desktop'), isNull);
+
+      final SoftwareItem? deb = await c.ownerOf('/usr/share/applications/org.gnome.Calculator.desktop');
+      expect(deb, isA<DebianItem>());
+      expect(deb!.name, 'gnome-calculator');
+      final call = pk.bus.calls.firstWhere((c) => c.method == 'SearchFiles');
+      expect(call.args[0].asUint64(), PackageKitClient.filterInstalled);
+      expect(call.args[1].asStringArray(), ['/usr/share/applications/org.gnome.Calculator.desktop']);
+
+      for (final String bad in ['relative.desktop', '/usr/share/applications/x.txt', '/a/../etc/x.desktop']) {
+        expect(await c.ownerOf(bad), isNull, reason: bad);
+      }
+    });
   });
 }

@@ -177,6 +177,24 @@ class SoftwareController extends ChangeNotifier {
     _notify();
   }
 
+  /// The installed app that [desktopFile] belongs to: the Flatpak app that
+  /// exports it, or the Debian package that owns it. Null when neither
+  /// does (copied by hand, or a source that is not available).
+  Future<SoftwareItem?> ownerOf(String desktopFile) async {
+    if (!desktopFile.startsWith('/') || !desktopFile.endsWith('.desktop') || desktopFile.contains('/../')) {
+      return null;
+    }
+    if (desktopFile.contains('/flatpak/exports/share/applications/')) {
+      final String name = desktopFile.split('/').last;
+      final String id = name.substring(0, name.length - '.desktop'.length);
+      return _installed.where((i) => i.app.id == id).firstOrNull;
+    }
+    final PackageKitClient? pk = backend.packageKit;
+    if (pk == null || !_packageKit) return null;
+    final PackageResult? owner = await pk.searchFile(desktopFile);
+    return owner == null ? null : DebianItem(owner);
+  }
+
   Future<void> _loadFlatpak() async {
     final FlatpakClient? fp = backend.flatpak;
     if (fp == null || !fp.available) return;

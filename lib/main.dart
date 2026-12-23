@@ -33,6 +33,7 @@ import 'package:pangolin/services/color_scheme.dart';
 import 'package:pangolin/services/date_time.dart';
 import 'package:pangolin/services/icon.dart';
 import 'package:pangolin/services/langpacks.dart';
+import 'package:pangolin/services/launcher_prefs.dart';
 import 'package:pangolin/services/lid.dart';
 import 'package:pangolin/services/network.dart';
 import 'package:pangolin/services/notifications.dart';
@@ -102,6 +103,7 @@ Future<void> main(List<String> args) async {
         ),
         ServiceEntry<LangPacksService>(LangPacksServiceFactory()),
         ServiceEntry<ApplicationService>(ApplicationServiceFactory()),
+    ServiceEntry<LauncherPrefsService>(LauncherPrefsServiceFactory()),
         ServiceEntry<IconService>(IconServiceFactory()),
         ServiceEntry<PreferencesService>.critical(PreferencesServiceFactory()),
         ServiceEntry<PrivacyService>.critical(PrivacyServiceFactory()),

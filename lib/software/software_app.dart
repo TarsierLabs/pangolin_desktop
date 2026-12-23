@@ -50,8 +50,11 @@ SoftwareBackend softwareBackendForPlatform() {
 /// Entry point of Software (`pangolin_desktop --software`).
 void runSoftware(List<String> args) {
   setupLogger(Level.ALL, Level.OFF);
+  const String flag = '--remove=';
+  final String? remove = args.where((a) => a.startsWith(flag)).map((a) => a.substring(flag.length)).firstOrNull;
   runApp(SoftwareApp(
     backend: softwareBackendForPlatform(),
+    removeDesktopFile: remove,
     appearance: kIsWeb || !Platform.isLinux ? null : ShellAppearanceClient(DBusBus.session()),
   ));
 }
@@ -60,7 +63,10 @@ class SoftwareApp extends StatefulWidget {
   final SoftwareBackend backend;
   final ShellAppearanceClient? appearance;
 
-  const SoftwareApp({required this.backend, this.appearance, super.key});
+  /// See [SoftwareView.removeDesktopFile].
+  final String? removeDesktopFile;
+
+  const SoftwareApp({required this.backend, this.appearance, this.removeDesktopFile, super.key});
 
   @override
   State<SoftwareApp> createState() => _SoftwareAppState();
@@ -100,7 +106,7 @@ class _SoftwareAppState extends State<SoftwareApp> {
             darkTheme: AccessibilityScope.themeOf(context, brightness: Brightness.dark, accent: accent),
             builder: accessibilityBuilder,
             themeMode: a == null ? ThemeMode.system : (a.darkMode ? ThemeMode.dark : ThemeMode.light),
-            home: SoftwareView(controller: _controller),
+            home: SoftwareView(controller: _controller, removeDesktopFile: widget.removeDesktopFile),
           );
         },
       ),
