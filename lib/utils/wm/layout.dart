@@ -48,8 +48,10 @@ class PangolinLayoutDelegate extends LayoutDelegate<FreeformLayoutInfo> {
         children.add(
           Positioned.fill(
             child: LayoutBuilder(
+              // Only the size changes: a fresh MediaQueryData would drop the
+              // text size, reduced motion and high contrast set above.
               builder: (context, constraints) => MediaQuery(
-                data: MediaQueryData(size: constraints.biggest),
+                data: MediaQuery.of(context).copyWith(size: constraints.biggest),
                 child: entry.view,
               ),
             ),
@@ -240,7 +242,7 @@ class _WindowLayoutBuilderState extends State<_WindowLayoutBuilder> with TickerP
       child: Offstage(
         offstage: window.layoutState.minimized,
         child: MediaQuery(
-          data: MediaQueryData(size: _actualRect.size),
+          data: MediaQuery.of(context).copyWith(size: _actualRect.size),
           child: window.view,
         ),
       ),

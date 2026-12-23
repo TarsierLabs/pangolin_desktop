@@ -14,7 +14,6 @@ See the License for the specific language governing permissions and
 limitations under the License.
 */
 
-import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
 import 'package:pangolin/components/desktop/wallpaper_picker.dart';
 import 'package:pangolin/components/overlays/notifications/queue.dart';
@@ -63,7 +62,6 @@ class ShellState extends State<Shell> with TickerProviderStateMixin {
       builder: (context) => AlertDialog(
         title: Text(title),
         content: Text(message, style: const TextStyle(fontFamily: "monospace")),
-        shape: Constants.bigShape,
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

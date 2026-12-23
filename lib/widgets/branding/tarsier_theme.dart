@@ -97,8 +97,36 @@ ThemeData tarsierTheme({
           disabledColor: dark ? const Color(0xFFA0A0A0) : const Color(0xFF595959),
           hoverColor: dark ? const Color(0x33FFFFFF) : const Color(0x22000000),
         );
-  return _fixOnAccent(base, tuned).copyWith(
+  final ThemeData fixed = _fixOnAccent(base, tuned);
+  return _withTarsierShapes(fixed).copyWith(
     inputDecorationTheme: tarsierInputDecorationTheme(base, highContrast: highContrast),
+  );
+}
+
+/// Corner radius of windows: labwc's `cornerRadius` in system/labwc/rc.xml.
+/// Dialogs use it too, so they look like the windows they open over.
+const double windowCornerRadius = 8;
+
+/// Corner radius of buttons, a step below the surfaces that hold them.
+const double buttonCornerRadius = 6;
+
+/// Dialogs with window corners, and buttons with small rounded corners
+/// instead of Material's pill shape. Every other part of each button style
+/// (colours, padding, text) is kept.
+ThemeData _withTarsierShapes(ThemeData theme) {
+  const WidgetStatePropertyAll<OutlinedBorder> button = WidgetStatePropertyAll(
+    RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(buttonCornerRadius))),
+  );
+  ButtonStyle shaped(ButtonStyle? style) => (style ?? const ButtonStyle()).copyWith(shape: button);
+  return theme.copyWith(
+    dialogTheme: theme.dialogTheme.copyWith(
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(windowCornerRadius))),
+    ),
+    filledButtonTheme: FilledButtonThemeData(style: shaped(theme.filledButtonTheme.style)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: shaped(theme.elevatedButtonTheme.style)),
+    outlinedButtonTheme: OutlinedButtonThemeData(style: shaped(theme.outlinedButtonTheme.style)),
+    textButtonTheme: TextButtonThemeData(style: shaped(theme.textButtonTheme.style)),
+    segmentedButtonTheme: theme.segmentedButtonTheme.copyWith(style: shaped(theme.segmentedButtonTheme.style)),
   );
 }
 

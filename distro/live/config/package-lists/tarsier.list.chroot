@@ -28,6 +28,9 @@ dconf-gsettings-backend
 orca
 at-spi2-core
 xdg-user-dirs
+# Full-colour icons that Adwaita 47+ moved out (dialog-*, preferences-*,
+# application-x-executable), still named by many applications.
+adwaita-icon-theme-legacy
 
 # Firmware for common Wi-Fi, GPU and CPU hardware (non-free-firmware)
 firmware-linux

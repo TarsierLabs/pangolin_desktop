@@ -15,6 +15,10 @@
   <theme>
     <name>Tarsier</name>
     <cornerRadius>8</cornerRadius>
+    <!-- Title-bar icons. Unset, labwc searches only hicolor and shows its own
+         logo for apps whose icon is in Adwaita (Settings, nm-connection-editor). -->
+    <icon>Adwaita</icon>
+    <fallbackAppIcon>application-x-executable</fallbackAppIcon>
     <dropShadows>yes</dropShadows>
     <font place="ActiveWindow">
       <name>sans</name>

@@ -46,6 +46,32 @@ and the greeter, login and desktop session were exercised there.
   from the user's own `~/.local/share/icons`.
 - **Language packs:** a missing `/usr/share/locale-langpack` (Ubuntu only)
   no longer makes the service fail at startup.
+- **The shell ignored text size, reduce motion and high contrast:** the window
+  layout gave the taskbar, the panels and every window a fresh `MediaQuery`
+  holding only a size, which dropped the accessibility settings applied above
+  it. It now changes only the size (`lib/utils/wm/layout.dart`).
+- **Icons that Adwaita 47+ keeps only as symbolic** (`preferences-system`,
+  `dialog-information`…) were blank in the taskbar, in notifications and in
+  labwc's title bars. The icon lookup falls back to `<name>-symbolic`, as GTK
+  does. The package and the live image also install
+  `adwaita-icon-theme-legacy` (Recommends), which has the full-colour icons.
+- **No icon came from the selected icon theme itself.** The icon service
+  loaded only the themes it inherits (and hicolor), never the root theme, so
+  every Adwaita icon was missed. It now loads the root theme first.
+- **labwc title bars** showed labwc's own logo instead of the app icon: labwc
+  now uses the Adwaita icon theme, with `application-x-executable` as the
+  fallback (`system/labwc/rc.xml`).
+- **Settings › Users dialogs:** the stacked password fields touched each
+  other; they have a 12 px gap.
+
+**Checked on the VM, working:** quick settings (real volume and battery,
+keyboard focus, do not disturb with its taskbar icon), notifications
+(popup and count), Settings (network status, Accessibility, Users, a password
+dialog), accessibility settings changed with `gsettings` applying live,
+Super+Alt+S starting and stopping Orca, Super+L locking with swaylock (wrong
+password rejected, right one unlocks), Super+A and Super+I, app icons in the taskbar and title bars, the shell
+scaling its text with the text-size setting, 8 px dialog corners and 6 px
+button corners.
 
 **Changed**
 - **Text fields are filled boxes** everywhere (shell, greeter, Settings and
@@ -63,10 +89,17 @@ and the greeter, login and desktop session were exercised there.
     (`FieldCaption`).
   - The Server domain and Wallpaper URL fields show the field name at rest and
     an example once focused.
+- **Corners:** dialogs have the windows' 8 px corner radius (labwc's
+  `cornerRadius`) instead of Material's 28 px, and buttons (filled, elevated,
+  outlined, text and segmented) have 6 px corners instead of a pill shape.
+  Set once in `tarsierTheme()`; the shell's informational dialog no longer
+  overrides it.
 
 **Tests:** `test/vendored/gvariant_database_test.dart`,
 `test/widgets/text_field_style_test.dart`, `test/widgets/svg_icon_test.dart`,
-new cases in `test/core/bluetooth/bluez_client_test.dart`.
+`test/widgets/wm_layout_media_query_test.dart`,
+`test/widgets/theme_shapes_test.dart`, new cases in
+`test/core/bluetooth/bluez_client_test.dart`.
 
 ### Project links and name (branch `feature/repo-links`)
 

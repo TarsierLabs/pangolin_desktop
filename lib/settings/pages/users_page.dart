@@ -327,6 +327,8 @@ class _NewPasswordDialogState extends State<NewPasswordDialog> {
       title: Text('New password for ${widget.userName}'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
+        // Filled fields need a gap; they would touch otherwise.
+        spacing: 12,
         children: [
           TextField(
             controller: _p,
@@ -442,6 +444,8 @@ class _AddUserDialogState extends State<AddUserDialog> {
         width: 380,
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          // Filled fields need a gap; they would touch otherwise.
+          spacing: 12,
           children: [
             TextField(
               controller: _name,
@@ -461,7 +465,6 @@ class _AddUserDialogState extends State<AddUserDialog> {
               ),
               onChanged: (_) => setState(() => _loginEdited = true),
             ),
-            const SizedBox(height: 8),
             SegmentedButton<AccountType>(
               segments: const [
                 ButtonSegment(value: AccountType.standard, label: Text('Standard')),

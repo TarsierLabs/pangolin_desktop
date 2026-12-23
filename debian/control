@@ -52,6 +52,7 @@ Recommends: pipewire,
             xdg-desktop-portal-gtk,
             orca,
             at-spi2-core,
+            adwaita-icon-theme-legacy,
 # Not recommended: greetd would compete with an installed display manager.
 Suggests: greetd,
           cage,
