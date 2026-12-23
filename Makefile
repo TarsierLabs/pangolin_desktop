@@ -104,7 +104,7 @@ install-session: check-session
 	install -m644 system/systemd/user/tarsier-session.target system/systemd/user/tarsier-shell.service \
 		system/systemd/user/tarsier-wallpaper.service system/systemd/user/tarsier-idle.service \
 		system/systemd/user/tarsier-polkit-agent.service system/systemd/user/tarsier-screen-reader.service \
-		system/systemd/user/tarsier-night-light.service \
+		system/systemd/user/tarsier-night-light.service system/systemd/user/tarsier-desktop.service \
 		$(DESTDIR)$(PREFIX)/lib/systemd/user/
 	install -Dm644 system/README.md $(DESTDIR)$(PREFIX)/share/doc/tarsier/README.md
 	install -Dm644 NOTICE $(DESTDIR)$(PREFIX)/share/doc/tarsier/NOTICE

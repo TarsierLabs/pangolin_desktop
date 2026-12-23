@@ -13,8 +13,8 @@ Legend:
 | Feature | Status | Notes |
 |---|---|---|
 | Wallpaper (local asset / URL) | ✅ *(cr)* | Slideshow ❌. Online sources leak to GitHub/Bing. |
-| Desktop icons, file shortcuts, drag & drop | ❌ | |
-| Desktop context menu / refresh | ❌ | |
+| Desktop icons, file shortcuts, drag & drop | ✅ | **Desktop branch:** `tarsier-desktop.service` runs the shell binary with `--desktop` as a layer-shell surface on the BOTTOM layer (over swaybg, under windows). Shows `XDG_DESKTOP_DIR` (from `user-dirs.dirs`, else `~/Desktop`), folders first; themed icons; `.desktop` launchers only when owner-executable (trusted). Click/Ctrl-click select, double-click or Enter opens (launchers via `gio launch`, folders in Files, files via `gio open`), Delete → trash, F2 rename, drag to another cell (positions in `~/.local/state/tarsier/desktop-layout`). The folder is watched. Verified on the VM. Dragging files in from other apps ❌; primary output only; no Home/Trash icons. |
+| Desktop context menu / refresh | ✅ | Desktop menu: New Folder…, Open Desktop in Files, Open Terminal Here, Arrange Icons by Name, Change Wallpaper… (the shell's picker over D-Bus), Display Settings. Icon menu: Open/Start, Rename…, Move to Trash. Refresh is automatic (folder watch). Verified on the VM. |
 | Desktop widgets | ❌ | |
 | Multiple workspaces | ✅ | **Workspaces:** four labwc workspaces; taskbar switcher over `ext-workspace-v1` (click, scroll); Super+1…4, Super+Shift+1…4, Ctrl+Super+Left/Right. Verified on the VM. The taskbar lists the windows of every workspace (the protocol does not map windows to workspaces). |
 | Taskbar / dock | 🟡 | **M4.2:** real compositor windows (wlr-foreign-toplevel), grouped by app (desktop-id / WM class / Exec matching). Running and focused indicators; click to focus, minimize or cycle; context menu with New window, Pin, window list, Minimize/Maximize, Close. Show Desktop works on real windows. Needs Linux VM verification. Window previews ❌. |

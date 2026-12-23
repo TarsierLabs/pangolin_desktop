@@ -23,6 +23,7 @@ import 'package:pangolin/components/shell/desktop.dart';
 import 'package:pangolin/components/shell/secondary_panel.dart';
 import 'package:pangolin/components/shell/shell_views.dart';
 import 'package:pangolin/core/shell_surface/shell_surface.dart' show ShellModality;
+import 'package:pangolin/desktop/desktop_app.dart';
 import 'package:pangolin/files/files_app.dart';
 import 'package:pangolin/greeter/greeter_app.dart';
 import 'package:pangolin/services/application.dart';
@@ -81,6 +82,10 @@ Future<void> main(List<String> args) async {
   }
   if (args.contains('--software')) {
     runSoftware(args);
+    return;
+  }
+  if (args.contains('--desktop')) {
+    await runDesktop(args);
     return;
   }
   if (args.contains('--greeter')) {

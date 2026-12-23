@@ -11,6 +11,7 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
   labwc autostart → systemctl --user start tarsier-session.target
     ├─ tarsier-shell.service      the Flutter shell (Restart=on-failure)
     ├─ tarsier-wallpaper.service  swaybg on the background layer
+    ├─ tarsier-desktop.service    desktop icons (the Desktop folder) on the bottom layer
     ├─ tarsier-idle.service       swayidle: lock, screen off, lock before sleep
     └─ tarsier-night-light.service wlsunset: warmer colours in the evening (when on)
 ```
@@ -23,7 +24,7 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `session/tarsier-session` | `/usr/bin/` | Sets `XDG_CURRENT_DESKTOP`, `TARSIER_BACKEND=labwc`, starts labwc |
 | `labwc/*` | `/usr/share/tarsier/labwc/` | labwc config: `rc.xml` (keybinds, theme), `menu.xml`, `autostart`, `shutdown`, `environment` |
 | `themes/Tarsier/labwc/themerc` | `/usr/share/themes/Tarsier/labwc/` | Window decoration colours |
-| `systemd/user/*` | `/usr/lib/systemd/user/` | Session target; shell, wallpaper, idle, night light and polkit-agent services |
+| `systemd/user/*` | `/usr/lib/systemd/user/` | Session target; shell, wallpaper, desktop icons, idle, night light and polkit-agent services |
 | `bin/tarsierctl` | `/usr/bin/` | Calls the shell's `io.tarsier.Shell` D-Bus interface |
 | `bin/tarsier-settings` | `/usr/bin/` | Starts Tarsier Settings (`--page=<id>` optional) |
 | `applications/io.tarsier.Settings.desktop` | `/usr/share/applications/` | Settings launcher entry |

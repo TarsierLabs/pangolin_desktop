@@ -81,6 +81,17 @@ static const AppInfo kGreeter = {"--greeter",
                                  FALSE,
                                  TRUE};
 
+// The desktop icons. A layer surface in the session (see
+// activate_desktop), a normal window elsewhere.
+static const AppInfo kDesktop = {"--desktop",
+                                 MY_APPLICATION_DESKTOP_ID,
+                                 "Desktop",
+                                 "user-desktop",
+                                 1280,
+                                 800,
+                                 TRUE,
+                                 FALSE};
+
 static const AppInfo* app_info(MyApplicationMode mode) {
   switch (mode) {
     case MY_APPLICATION_SETTINGS:
@@ -95,6 +106,8 @@ static const AppInfo* app_info(MyApplicationMode mode) {
       return &kSoftware;
     case MY_APPLICATION_GREETER:
       return &kGreeter;
+    case MY_APPLICATION_DESKTOP:
+      return &kDesktop;
     case MY_APPLICATION_SHELL:
       break;
   }
@@ -113,6 +126,7 @@ MyApplicationMode my_application_mode_from_args(int argc, char** argv) {
     }
     if (g_strcmp0(argv[i], kSoftware.flag) == 0) return MY_APPLICATION_SOFTWARE;
     if (g_strcmp0(argv[i], kGreeter.flag) == 0) return MY_APPLICATION_GREETER;
+    if (g_strcmp0(argv[i], kDesktop.flag) == 0) return MY_APPLICATION_DESKTOP;
   }
   return MY_APPLICATION_SHELL;
 }
@@ -140,12 +154,16 @@ static void activate_app(MyApplication* self, const AppInfo* info) {
   gtk_window_set_icon_name(window, info->icon);
   gtk_window_set_default_size(window, info->width, info->height);
   if (info->fullscreen) gtk_window_fullscreen(window);
+  // The desktop lives on the compositor's bottom layer when it can.
+  const gboolean desktop_layer =
+      info == &kDesktop && tarsier_desktop_surface_init_window(window);
   gtk_widget_show(GTK_WIDGET(window));
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);
   FlView* view = fl_view_new(project);
+  if (desktop_layer) tarsier_desktop_surface_set_view(view);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
   tarsier_window_guard_register(window, view);

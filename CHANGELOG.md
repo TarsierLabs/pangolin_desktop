@@ -6,6 +6,58 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Desktop icons (branch `feature/desktop-icons`)
+
+**Added**
+- **Desktop icons.** A new user unit, `tarsier-desktop.service` (wanted by
+  `tarsier-session.target`), runs the shell binary with `--desktop`. It is a
+  full-screen, transparent layer-shell surface on the BOTTOM layer: above
+  the wallpaper, below every window. It takes the keyboard only when
+  clicked.
+  - Shows the Desktop folder (`XDG_DESKTOP_DIR` from `user-dirs.dirs`, else
+    `~/Desktop`) in a grid, folders first, with themed icons. A `.desktop`
+    launcher shows its own name and icon only when it is owner-executable
+    (trusted), like other desktops.
+  - Click selects, Ctrl-click adds to the selection, Ctrl+A selects all,
+    Escape clears it. Double-click or Enter opens: launchers through
+    `gio launch`, folders in Files, other files with their default app
+    (`gio open`). Delete moves to the trash, F2 renames.
+  - Drag an icon to another cell; dropping on an occupied cell swaps the
+    two. Positions are saved in `~/.local/state/tarsier/desktop-layout`.
+  - The folder is watched, so files created elsewhere appear at once.
+  - Desktop right-click menu: New Folder…, Open Desktop in Files, Open
+    Terminal Here, Arrange Icons by Name, Change Wallpaper… (opens the
+    shell's picker), Display Settings. Icon menu: Open (Start for
+    launchers), Rename…, Move to Trash.
+
+**Files:** `lib/core/desktop/desktop_items.dart`,
+`lib/desktop/desktop_app.dart`, `lib/main.dart`, `linux/shell_surface.cc/.h`,
+`linux/my_application.cc/.h`, `linux/main.cc`,
+`system/systemd/user/tarsier-desktop.service`,
+`system/systemd/user/tarsier-session.target`, `Makefile`,
+`system/README.md`.
+
+**Tests:** `test/core/desktop/desktop_items_test.dart`: the Desktop folder
+lookup, themed icons, trusted launchers, loading from disk, cell
+arrangement, the layout file, and the view (selection, open, trash, both
+menus, dragging). On the Debian 13 VM, with its window shown:
+- icons showed over the wallpaper, and windows opened above them;
+- New Folder… created a folder, and it appeared;
+- double-click opened a folder in Files, and Enter started Calculator from
+  its launcher;
+- Rename… renamed a folder;
+- Delete moved a file to `~/.local/share/Trash`, and the other icons kept
+  their cells;
+- Change Wallpaper… opened the picker.
+
+**Known issues:**
+- You can't drag files onto the desktop from other apps, or drag icons out
+  to other apps.
+- Icons show on the primary output only.
+- There are no Home or Trash icons.
+- Dragging could not be tested on the VM (wlrctl cannot hold a button
+  down). The widget test covers it.
+
 ### Launcher: search, categories, favourites, recents, uninstall (branch `feature/launcher-categories`)
 
 **Added**

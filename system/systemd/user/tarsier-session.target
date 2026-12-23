@@ -7,5 +7,5 @@ Documentation=file:///usr/share/doc/tarsier/README.md
 BindsTo=graphical-session.target
 Wants=graphical-session-pre.target
 After=graphical-session-pre.target
-Wants=tarsier-shell.service tarsier-wallpaper.service tarsier-idle.service
+Wants=tarsier-shell.service tarsier-wallpaper.service tarsier-desktop.service tarsier-idle.service
 Wants=tarsier-polkit-agent.service tarsier-screen-reader.service tarsier-night-light.service

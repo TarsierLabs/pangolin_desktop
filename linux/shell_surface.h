@@ -23,6 +23,17 @@ gboolean tarsier_shell_surface_wants_layer_shell(void);
 // became a layer surface; FALSE leaves it a normal toplevel.
 gboolean tarsier_shell_surface_init_window(GtkWindow* window);
 
+// The desktop (icons, its context menu): a transparent bottom-layer surface
+// over the wallpaper and under windows, kept clear of the taskbar's
+// exclusive zone, taking the keyboard when clicked. Must be called before
+// the window is realised. Returns FALSE (a normal window) without
+// layer-shell. Makes |view|'s background transparent when given later with
+// tarsier_desktop_surface_set_view.
+gboolean tarsier_desktop_surface_init_window(GtkWindow* window);
+
+// A transparent background for the desktop's |view|.
+void tarsier_desktop_surface_set_view(FlView* view);
+
 // Registers the method channel for |view| (call after fl_view_new).
 void tarsier_shell_surface_register(GtkWindow* window,
                                     FlView* view,

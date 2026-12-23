@@ -123,6 +123,35 @@ gboolean tarsier_shell_surface_init_window(GtkWindow* window) {
 #endif
 }
 
+gboolean tarsier_desktop_surface_init_window(GtkWindow* window) {
+#ifdef HAVE_GTK_LAYER_SHELL
+  if (!tarsier_shell_surface_wants_layer_shell() || !gtk_layer_is_supported()) {
+    return FALSE;
+  }
+  make_transparent(window);
+  gtk_layer_init_for_window(window);
+  gtk_layer_set_layer(window, GTK_LAYER_SHELL_LAYER_BOTTOM);
+  gtk_layer_set_namespace(window, "tarsier-desktop");
+  gtk_layer_set_anchor(window, GTK_LAYER_SHELL_EDGE_TOP, TRUE);
+  gtk_layer_set_anchor(window, GTK_LAYER_SHELL_EDGE_BOTTOM, TRUE);
+  gtk_layer_set_anchor(window, GTK_LAYER_SHELL_EDGE_LEFT, TRUE);
+  gtk_layer_set_anchor(window, GTK_LAYER_SHELL_EDGE_RIGHT, TRUE);
+  // 0: placed inside the area other surfaces leave free (not under the
+  // taskbar).
+  gtk_layer_set_exclusive_zone(window, 0);
+  gtk_layer_set_keyboard_mode(window, GTK_LAYER_SHELL_KEYBOARD_MODE_ON_DEMAND);
+  return TRUE;
+#else
+  (void)window;
+  return FALSE;
+#endif
+}
+
+void tarsier_desktop_surface_set_view(FlView* view) {
+  GdkRGBA transparent = {0, 0, 0, 0};
+  fl_view_set_background_color(view, &transparent);
+}
+
 // --- panel identity ---------------------------------------------------------
 
 // The wl_output protocol id of [monitor] in this client, which is also what
