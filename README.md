@@ -31,8 +31,8 @@ Taken from a real Tarsier session on Debian 13 (labwc, 1280×800) in VirtualBox.
 | **Quick settings** | **Settings › Appearance:** accent, taskbar, themes |
 | ![Settings in dark mode](docs/screenshots/settings-dark.png) | ![Files app](docs/screenshots/files.png) |
 | **Dark mode** | **Files** |
-| ![greetd login screen](docs/screenshots/login.png) | |
-| **Login screen** (greetd) | |
+| ![greetd login screen](docs/screenshots/login.png) | ![LibreOffice Writer on the Tarsier desktop](docs/screenshots/libreoffice.png) |
+| **Login screen** (greetd) | **LibreOffice Writer** in the session |
 
 ## Documentation
 
