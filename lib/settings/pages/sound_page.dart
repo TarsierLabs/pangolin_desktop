@@ -172,26 +172,40 @@ class _DeviceSection extends StatelessWidget {
       title: title,
       children: [
         ListTile(
+          leading: Icon(title == 'Output' ? Icons.speaker_rounded : Icons.settings_voice_rounded),
           title: Text(deviceLabel),
+          subtitle: Text(
+            devices.length < 2 ? node.label : '${devices.length} devices available',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
           trailing: devices.length < 2
-              ? Text(node.label)
-              : DropdownButton<int>(
-                  value: node.id,
-                  underline: const SizedBox.shrink(),
-                  items: [
-                    for (final AudioNode d in devices) DropdownMenuItem(value: d.id, child: Text(d.label)),
-                  ],
-                  onChanged: (id) {
-                    if (id == null || id == node.id) return;
-                    final AudioNode chosen = devices.firstWhere((d) => d.id == id);
-                    runSettingsAction(context, 'change the $title device', () => controller.setDefault(chosen));
-                  },
+              ? null
+              : _Compact(
+                  child: DropdownButton<int>(
+                    value: node.id,
+                    isExpanded: true,
+                    underline: const SizedBox.shrink(),
+                    items: [
+                      for (final AudioNode d in devices)
+                        DropdownMenuItem(
+                          value: d.id,
+                          child: Text(d.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (id) {
+                      if (id == null || id == node.id) return;
+                      final AudioNode chosen = devices.firstWhere((d) => d.id == id);
+                      runSettingsAction(context, 'change the $title device', () => controller.setDefault(chosen));
+                    },
+                  ),
                 ),
         ),
         _VolumeTile(
           controller: controller,
           node: node,
           label: volumeLabel,
+          subtitle: node.label,
           icon: icon,
           mutedIcon: mutedIcon,
         ),
@@ -200,6 +214,20 @@ class _DeviceSection extends StatelessWidget {
   }
 }
 
+/// The width of the controls on the right of a row, so every row's
+/// sliders and menus line up.
+class _Compact extends StatelessWidget {
+  final Widget child;
+  const _Compact({required this.child});
+
+  static const double width = 320;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(width: width, child: child);
+}
+
+/// Icon, label and description on the left; slider, level and mute on
+/// the right.
 class _VolumeTile extends StatelessWidget {
   final SoundController controller;
   final AudioNode node;
@@ -221,29 +249,40 @@ class _VolumeTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final int percent = (node.volume.clamp(0.0, 1.0) * 100).round();
     return ListTile(
-      leading: IconButton(
-        icon: Icon(node.muted ? mutedIcon : icon),
-        tooltip: node.muted ? 'Unmute $label' : 'Mute $label',
-        isSelected: node.muted,
-        onPressed: () => runSettingsAction(
-          context,
-          node.muted ? 'unmute' : 'mute',
-          () => controller.setMuted(node, !node.muted),
+      leading: Icon(node.muted ? mutedIcon : icon),
+      title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: subtitle == null ? null : Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: _Compact(
+        child: Row(
+          children: [
+            Expanded(
+              child: Slider(
+                value: node.volume.clamp(0.0, 1.0),
+                onChanged: node.muted ? null : (v) => controller.setVolume(node, v),
+                semanticFormatterCallback: (v) => '$label ${(v * 100).round()} percent',
+              ),
+            ),
+            SizedBox(
+              width: 48,
+              child: Text(
+                node.muted ? 'Muted' : '$percent%',
+                textAlign: TextAlign.end,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
+            ),
+            IconButton(
+              icon: Icon(node.muted ? mutedIcon : icon),
+              tooltip: node.muted ? 'Unmute $label' : 'Mute $label',
+              isSelected: node.muted,
+              onPressed: () => runSettingsAction(
+                context,
+                node.muted ? 'unmute' : 'mute',
+                () => controller.setMuted(node, !node.muted),
+              ),
+            ),
+          ],
         ),
       ),
-      title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (subtitle != null) Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
-          Slider(
-            value: node.volume.clamp(0.0, 1.0),
-            onChanged: node.muted ? null : (v) => controller.setVolume(node, v),
-            semanticFormatterCallback: (v) => '$label ${(v * 100).round()} percent',
-          ),
-        ],
-      ),
-      trailing: Text(node.muted ? 'Muted' : '$percent%'),
     );
   }
 }
@@ -261,7 +300,7 @@ class _StreamTile extends StatelessWidget {
       controller: controller,
       node: node,
       label: node.label,
-      subtitle: recording ? 'Recording${node.detail != null ? ': ${node.detail}' : ''}' : node.detail,
+      subtitle: recording ? 'Recording${node.detail != null ? ': ${node.detail}' : ''}' : node.detail ?? 'Playing',
       icon: recording ? Icons.mic_rounded : Icons.music_note_rounded,
       mutedIcon: recording ? Icons.mic_off_rounded : Icons.music_off_rounded,
     );
@@ -279,22 +318,29 @@ class _CardTile extends StatelessWidget {
     final List<AudioProfile> choices = card.profiles.where((p) => p.available || p.index == card.activeProfile).toList();
     final bool known = choices.any((p) => p.index == card.activeProfile);
     return ListTile(
-      leading: const Icon(Icons.speaker_rounded),
+      leading: const Icon(Icons.speaker_group_rounded),
       title: Text(card.label),
       subtitle: const Text('Profile'),
       trailing: choices.isEmpty
           ? null
-          : DropdownButton<int>(
-              value: known ? card.activeProfile : null,
-              hint: const Text('Choose'),
-              underline: const SizedBox.shrink(),
-              items: [
-                for (final AudioProfile p in choices) DropdownMenuItem(value: p.index, child: Text(p.description)),
-              ],
-              onChanged: (index) {
-                if (index == null || index == card.activeProfile) return;
-                runSettingsAction(context, 'change the profile', () => controller.setProfile(card, index));
-              },
+          : _Compact(
+              child: DropdownButton<int>(
+                value: known ? card.activeProfile : null,
+                hint: const Text('Choose'),
+                isExpanded: true,
+                underline: const SizedBox.shrink(),
+                items: [
+                  for (final AudioProfile p in choices)
+                    DropdownMenuItem(
+                      value: p.index,
+                      child: Text(p.description, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (index) {
+                  if (index == null || index == card.activeProfile) return;
+                  runSettingsAction(context, 'change the profile', () => controller.setProfile(card, index));
+                },
+              ),
             ),
     );
   }
