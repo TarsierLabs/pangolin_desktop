@@ -99,6 +99,9 @@ class _LinuxLangPacksService extends LangPacksService {
   }
 
   Future<void> _populateFor(String path) async {
+    // Ubuntu's langpack directory; Debian does not have it. No directory
+    // means no language packs, not a failed service.
+    if (!await Directory(path).exists()) return;
     final List<FileSystemEntity> entities =
         await Directory(path).list().toList();
 

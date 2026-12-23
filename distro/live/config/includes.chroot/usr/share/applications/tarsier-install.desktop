@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Install Tarsier
+Comment=Install Tarsier Desktop on this computer
+Exec=/usr/local/bin/tarsier-install
+Icon=tarsier
+Terminal=false
+Categories=System;
+Keywords=installer;calamares;install;

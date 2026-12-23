@@ -1,0 +1,84 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Writes the Tarsier live ISO to a USB flash drive, as root:
+#
+#   sudo distro/write-usb out/tarsier-desktop-<version>-amd64.iso /dev/sdX
+#
+# The ISO is a hybrid image: written as-is to the whole drive, it boots on
+# BIOS and UEFI machines (also with Secure Boot). Everything on the drive is
+# lost. To keep the wrong disk from being overwritten, the target must be a
+# whole disk that is removable or attached over USB, has nothing mounted,
+# and is not the disk the running system is on; and its name must be typed
+# again to confirm (-y skips only that question). After writing, the drive
+# is read back and compared with the ISO.
+set -eu
+
+usage() {
+	echo "usage: write-usb [-y] ISO DEVICE" >&2
+	echo "  DEVICE is the whole drive, e.g. /dev/sdb (see: lsblk -d -o NAME,SIZE,TRAN,RM,MODEL)" >&2
+	exit 2
+}
+
+die() {
+	echo "write-usb: $*" >&2
+	exit 1
+}
+
+yes=false
+if [ "${1:-}" = "-y" ]; then
+	yes=true
+	shift
+fi
+[ $# -eq 2 ] || usage
+iso=$1
+dev=$2
+
+[ -f "$iso" ] || die "$iso: no such file"
+[ -b "$dev" ] || die "$dev: not a block device"
+for tool in lsblk dd cmp findmnt; do
+	command -v "$tool" >/dev/null || die "$tool is missing"
+done
+
+# The device itself (-d: not its partitions), one field at a time: an
+# empty column (no transport) would shift the others.
+field() { lsblk -dno "$1" "$dev" 2>/dev/null | tr -d ' '; }
+name=$(lsblk -dnpo NAME "$dev" 2>/dev/null) || die "$dev: lsblk cannot describe it"
+type=$(field TYPE)
+rm=$(field RM)
+tran=$(field TRAN)
+[ "$type" = disk ] || die "$dev is a $type, not a whole disk (use e.g. /dev/sdb, not /dev/sdb1)"
+[ "$rm" = 1 ] || [ "$tran" = usb ] || die "$dev is neither removable nor a USB disk; refusing to overwrite it"
+
+# Nothing of the drive may be in use: no mounted partition, no swap.
+if lsblk -nrpo MOUNTPOINTS "$dev" | grep -q .; then
+	die "$dev has mounted partitions; unmount them first ($(lsblk -nrpo NAME,MOUNTPOINTS "$dev" | awk 'NF > 1 {print $1}' | tr '\n' ' '))"
+fi
+root=$(findmnt -nvo SOURCE / 2>/dev/null || true)
+if [ -n "$root" ] && lsblk -nrpo NAME "$dev" | grep -qxF "$root"; then
+	die "$dev holds the running system"
+fi
+
+size_iso=$(wc -c <"$iso")
+size_dev=$(lsblk -dnbo SIZE "$dev")
+[ "$size_iso" -le "$size_dev" ] || die "$dev ($size_dev bytes) is smaller than the ISO ($size_iso bytes)"
+
+echo "Write $(basename "$iso") to:"
+lsblk -do NAME,SIZE,TRAN,RM,MODEL "$dev"
+echo "Everything on $name will be erased."
+if ! $yes; then
+	printf 'Type the device name (%s) to continue: ' "$name"
+	read -r answer
+	[ "$answer" = "$name" ] || die "not confirmed; nothing was written"
+fi
+
+dd if="$iso" of="$dev" bs=4M conv=fsync oflag=direct status=progress
+sync
+
+echo "write-usb: verifying"
+# Compare exactly the ISO's length; the rest of the drive is not touched.
+if ! cmp -n "$size_iso" "$iso" "$dev"; then
+	die "the drive does not match the ISO; try another drive or port"
+fi
+echo "write-usb: $name is ready; boot from it (often F12, F11, Esc or F8 at power-on)"

@@ -1,0 +1,10 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts the Tarsier Text Editor: the shell's bundle in text-editor mode,
+# an ordinary window with app id io.tarsier.TextEditor. Every launch opens
+# a new window with the files (paths or file:// URIs) given as tabs.
+set -eu
+
+exec /usr/lib/tarsier/shell/pangolin_desktop --text-editor "$@"

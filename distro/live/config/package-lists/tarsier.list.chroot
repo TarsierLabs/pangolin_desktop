@@ -1,0 +1,68 @@
+# The desktop: local packages, copied to config/packages.chroot by
+# distro/build-iso.
+tarsier-desktop
+plymouth-theme-tarsier
+
+# Login screen and boot splash
+greetd
+cage
+plymouth
+plymouth-label
+
+# Session services. tarsier-desktop recommends them; they are listed so
+# the image does not depend on apt's handling of recommends.
+pipewire
+pipewire-pulse
+wireplumber
+network-manager
+bluez
+accountsservice
+packagekit
+firewalld
+flatpak
+foot
+xdg-desktop-portal-wlr
+xdg-desktop-portal-gtk
+gsettings-desktop-schemas
+dconf-gsettings-backend
+orca
+at-spi2-core
+xdg-user-dirs
+# Full-colour icons that Adwaita 47+ moved out (dialog-*, preferences-*,
+# application-x-executable), still named by many applications.
+adwaita-icon-theme-legacy
+# Night light (Settings › Display).
+wlsunset
+
+# Firmware for common Wi-Fi, GPU and CPU hardware (non-free-firmware)
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+intel-microcode
+amd64-microcode
+
+# Installer (Calamares) and what it installs with: boot loaders for BIOS
+# and UEFI (signed for Secure Boot), disk encryption and file systems.
+calamares
+qt6-wayland
+qtwayland5
+grub-pc-bin
+grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
+efibootmgr
+ucf
+cryptsetup
+cryptsetup-initramfs
+btrfs-progs
+xfsprogs
+dosfstools
+
+# Everyday basics
+sudo
+locales
+fonts-noto-core
+fonts-noto-color-emoji
+firefox-esr

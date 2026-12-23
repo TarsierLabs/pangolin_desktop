@@ -276,9 +276,14 @@ enum Preference<T> {
   pinnedApps<List<String>>("pinned_apps", []),
   recentWallpapers<List<String>>("recent_wallpapers", []),
   launcherIcon<String>("launcher_icon", "icon:dahlia#launcher_1"),
-  accentColor<String>("accent_color", "color:dahlia#orange"),
+  // Tarsier: green accent and the Tarsier wallpaper by default (upstream:
+  // orange and dahliaOS's lucerne.png). See packages/VENDORED.md.
+  accentColor<String>("accent_color", "color:dahlia#green"),
   fontFamily<String>("font_family", "Roboto"),
-  wallpaper<String>("wallpaper", "image:dahlia#images/wallpapers/lucerne.png"),
+  wallpaper<String>(
+    "wallpaper",
+    "image:dahlia#images/wallpapers/tarsier-canopy.png",
+  ),
   compactLauncher<bool>("compact_launcher", false),
   volume<double>("volume", 0.5),
   muteVolume<bool>("mute_volume", false),

@@ -1,0 +1,29 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs inside the image after the packages are installed.
+set -eu
+
+# Boot splash; rebuild the initramfs so it shows from the first frame.
+plymouth-set-default-theme tarsier
+update-initramfs -u -k all
+
+# greetd is the only login manager, and the system boots to it.
+systemctl enable greetd.service
+systemctl set-default graphical.target
+
+# One installer entry in the launcher: "Install Tarsier" (tarsier-install),
+# not also Calamares' own "Install System". The file belongs to the
+# calamares package, which the installer removes from installed systems.
+cal=/usr/share/applications/calamares.desktop
+if [ -f "$cal" ] && ! grep -q '^NoDisplay=true' "$cal"; then
+	sed -i '/^\[Desktop Entry\]/a NoDisplay=true' "$cal"
+fi
+
+# The greeter draws with the GPU when its user may open the render nodes.
+for group in video render; do
+	if getent group "$group" >/dev/null; then
+		usermod -a -G "$group" _greetd
+	fi
+done

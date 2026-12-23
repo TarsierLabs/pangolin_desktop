@@ -33,10 +33,7 @@ class QsTitlebar extends StatelessWidget implements PreferredSizeWidget {
       size: preferredSize,
       child: Row(
         children: [
-          if (leading == null && controller.canPop())
-            const BackButton()
-          else if (leading != null)
-            leading!,
+          if (leading == null && controller.canPop()) const BackButton() else if (leading != null) leading!,
           if (title != null)
             QuickActionButton(
               title: title,
@@ -67,6 +64,7 @@ class BackButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return QuickActionButton(
       leading: const Icon(Icons.arrow_back),
+      tooltip: 'Back',
       onPressed: () => QsController.popRoute(context),
       margin: EdgeInsets.zero,
     );

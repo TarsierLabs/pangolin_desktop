@@ -27,6 +27,7 @@ class QuickActionButton extends StatefulWidget {
     this.textStyle,
     this.margin = const EdgeInsets.symmetric(horizontal: 8.0),
     this.size,
+    this.tooltip,
   });
 
   final VoidCallback? onPressed;
@@ -36,6 +37,10 @@ class QuickActionButton extends StatefulWidget {
   final TextStyle? textStyle;
   final EdgeInsetsGeometry margin;
   final double? size;
+
+  /// Shown on hover and announced by screen readers; needed when there is
+  /// no [title].
+  final String? tooltip;
 
   @override
   _QuickActionButtonState createState() => _QuickActionButtonState();
@@ -47,7 +52,7 @@ class _QuickActionButtonState extends State<QuickActionButton> {
     final bool titleIsNull = widget.title == null;
     final bool leadingIsNull = widget.leading == null;
 
-    return Padding(
+    final Widget button = Padding(
       padding: widget.margin,
       child: SizedBox(
         height: widget.size ?? 40,
@@ -81,14 +86,8 @@ class _QuickActionButtonState extends State<QuickActionButton> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             widget.leading ?? const SizedBox.shrink(),
-                            if (!(titleIsNull || leadingIsNull))
-                              const SizedBox(width: 8)
-                            else
-                              const SizedBox.shrink(),
-                            if (!titleIsNull)
-                              Text(widget.title!)
-                            else
-                              const SizedBox.shrink(),
+                            if (!(titleIsNull || leadingIsNull)) const SizedBox(width: 8) else const SizedBox.shrink(),
+                            if (!titleIsNull) Text(widget.title!) else const SizedBox.shrink(),
                           ],
                         )
                       : widget.leading ?? const SizedBox.shrink(),
@@ -99,5 +98,8 @@ class _QuickActionButtonState extends State<QuickActionButton> {
         ),
       ),
     );
+    final Widget labelled = widget.tooltip == null ? button : Tooltip(message: widget.tooltip, child: button);
+    // Only a button when it does something.
+    return Semantics(container: true, button: widget.onPressed != null, child: labelled);
   }
 }

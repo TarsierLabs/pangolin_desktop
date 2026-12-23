@@ -18,6 +18,7 @@ import 'dart:async';
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/utils/data/globals.dart';
@@ -35,6 +36,50 @@ class PowerOverlay extends ShellOverlay {
 }
 
 class _PowerOverlayState extends ShellOverlayState<PowerOverlay> {
+  /// Only actions that logind reports as allowed are offered.
+  Widget _buildActions(BuildContext context) {
+    final SessionService session = SessionService.current;
+    final List<Widget> buttons = [
+      if (session.canPerform(PowerAction.powerOff))
+        PowerAccountMenuButton(
+          title: strings.powerOverlay.poweroff,
+          icon: Icons.power_settings_new_rounded,
+          context: context,
+          onPressed: ActionManager.powerOff,
+        ),
+      if (session.canPerform(PowerAction.suspend))
+        PowerAccountMenuButton(
+          title: strings.powerOverlay.sleep,
+          icon: Icons.brightness_4_outlined,
+          context: context,
+          onPressed: ActionManager.suspend,
+        ),
+      if (session.canPerform(PowerAction.hibernate))
+        PowerAccountMenuButton(
+          // TODO(tarsier): add to the yatl string table.
+          title: "Hibernate",
+          icon: Icons.bedtime_outlined,
+          context: context,
+          onPressed: ActionManager.hibernate,
+        ),
+      if (session.canPerform(PowerAction.reboot))
+        PowerAccountMenuButton(
+          title: strings.powerOverlay.restart,
+          icon: Icons.replay_rounded,
+          context: context,
+          onPressed: ActionManager.reboot,
+        ),
+    ];
+
+    if (buttons.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.all(8.0),
+        child: Text("Power actions are not available on this system."),
+      );
+    }
+    return Column(children: buttons);
+  }
+
   @override
   FutureOr<void> requestShow(Map<String, dynamic> args) async {
     controller.showing = true;
@@ -106,28 +151,7 @@ class _PowerOverlayState extends ShellOverlayState<PowerOverlay> {
                       const Spacer(),
                       Padding(
                         padding: const EdgeInsets.all(16.0),
-                        child: Column(
-                          children: [
-                            PowerAccountMenuButton(
-                              title: strings.powerOverlay.poweroff,
-                              icon: Icons.power_settings_new_rounded,
-                              context: context,
-                              onPressed: ActionManager.powerOff,
-                            ),
-                            PowerAccountMenuButton(
-                              title: strings.powerOverlay.sleep,
-                              icon: Icons.brightness_4_outlined,
-                              context: context,
-                              onPressed: ActionManager.suspend,
-                            ),
-                            PowerAccountMenuButton(
-                              title: strings.powerOverlay.restart,
-                              icon: Icons.replay_rounded,
-                              context: context,
-                              onPressed: ActionManager.reboot,
-                            ),
-                          ],
-                        ),
+                        child: _buildActions(context),
                       ),
                     ],
                   ),

@@ -8,7 +8,9 @@
 .buildlog/
 .history
 .svn/
-pubspec.lock
+# The shell is an application: commit its root pubspec.lock for reproducible
+# builds. Vendored packages are libraries; their lock files are not used.
+/packages/**/pubspec.lock
 # IntelliJ related
 *.iml
 *.ipr
@@ -32,10 +34,8 @@ pubspec.lock
 /build/
 /ios/
 /android/
-/test
 
 # Web related
-lib/generated_plugin_registrant.dart
 
 # Symbolication related
 app.*.symbols
@@ -47,3 +47,13 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Debian package build output
+/debian/tarsier-desktop/
+/debian/.debhelper/
+/debian/files
+/debian/*.substvars
+/debian/*.debhelper.log
+/debian/debhelper-build-stamp
+/debian/tmp/
+/dist/

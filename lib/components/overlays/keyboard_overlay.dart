@@ -15,6 +15,7 @@ limitations under the License.
 */
 
 import 'package:flutter/material.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 
 void showKeyboard(BuildContext context) {
   const List<String> row1 = [
@@ -33,67 +34,15 @@ void showKeyboard(BuildContext context) {
     "+\n=",
     "delete"
   ];
-  const List<String> row2 = [
-    "tab",
-    "q",
-    "w",
-    "e",
-    "r",
-    "t",
-    "y",
-    "u",
-    "i",
-    "o",
-    "p",
-    "{\n[",
-    "}\n]",
-    "|\n\\"
-  ];
-  const List<String> row3 = [
-    "caps",
-    "a",
-    "s",
-    "d",
-    "f",
-    "g",
-    "h",
-    "j",
-    "k",
-    "l",
-    ":\n;",
-    "\"\n'",
-    "enter"
-  ];
-  const List<String> row4 = [
-    "shift",
-    "z",
-    "x",
-    "c",
-    "v",
-    "b",
-    "n",
-    "m",
-    "<\n,",
-    ">\n.",
-    "?\n/",
-    "shift"
-  ];
-  const List<String> row5 = [
-    "fn",
-    "control",
-    "alt",
-    "meta",
-    "[----------------------]",
-    "control",
-    "alt",
-    "up",
-    "dn"
-  ];
+  const List<String> row2 = ["tab", "q", "w", "e", "r", "t", "y", "u", "i", "o", "p", "{\n[", "}\n]", "|\n\\"];
+  const List<String> row3 = ["caps", "a", "s", "d", "f", "g", "h", "j", "k", "l", ":\n;", "\"\n'", "enter"];
+  const List<String> row4 = ["shift", "z", "x", "c", "v", "b", "n", "m", "<\n,", ">\n.", "?\n/", "shift"];
+  const List<String> row5 = ["fn", "control", "alt", "meta", "[----------------------]", "control", "alt", "up", "dn"];
   showGeneralDialog(
     barrierLabel: "Barrier",
     barrierDismissible: true,
     barrierColor: Colors.black.withOpacity(0),
-    transitionDuration: const Duration(milliseconds: 120),
+    transitionDuration: motionDuration(context, const Duration(milliseconds: 120)),
     context: context,
     pageBuilder: (_, __, ___) {
       return Align(

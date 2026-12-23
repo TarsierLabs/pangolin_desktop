@@ -1,0 +1,56 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Controls the running Tarsier shell over its session D-Bus interface
+# (io.tarsier.Shell). Used by labwc keybinds and the desktop menu.
+set -eu
+
+dest=io.tarsier.Shell
+path=/io/tarsier/Shell
+iface=io.tarsier.Shell
+
+usage() {
+	cat >&2 <<EOF
+Usage: tarsierctl toggle <action>   show or hide a shell surface
+       tarsierctl show <action>     show a shell surface
+       tarsierctl dismiss           close every shell surface
+       tarsierctl wallpaper         open the wallpaper picker
+       tarsierctl list              list the actions
+
+Actions: launcher search overview quicksettings notifications power account
+EOF
+	exit 2
+}
+
+[ $# -ge 1 ] || usage
+
+case "$1" in
+toggle | show)
+	[ $# -eq 2 ] || usage
+	# Only lower-case names reach the bus; the shell checks them again.
+	case "$2" in
+	*[!a-z]* | "") usage ;;
+	esac
+	if [ "$1" = toggle ]; then method=ToggleOverlay; else method=ShowOverlay; fi
+	gdbus call --session --dest "$dest" --object-path "$path" \
+		--method "$iface.$method" "'$2'" >/dev/null
+	;;
+dismiss)
+	[ $# -eq 1 ] || usage
+	gdbus call --session --dest "$dest" --object-path "$path" \
+		--method "$iface.DismissAll" >/dev/null
+	;;
+wallpaper)
+	[ $# -eq 1 ] || usage
+	gdbus call --session --dest "$dest" --object-path "$path" \
+		--method "$iface.ShowWallpaperPicker" >/dev/null
+	;;
+list)
+	[ $# -eq 1 ] || usage
+	gdbus call --session --dest "$dest" --object-path "$path" \
+		--method "$iface.ListActions"
+	;;
+-h | --help) usage ;;
+*) usage ;;
+esac

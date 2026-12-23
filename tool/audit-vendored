@@ -1,0 +1,34 @@
+#!/bin/sh
+# Fails when vendored Dart code (packages/*/lib) uses a risky API outside
+# the reviewed places listed below: running processes, native libraries,
+# sockets, HTTP. A new hit is not necessarily wrong, but it must be
+# reviewed and recorded in packages/VENDORED.md before it is allowed here.
+#
+# Usage: tool/audit-vendored [root]   (root defaults to the repository)
+set -eu
+
+root=${1:-$(dirname "$0")/..}
+cd "$root"
+
+pattern="Process\.(run|runSync|start)|dart:ffi|DynamicLibrary\.|RawSocket\.connect|Socket\.connect|ServerSocket\.bind|HttpClient|WebSocket\.connect"
+
+# path<TAB>reason. Reviewed for M8.1; see packages/VENDORED.md.
+allowed='packages/dbus.dart/lib/src/dbus_client.dart	connects to the D-Bus socket
+packages/dbus.dart/lib/src/dbus_server.dart	test D-Bus server (not used by the shell)
+packages/dbus.dart/lib/src/getuid_linux.dart	getuid(2) from libc for EXTERNAL auth
+packages/dbus.dart/lib/src/getsid_windows.dart	Windows only, never loaded on Linux
+packages/gsettings.dart/lib/src/getuid_linux.dart	getuid(2) from libc for the dconf path'
+
+hits=$(grep -rlE "$pattern" packages/*/lib packages/*/*/lib 2>/dev/null | tr '\\' '/' | sort -u || true)
+status=0
+for f in $hits; do
+	if ! printf '%s\n' "$allowed" | cut -f1 | grep -qxF "$f"; then
+		echo "audit-vendored: unreviewed risky API in $f:" >&2
+		grep -nE "$pattern" "$f" >&2 || true
+		status=1
+	fi
+done
+if [ $status -eq 0 ]; then
+	echo "audit-vendored: ok ($(printf '%s\n' "$hits" | grep -c . || true) reviewed files)"
+fi
+exit $status

@@ -1,0 +1,61 @@
+name: Release
+
+# On a version tag (v2027.01, v2027.01-rc1): checks that the tag matches
+# debian/changelog, builds the packages and the ISO, and creates a *draft*
+# GitHub release with them and their SHA256SUMS. Signing is done offline
+# by a maintainer (distro/sign-release), never with a key stored in CI;
+# see docs/RELEASING.md.
+on:
+  push:
+    tags: [ "v*" ]
+
+jobs:
+  check:
+    name: Tag matches the changelog
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the tag and the version
+        run: |
+          expected=$(sh tool/tarsier-version --release --tag)
+          if [ "$GITHUB_REF_NAME" != "$expected" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match debian/changelog ($expected)"
+            exit 1
+          fi
+
+  build:
+    needs: check
+    uses: ./.github/workflows/iso.yml
+
+  draft:
+    name: Draft release
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarsier-desktop-deb
+          path: release
+      - uses: actions/download-artifact@v4
+        with:
+          name: tarsier-desktop-iso
+          path: release
+      - name: Checksums
+        run: |
+          cd release
+          rm -f SHA256SUMS ./*-dbgsym_*.deb ./*.buildinfo ./*.changes
+          sha256sum ./*.iso ./*.deb | sed 's| \./| |' > SHA256SUMS
+          cat SHA256SUMS
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-rc*) prerelease="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag $prerelease \
+            --title "Tarsier Desktop ${GITHUB_REF_NAME#v}" \
+            --notes "Unsigned draft. Sign SHA256SUMS with distro/sign-release and upload SHA256SUMS.gpg before publishing." \
+            release/*.iso release/*.deb release/SHA256SUMS

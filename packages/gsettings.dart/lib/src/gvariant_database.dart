@@ -13,21 +13,29 @@ class GVariantDatabase {
 
   Future<List<String>> list({String? dir, String? type}) async {
     var root = await _loadRootTable();
-    return root.list(dir: dir, type: type);
+    return root?.list(dir: dir, type: type) ?? [];
   }
 
   Future<DBusValue?> lookup(String key) async {
     var root = await _loadRootTable();
-    return root.lookup(key);
+    return root?.lookup(key);
   }
 
   Future<GVariantDatabaseTable?> lookupTable(String key) async {
     var root = await _loadRootTable();
-    return root.lookupTable(key);
+    return root?.lookupTable(key);
   }
 
-  Future<GVariantDatabaseTable> _loadRootTable() async {
-    var rawData = await File(path).readAsBytes();
+  // Tarsier: a database file that does not exist yet is an empty database,
+  // as in dconf itself. ~/.config/dconf/user is only created on the first
+  // write, so upstream threw PathNotFoundException on every read until then.
+  Future<GVariantDatabaseTable?> _loadRootTable() async {
+    Uint8List rawData;
+    try {
+      rawData = await File(path).readAsBytes();
+    } on PathNotFoundException {
+      return null;
+    }
     var data = ByteData.view(rawData.buffer);
 
     // Check for correct signature and detect endianess.

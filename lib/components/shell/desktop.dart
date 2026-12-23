@@ -28,6 +28,8 @@ import 'package:pangolin/components/overlays/tray_overlay.dart';
 import 'package:pangolin/components/overlays/welcome_overlay.dart';
 import 'package:pangolin/components/shell/shell.dart';
 import 'package:pangolin/services/shell.dart';
+import 'package:pangolin/services/shell_surface.dart';
+import 'package:pangolin/services/taskbar_prefs.dart';
 import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/wm/layout.dart';
 import 'package:pangolin/utils/wm/wm.dart';
@@ -89,8 +91,25 @@ class _DesktopState extends State<Desktop> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    WindowManagerService.current.controller.wmInsets =
-        const EdgeInsets.only(bottom: 48);
+    _applyInsets();
+  }
+
+  @override
+  void dispose() {
+    TaskbarPrefsService.maybeCurrent?.removeListener(_applyInsets);
+    super.dispose();
+  }
+
+  bool _listening = false;
+
+  /// The taskbar's edge stays clear of in-shell windows.
+  void _applyInsets() {
+    final TaskbarPrefsService? prefs = TaskbarPrefsService.maybeCurrent;
+    if (!_listening && prefs != null) {
+      _listening = true;
+      prefs.addListener(_applyInsets);
+    }
+    WindowManagerService.current.controller.wmInsets = taskbarInsets(prefs?.position ?? TaskbarPosition.bottom);
   }
 
   @override
@@ -98,7 +117,9 @@ class _DesktopState extends State<Desktop> {
     return SizedBox.expand(
       child: Stack(
         children: [
-          const WallpaperLayer(),
+          // Under the compositor, app windows and swaybg's wallpaper are
+          // below this transparent surface.
+          if (!ShellSurfaceService.current.isLayerShell) const WallpaperLayer(),
           Positioned.fill(
             child: WindowHierarchy(
               controller: WindowManagerService.current.controller,

@@ -1,0 +1,15 @@
+[Unit]
+Description=Tarsier screen reader (Orca while it is turned on)
+Documentation=file:///usr/share/doc/tarsier/ACCESSIBILITY.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/tarsier/tarsier-screen-reader watch
+Restart=on-failure
+RestartSec=2
+# 3: gsettings or the schemas are missing; retrying would not help.
+RestartPreventExitStatus=3
+Slice=session.slice

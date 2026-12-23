@@ -18,6 +18,7 @@ import 'dart:async';
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/services/session.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/utils/data/globals.dart';
@@ -38,6 +39,12 @@ class _AccountOverlayState extends ShellOverlayState<AccountOverlay> {
   @override
   FutureOr<void> requestShow(Map<String, dynamic> args) async {
     controller.showing = true;
+    // The idle service may have started or stopped since the last look.
+    unawaited(
+      SessionService.current.refreshLock().then((_) {
+        if (mounted) setState(() {});
+      }),
+    );
     await animationController.forward();
   }
 
@@ -110,25 +117,30 @@ class _AccountOverlayState extends ShellOverlayState<AccountOverlay> {
                         padding: const EdgeInsets.all(16.0),
                         child: Column(
                           children: [
-                            PowerAccountMenuButton(
-                              title: "Sign out",
-                              icon: Icons.logout_rounded,
-                              context: context,
-                              onPressed: ActionManager.logout,
-                            ),
-                            PowerAccountMenuButton(
-                              title: "Lock",
-                              icon: Icons.lock_outline,
-                              context: context,
-                              onPressed: ActionManager.lock,
-                            ),
-                            PowerAccountMenuButton(
-                              title: "Account Settings",
-                              icon: Icons.settings_outlined,
-                              context: context,
-                              onPressed: () =>
-                                  ActionManager.openSettings(context),
-                            ),
+                            if (SessionService.current.canLogout)
+                              PowerAccountMenuButton(
+                                title: "Sign out",
+                                icon: Icons.logout_rounded,
+                                context: context,
+                                onPressed: ActionManager.logout,
+                              ),
+                            // Shown only while a locker (tarsier-idle →
+                            // swaylock) answers logind's Lock signal.
+                            if (SessionService.current.canLock)
+                              PowerAccountMenuButton(
+                                title: "Lock",
+                                icon: Icons.lock_outline_rounded,
+                                context: context,
+                                onPressed: ActionManager.lock,
+                              ),
+                            if (ActionManager.canOpenSettings)
+                              PowerAccountMenuButton(
+                                title: "Account Settings",
+                                icon: Icons.settings_outlined,
+                                context: context,
+                                onPressed: () =>
+                                    ActionManager.openSettings(context),
+                              ),
                           ],
                         ),
                       ),

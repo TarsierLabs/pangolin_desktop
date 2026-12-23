@@ -1,0 +1,76 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# The session's screen reader. The switch is the standard GSettings key
+# org.gnome.desktop.a11y.applications screen-reader-enabled, which Settings
+# › Accessibility writes and Orca itself reads.
+#
+#   watch   runs Orca while the key is true (tarsier-screen-reader.service)
+#   toggle  flips the key (Super+Alt+S)
+#   status  prints "on" or "off"
+#
+# Exit status 3: gsettings or the schemas are missing; the unit does not
+# restart for it.
+set -eu
+
+SCHEMA=org.gnome.desktop.a11y.applications
+KEY=screen-reader-enabled
+
+die_missing() {
+	echo "tarsier-screen-reader: $1" >&2
+	exit 3
+}
+
+command -v gsettings >/dev/null 2>&1 || die_missing "gsettings is not installed (libglib2.0-bin)"
+gsettings get "$SCHEMA" "$KEY" >/dev/null 2>&1 ||
+	die_missing "schema $SCHEMA is not installed (gsettings-desktop-schemas)"
+
+enabled() {
+	[ "$(gsettings get "$SCHEMA" "$KEY")" = true ]
+}
+
+case "${1:-}" in
+status)
+	if enabled; then echo on; else echo off; fi
+	;;
+toggle)
+	if enabled; then
+		gsettings set "$SCHEMA" "$KEY" false
+	else
+		# GTK applications expose their accessibility tree when this is on.
+		gsettings set org.gnome.desktop.interface toolkit-accessibility true
+		gsettings set "$SCHEMA" "$KEY" true
+	fi
+	;;
+watch)
+	# One line now, then one per change. Orca is a child of this unit, so
+	# stopping the unit (end of session) stops Orca too.
+	{
+		echo initial
+		exec gsettings monitor "$SCHEMA" "$KEY"
+	} | {
+		orca_pid=
+		while read -r _; do
+			if enabled; then
+				if [ -z "$orca_pid" ] || ! kill -0 "$orca_pid" 2>/dev/null; then
+					if command -v orca >/dev/null 2>&1; then
+						orca --replace &
+						orca_pid=$!
+					else
+						echo "tarsier-screen-reader: orca is not installed" >&2
+					fi
+				fi
+			elif [ -n "$orca_pid" ]; then
+				kill "$orca_pid" 2>/dev/null || true
+				wait "$orca_pid" 2>/dev/null || true
+				orca_pid=
+			fi
+		done
+	}
+	;;
+*)
+	echo "usage: tarsier-screen-reader watch|toggle|status" >&2
+	exit 2
+	;;
+esac

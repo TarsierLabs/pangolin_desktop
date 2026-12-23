@@ -1,0 +1,21 @@
+[Unit]
+Description=Tarsier shell (taskbar, launcher, quick settings, notifications)
+Documentation=file:///usr/share/doc/tarsier/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+# If the shell keeps crashing, stop retrying; labwc and the apps keep
+# running (apps live in their own app-*.scope units).
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+Environment=TARSIER_BACKEND=labwc
+Environment=GDK_BACKEND=wayland
+ExecStart=/usr/lib/tarsier/shell/pangolin_desktop
+Restart=on-failure
+RestartSec=1
+Slice=session.slice
+# NoNewPrivileges= is deliberately not set: it would be inherited by apps
+# the shell launches and break sudo/pkexec in a terminal.

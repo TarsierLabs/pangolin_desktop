@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts Tarsier Software: the shell's bundle in software mode, an ordinary
+# window with app id io.tarsier.Software. A second launch raises the open
+# window. Debian packages go through PackageKit (polkit asks), Flatpak apps
+# through the flatpak command (per-user installs need no password).
+set -eu
+
+exec /usr/lib/tarsier/shell/pangolin_desktop --software "$@"

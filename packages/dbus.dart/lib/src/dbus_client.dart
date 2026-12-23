@@ -265,7 +265,9 @@ class DBusClient {
   factory DBusClient.session({bool introspectable = true}) {
     var address = Platform.environment['DBUS_SESSION_BUS_ADDRESS'];
     if (address == null) {
-      var runtimeDir = Platform.environment['XDG_USER_DIR'];
+      // Tarsier: XDG_RUNTIME_DIR (upstream 0.7.14 read XDG_USER_DIR, which
+      // is never set, so the fallback ignored the real runtime directory).
+      var runtimeDir = Platform.environment['XDG_RUNTIME_DIR'];
       if (runtimeDir == null) {
         var uid = getuid();
         runtimeDir = '/run/user/$uid';

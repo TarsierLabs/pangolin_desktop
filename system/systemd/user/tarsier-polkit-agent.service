@@ -1,0 +1,15 @@
+[Unit]
+Description=Tarsier polkit authentication agent
+Documentation=file:///usr/share/doc/tarsier/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/tarsier/tarsier-polkit-agent
+Restart=on-failure
+RestartSec=2
+# 3: no agent is installed; retrying would not help.
+RestartPreventExitStatus=3
+Slice=session.slice

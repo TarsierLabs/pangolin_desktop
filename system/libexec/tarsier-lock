@@ -1,0 +1,48 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Locks the session with swaylock, an ext-session-lock-v1 client: if the
+# locker dies, the compositor keeps the session locked. Returns once the
+# screen is locked, so swayidle's before-sleep waits for it.
+#
+# Called by tarsier-idle (swayidle) for logind's Lock signal and before
+# sleep. To lock, use `loginctl lock-session` (the shell's Lock button and
+# Super+L do), not this script.
+set -eu
+
+uid=$(id -u)
+if pgrep -xu "$uid" swaylock >/dev/null 2>&1; then
+	exit 0
+fi
+
+set -- --daemonize --config /usr/share/tarsier/swaylock/config
+image="${XDG_STATE_HOME:-$HOME/.local/state}/tarsier/wallpaper"
+if [ -r "$image" ]; then
+	set -- "$@" --image "$image"
+fi
+
+# logind's LockedHint tells other programs (loginctl, power and screen
+# sharing tools) whether the session is locked. The session's owner may set
+# it; "auto" is the caller's session, or the user's graphical session for a
+# user service like this one.
+set_locked_hint() {
+	busctl call --quiet org.freedesktop.login1 \
+		/org/freedesktop/login1/session/auto \
+		org.freedesktop.login1.Session SetLockedHint b "$1" || true
+}
+
+# Its own scope, so restarting tarsier-idle or the shell never kills the
+# locker (which would leave a locked session without a password prompt).
+# --daemonize makes swaylock return once the screen is locked.
+systemd-run --user --scope --collect --quiet \
+	--unit="tarsier-lock-$$" --slice=session.slice \
+	swaylock "$@"
+set_locked_hint true
+
+# Clears the hint when swaylock exits (the user unlocked). In its own scope
+# too, so it outlives this script; pidwait waits without polling.
+systemd-run --user --scope --collect --quiet \
+	--unit="tarsier-lock-hint-$$" --slice=session.slice \
+	/bin/sh -c 'pidwait -xu "$1" swaylock; busctl call --quiet org.freedesktop.login1 /org/freedesktop/login1/session/auto org.freedesktop.login1.Session SetLockedHint b false || true' \
+	tarsier-lock "$uid" >/dev/null 2>&1 &

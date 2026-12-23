@@ -24,22 +24,23 @@ import 'package:pangolin/components/overlays/quick_settings/pages/qs_account_pag
 import 'package:pangolin/components/overlays/quick_settings/pages/qs_language_page.dart';
 import 'package:pangolin/components/overlays/quick_settings/pages/qs_network_page.dart';
 import 'package:pangolin/components/overlays/quick_settings/pages/qs_theme_page.dart';
-import 'package:pangolin/components/overlays/quick_settings/widgets/qs_shortcut_button.dart';
-import 'package:pangolin/components/overlays/quick_settings/widgets/qs_slider.dart';
-import 'package:pangolin/components/overlays/quick_settings/widgets/qs_toggle_button.dart';
+import 'package:pangolin/components/overlays/quick_settings/widgets/qs_system_controls.dart';
 import 'package:pangolin/components/overlays/quick_settings/widgets/qs_tray_item.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
+import 'package:pangolin/services/audio.dart';
+import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/services/date_time.dart';
+import 'package:pangolin/services/network.dart';
 import 'package:pangolin/services/power.dart';
 import 'package:pangolin/services/shell.dart';
 import 'package:pangolin/services/tray.dart';
-import 'package:pangolin/services/wm.dart';
 import 'package:pangolin/utils/action_manager/action_manager.dart';
 import 'package:pangolin/utils/data/globals.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/battery_indicator.dart';
 import 'package:pangolin/widgets/quick_button.dart';
 import 'package:pangolin/widgets/surface/surface_layer.dart';
 import 'package:provider/provider.dart';
-import 'package:yatl_flutter/yatl_flutter.dart';
 import 'package:zenit_ui/zenit_ui.dart';
 
 class QuickSettingsOverlay extends ShellOverlay {
@@ -60,8 +61,7 @@ enum _TransitionDirection {
   const _TransitionDirection(this.value);
 }
 
-class _QuickSettingsOverlayState
-    extends ShellOverlayState<QuickSettingsOverlay> {
+class _QuickSettingsOverlayState extends ShellOverlayState<QuickSettingsOverlay> {
   static const Map<String, Widget> routes = {
     '/': QsMain(),
     '/pages/account': QsAccountPage(),
@@ -111,21 +111,24 @@ class _QuickSettingsOverlayState
   Widget build(BuildContext context) {
     if (shouldHide) return const SizedBox();
 
+    final PanelAnchor at = PanelAnchor.of(currentTaskbarPosition(), end: true);
     return Positioned(
-      bottom: WindowManagerService.current.controller.wmInsets.bottom + 8.0,
-      right: WindowManagerService.current.controller.wmInsets.right + 8,
+      left: at.left,
+      top: at.top,
+      right: at.right,
+      bottom: at.bottom,
       child: FadeTransition(
         opacity: animation,
         child: ScaleTransition(
           scale: animation,
-          alignment: const FractionalOffset(0.8, 1.0),
+          alignment: at.alignment,
           child: SurfaceLayer(
             shape: Constants.bigShape,
             width: 524,
             dropShadow: true,
             outline: true,
             child: AnimatedSize(
-              duration: Constants.animationDuration,
+              duration: motionDuration(context, Constants.animationDuration),
               curve: Constants.animationCurve,
               alignment: Alignment.bottomCenter,
               clipBehavior: Clip.none,
@@ -174,19 +177,24 @@ class QsMain extends StatefulWidget {
   State<QsMain> createState() => _QsMainState();
 }
 
-class _QsMainState extends State<QsMain>
-    with StateServiceListener<CustomizationService, QsMain> {
-  bool showTray = false;
+class _QsMainState extends State<QsMain> {
+  @override
+  void initState() {
+    super.initState();
+    // Volume and brightness have no change signal we subscribe to, and the
+    // Wi-Fi list ages: re-read whenever the panel opens.
+    AudioService.current.refresh();
+    BrightnessService.current.refresh();
+    NetworkService.current.refresh();
+  }
 
   @override
-  Widget buildChild(BuildContext context, CustomizationService service) {
+  Widget build(BuildContext context) {
     // Action Button Bar
     final List<Widget> qsActionButton = [
       QuickActionButton(
-        leading: const FlutterLogo(
-          size: 18,
-        ),
-        title: username,
+        leading: const Icon(Icons.account_circle_outlined, size: 18),
+        title: displayName,
         onPressed: () => QsController.pushRoute(context, "/pages/account"),
         margin: EdgeInsets.zero,
         textStyle: TextStyle(
@@ -198,10 +206,12 @@ class _QsMainState extends State<QsMain>
         ),
       ),
       const Spacer(),
-      QuickActionButton(
-        leading: const Icon(Icons.settings),
-        onPressed: () => ActionManager.openSettings(context),
-      ),
+      if (ActionManager.canOpenSettings)
+        QuickActionButton(
+          leading: const Icon(Icons.settings),
+          tooltip: 'Settings',
+          onPressed: () => ActionManager.openSettings(context),
+        ),
     ];
 
     return Material(
@@ -215,118 +225,7 @@ class _QsMainState extends State<QsMain>
               children: qsActionButton,
             ),
             _qsTitle(strings.quicksettingsOverlay.quickControls),
-            Column(
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    QsToggleButton(
-                      //TODO change title to "Network"
-                      title: ToggleProperty.singleState(
-                        strings.quicksettingsOverlay.quickControlsNetworkTitle,
-                      ),
-                      icon: const ToggleProperty(
-                        base: Icons.wifi_off_rounded,
-                        active: Icons.wifi_rounded,
-                      ),
-                      //TODO Capitalise
-                      subtitle: ToggleProperty(
-                        base: null,
-                        active: strings.quicksettingsOverlay
-                            .quickControlsNetworkSubtitleConnected,
-                      ),
-                      enabled:
-                          service.enableWifi && !service.enableAirplaneMode,
-                      onPressed: (value) => service.enableWifi = value,
-                      onMenuPressed: () {
-                        QsController.pushRoute(context, "/pages/network");
-                      },
-                    ),
-                    QsToggleButton(
-                      title: ToggleProperty.singleState(
-                        strings
-                            .quicksettingsOverlay.quickControlsBluetoothTitle,
-                      ),
-                      subtitle: ToggleProperty(
-                        base: strings.global.off,
-                        active: strings.global.on,
-                      ),
-                      icon: const ToggleProperty(
-                        base: Icons.bluetooth_disabled_rounded,
-                        active: Icons.bluetooth_connected_rounded,
-                      ),
-                      enabled: service.enableBluetooth &&
-                          !service.enableAirplaneMode,
-                      onPressed: (value) => service.enableBluetooth = value,
-                    ),
-                    QsToggleButton(
-                      title: ToggleProperty.singleState(
-                        strings.quicksettingsOverlay
-                            .quickControlsAirplaneModeTitle,
-                      ),
-                      icon: const ToggleProperty(
-                        base: Icons.airplanemode_off_rounded,
-                        active: Icons.airplanemode_active_rounded,
-                      ),
-                      enabled: service.enableAirplaneMode,
-                      onPressed: (value) => service.enableAirplaneMode = value,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    QsToggleButton(
-                      title: ToggleProperty.singleState(
-                        strings.quicksettingsOverlay.quickControlsLanguageTitle,
-                      ),
-                      //TODO Fix this
-                      subtitle: ToggleProperty.singleState(
-                        context.locale.toLanguageTag(),
-                      ),
-                      icon: const ToggleProperty.singleState(
-                        Icons.language_rounded,
-                      ),
-                      enabled: true,
-                      onPressed: (_) {
-                        final int index =
-                            context.supportedLocales.indexOf(context.locale);
-                        if (index + 1 < locales.supportedLocales.length) {
-                          context.locale = context.supportedLocales[index + 1];
-                        } else {
-                          context.locale = context.supportedLocales[0];
-                        }
-                      },
-                      onMenuPressed: () {
-                        QsController.pushRoute(context, "/pages/language");
-                      },
-                    ),
-                    QsToggleButton(
-                      title: ToggleProperty.singleState(
-                        strings.quicksettingsOverlay.quickControlsThemeTitle,
-                      ),
-                      icon: const ToggleProperty.singleState(
-                        Icons.palette_outlined,
-                      ),
-                      enabled: true,
-                      onPressed: (_) => service.darkMode = !service.darkMode,
-                      onMenuPressed: () =>
-                          QsController.pushRoute(context, "/pages/theme"),
-                    ),
-                    QsToggleButton(
-                      title: ToggleProperty.singleState(
-                        strings.quicksettingsOverlay
-                            .quickControlsDonotdisturbTitle,
-                      ),
-                      icon: const ToggleProperty.singleState(
-                        Icons.do_not_disturb_off_rounded,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+            const QsQuickControls(),
             ListenableServiceBuilder<TrayService>(
               builder: (context, _) {
                 final items = TrayService.current.items;
@@ -350,51 +249,8 @@ class _QsMainState extends State<QsMain>
                 );
               },
             ),
-            _qsTitle(strings.quicksettingsOverlay.shortcutsTitle),
-            Row(
-              children: [
-                QsShortcutButton(
-                  title: strings.quicksettingsOverlay.shortcutsNewEvent,
-                  icon: Icons.calendar_today_rounded,
-                ),
-                QsShortcutButton(
-                  title: strings.quicksettingsOverlay.shortcutsAlphaBuild,
-                  icon: Icons.info_outline_rounded,
-                ),
-                const QsShortcutButton(
-                  title: "dahliaos.io",
-                  icon: Icons.language_rounded,
-                ),
-                const QsShortcutButton(),
-              ],
-            ),
             const SizedBox(height: 12),
-            Column(
-              children: [
-                QsSlider(
-                  icon: service.muteVolume
-                      ? Icons.volume_off_rounded
-                      : Icons.volume_up_rounded,
-                  onChanged: (val) {
-                    service.volume = val;
-                    service.muteVolume = val == 0;
-                  },
-                  value: !service.muteVolume ? service.volume : 0,
-                  steps: 20,
-                  onIconTap: () => service.muteVolume = !service.muteVolume,
-                ),
-                QsSlider(
-                  icon: service.autoBrightness
-                      ? Icons.brightness_auto_rounded
-                      : Icons.brightness_5_rounded,
-                  onChanged: (val) => service.brightness = val,
-                  value: service.brightness,
-                  steps: 10,
-                  onIconTap: () =>
-                      service.autoBrightness = !service.autoBrightness,
-                ),
-              ],
-            ),
+            const QsSliders(),
             const SizedBox(height: 8),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -413,8 +269,7 @@ class _QsMainState extends State<QsMain>
                 ),
                 if (PowerService.current.hasBattery)
                   PowerServiceBuilder(
-                    builder:
-                        (context, child, percentage, charging, powerSaver) {
+                    builder: (context, child, percentage, charging, powerSaver) {
                       return QuickActionButton(
                         leading: BatteryIndicator(
                           percentage: percentage,
@@ -607,8 +462,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     double extent = 0.0;
     final child = childToMeasure;
     if (child != null) {
-      final StackParentData childParentData =
-          child.parentData! as StackParentData;
+      final StackParentData childParentData = child.parentData! as StackParentData;
       extent = mainChildSizeGetter(child);
       assert(child.parentData == childParentData);
     }
@@ -659,9 +513,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     _resolve();
     assert(_resolvedAlignment != null);
     if (childCount == 0) {
-      return (constraints.biggest.isFinite)
-          ? constraints.biggest
-          : constraints.smallest;
+      return (constraints.biggest.isFinite) ? constraints.biggest : constraints.smallest;
     }
 
     double width = constraints.minWidth;
@@ -672,8 +524,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     RenderBox? child = startChild;
     int i = 0;
     while (child != null) {
-      final StackParentData childParentData =
-          child.parentData! as StackParentData;
+      final StackParentData childParentData = child.parentData! as StackParentData;
 
       if (!childParentData.isPositioned) {
         final Size childSize = layoutChild(child, nonPositionedConstraints);
@@ -684,9 +535,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
         }
       }
 
-      child = reverseDirection
-          ? childParentData.nextSibling
-          : childParentData.previousSibling;
+      child = reverseDirection ? childParentData.nextSibling : childParentData.previousSibling;
       i++;
     }
 
@@ -708,20 +557,16 @@ class _RenderFixedSizeTransitionStack extends RenderBox
       layoutChild: (box, constraints) {
         final size = box.getDryLayout(constraints);
 
-        final unboundedWidth = size.width == double.infinity &&
-            constraints.maxWidth == double.infinity;
-        final unboundedHeight = size.height == double.infinity &&
-            constraints.maxHeight == double.infinity;
+        final unboundedWidth = size.width == double.infinity && constraints.maxWidth == double.infinity;
+        final unboundedHeight = size.height == double.infinity && constraints.maxHeight == double.infinity;
 
         final BoxConstraints newConstraints;
         if (unboundedWidth || unboundedHeight) {
           newConstraints = BoxConstraints(
             minWidth: constraints.minWidth,
-            maxWidth:
-                unboundedWidth ? fallbackSize.width : constraints.maxWidth,
+            maxWidth: unboundedWidth ? fallbackSize.width : constraints.maxWidth,
             minHeight: constraints.minHeight,
-            maxHeight:
-                unboundedHeight ? fallbackSize.height : constraints.maxHeight,
+            maxHeight: unboundedHeight ? fallbackSize.height : constraints.maxHeight,
           );
         } else {
           newConstraints = constraints;
@@ -735,12 +580,10 @@ class _RenderFixedSizeTransitionStack extends RenderBox
     assert(_resolvedAlignment != null);
     RenderBox? child = firstChild;
     while (child != null) {
-      final StackParentData childParentData =
-          child.parentData! as StackParentData;
+      final StackParentData childParentData = child.parentData! as StackParentData;
 
       if (!childParentData.isPositioned) {
-        childParentData.offset =
-            _resolvedAlignment!.alongOffset(size - child.size as Offset);
+        childParentData.offset = _resolvedAlignment!.alongOffset(size - child.size as Offset);
       } else {
         layoutPositionedChild(
           child,
@@ -780,8 +623,7 @@ class _RenderFixedSizeTransitionStack extends RenderBox
         height: size.height - childParentData.bottom! - childParentData.top!,
       );
     } else if (childParentData.height != null) {
-      childConstraints =
-          childConstraints.tighten(height: childParentData.height);
+      childConstraints = childConstraints.tighten(height: childParentData.height);
     }
 
     child.layout(childConstraints, parentUsesSize: true);

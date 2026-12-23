@@ -1,0 +1,28 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Runs a polkit authentication agent for the session, so system services
+# (timedated, hostnamed, NetworkManager, BlueZ, ...) can ask the user for
+# a password. Tarsier ships none of its own: the first installed agent
+# from the list below is used. Exit status 3 = none installed (the unit
+# does not restart for it).
+set -eu
+
+for agent in \
+	/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 \
+	/usr/libexec/polkit-gnome-authentication-agent-1 \
+	/usr/libexec/polkit-mate-authentication-agent-1 \
+	/usr/lib/x86_64-linux-gnu/libexec/polkit-kde-authentication-agent-1 \
+	/usr/lib/aarch64-linux-gnu/libexec/polkit-kde-authentication-agent-1 \
+	/usr/libexec/polkit-kde-authentication-agent-1 \
+	/usr/bin/lxpolkit
+do
+	if [ -x "$agent" ]; then
+		exec "$agent"
+	fi
+done
+
+echo "tarsier-polkit-agent: no polkit authentication agent installed" \
+	"(install polkit-gnome, mate-polkit or lxpolkit)" >&2
+exit 3

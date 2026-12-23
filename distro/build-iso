@@ -1,0 +1,93 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Builds the Tarsier live ISO with live-build, on Debian 13, as root:
+#
+#   sudo distro/build-iso DEB_DIR [OUT_DIR]
+#
+# DEB_DIR holds the packages built by "make deb" (tarsier-desktop and
+# plymouth-theme-tarsier). The ISO and its SHA256SUMS go to OUT_DIR
+# (default: ./out), named after the version in debian/changelog.
+set -eu
+
+usage() {
+	echo "usage: build-iso DEB_DIR [OUT_DIR]" >&2
+	exit 2
+}
+[ $# -ge 1 ] && [ $# -le 2 ] || usage
+debs=$(cd "$1" && pwd)
+out=${2:-out}
+
+[ "$(id -u)" -eq 0 ] || { echo "build-iso: live-build must run as root" >&2; exit 1; }
+command -v lb >/dev/null || { echo "build-iso: install live-build" >&2; exit 1; }
+
+here=$(cd "$(dirname "$0")" && pwd)
+version=$(sh "$here/../tool/tarsier-version")
+
+for name in tarsier-desktop plymouth-theme-tarsier; do
+	set -- "$debs/${name}_"*.deb
+	[ -e "$1" ] || { echo "build-iso: no ${name}_*.deb in $debs" >&2; exit 1; }
+done
+
+# Not /tmp: it is often a small tmpfs, and the image needs several GB.
+work=$(mktemp -d /var/tmp/tarsier-iso.XXXXXX)
+cleanup() {
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		rm -rf "$work"
+	else
+		echo "build-iso: failed; the build tree is kept in $work" >&2
+	fi
+}
+trap cleanup EXIT
+
+cp -a "$here/live/." "$work/"
+# live-build runs auto/config and the hooks only when they are executable;
+# a checkout or archive that lost the modes would otherwise build a
+# default (Debian testing) image without saying so.
+chmod +x "$work"/auto/* "$work"/config/hooks/normal/*.hook.* \
+	"$work/config/includes.chroot/usr/local/bin/tarsier-install" \
+	"$work/config/includes.chroot/usr/local/lib/tarsier-installer/finish-install"
+sed -i "s/@TARSIER_VERSION@/$version/g" "$work/config/includes.chroot/etc/calamares/branding/tarsier/branding.desc"
+
+# The Tarsier APT repository (distro/publish-repo), so installed systems
+# get tarsier-desktop updates: both its URL and its public keyring, or
+# neither.
+if [ -n "${TARSIER_REPO_URL:-}" ] || [ -n "${TARSIER_REPO_KEYRING:-}" ]; then
+	: "${TARSIER_REPO_URL:?build-iso: TARSIER_REPO_KEYRING needs TARSIER_REPO_URL}"
+	: "${TARSIER_REPO_KEYRING:?build-iso: TARSIER_REPO_URL needs TARSIER_REPO_KEYRING}"
+	case "$TARSIER_REPO_URL" in
+	https://*) ;;
+	*) echo "build-iso: TARSIER_REPO_URL must be an https:// URL" >&2; exit 1 ;;
+	esac
+	inc="$work/config/includes.chroot"
+	install -D -m 644 "$TARSIER_REPO_KEYRING" "$inc/usr/share/keyrings/tarsier-archive-keyring.gpg"
+	sh "$here/repo-sources" "$TARSIER_REPO_URL" >"$work/tarsier.sources"
+	install -D -m 644 "$work/tarsier.sources" "$inc/etc/apt/sources.list.d/tarsier.sources"
+	rm "$work/tarsier.sources"
+fi
+
+mkdir -p "$work/config/packages.chroot"
+for deb in "$debs"/*.deb; do
+	case "$deb" in
+	*-dbgsym_*) ;;
+	*) cp "$deb" "$work/config/packages.chroot/" ;;
+	esac
+done
+
+cd "$work"
+TARSIER_VERSION=$version lb config
+grep -qx 'LB_DISTRIBUTION="trixie"' config/bootstrap ||
+	{ echo "build-iso: lb config did not apply auto/config (distribution is not trixie)" >&2; exit 1; }
+lb build 2>&1 | tee build.log
+# tee hides lb's status: check the result instead.
+set -- ./*.iso
+[ -e "$1" ] || { echo "build-iso: lb build produced no ISO (see $work/build.log)" >&2; exit 1; }
+
+cd - >/dev/null
+mkdir -p "$out"
+iso="tarsier-desktop-$version-amd64.iso"
+mv "$work/$(basename "$1")" "$out/$iso"
+(cd "$out" && sha256sum "$iso" >SHA256SUMS)
+echo "build-iso: $out/$iso"

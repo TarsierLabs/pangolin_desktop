@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=System Monitor
+GenericName=Task Manager
+Comment=See and end running processes; CPU, memory, network and disk use
+Exec=tarsier-system-monitor
+TryExec=tarsier-system-monitor
+Icon=utilities-system-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=task;manager;process;kill;cpu;memory;ram;disk;usage;performance;
+OnlyShowIn=Tarsier;
+StartupNotify=false

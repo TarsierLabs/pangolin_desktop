@@ -1,5 +1,6 @@
 /*
 Copyright 2021 The dahliaOS Authors
+Copyright 2026 The Tarsier Desktop Authors
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
@@ -16,198 +17,96 @@ limitations under the License.
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/application.dart';
-import 'package:pangolin/services/wm.dart';
+import 'package:pangolin/services/window_list.dart';
 import 'package:pangolin/utils/extensions/extensions.dart';
-import 'package:pangolin/utils/wm/wm.dart';
+import 'package:pangolin/widgets/accessibility_scope.dart';
 import 'package:pangolin/widgets/context_menu.dart';
 import 'package:pangolin/widgets/resource/auto_image.dart';
 import 'package:xdg_desktop/xdg_desktop.dart';
 import 'package:yatl_flutter/yatl_flutter.dart';
 
+/// One app on the taskbar: pinned, running, or both.
 class TaskbarItem extends StatefulWidget {
-  final DesktopEntry entry;
+  /// [WindowListService.groupKeyOf] of the app's windows.
+  final String groupKey;
 
-  const TaskbarItem({required this.entry, super.key});
+  /// The installed app, if the windows could be matched to one.
+  final DesktopEntry? entry;
+
+  /// The app's windows, most recently focused first.
+  final List<ShellWindow> windows;
+
+  const TaskbarItem({
+    required this.groupKey,
+    required this.entry,
+    required this.windows,
+    super.key,
+  });
 
   @override
-  _TaskbarItemState createState() => _TaskbarItemState();
+  State<TaskbarItem> createState() => _TaskbarItemState();
 }
 
-class _TaskbarItemState extends State<TaskbarItem>
-    with
-        SingleTickerProviderStateMixin,
-        StateServiceListener<CustomizationService, TaskbarItem> {
-  late AnimationController _ac;
-  late Animation<double> _anim;
+class _TaskbarItemState extends State<TaskbarItem> {
   bool _hovering = false;
-  @override
-  void initState() {
-    super.initState();
-    _ac = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 150),
-    );
-    _anim = CurvedAnimation(
-      parent: _ac,
-      curve: Curves.ease,
-      reverseCurve: Curves.ease,
-    );
+
+  WindowListService get _windows => WindowListService.current;
+
+  bool get _running => widget.windows.isNotEmpty;
+
+  bool get _focused => widget.windows.any((w) => w.activated && !w.minimized);
+
+  String _name(BuildContext context) {
+    final DesktopEntry? entry = widget.entry;
+    if (entry != null) return entry.name.resolve(context.locale);
+    if (widget.windows.isNotEmpty) return widget.windows.first.label;
+    return widget.groupKey;
   }
 
   @override
-  void dispose() {
-    _ac.dispose();
-    super.dispose();
-  }
+  Widget build(BuildContext context) {
+    final bool focused = _focused;
+    final ThemeData theme = Theme.of(context);
+    final String name = _name(context);
+    final String tooltip = widget.windows.length == 1
+        ? widget.windows.first.label
+        : widget.windows.length > 1
+            ? '$name (${widget.windows.length} windows)'
+            : name;
 
-  @override
-  Widget buildChild(BuildContext context, CustomizationService service) {
-    final hierarchy = WindowManagerService.current.controller;
-    final windows = hierarchy.entries;
-    //Check if App is running or just pinned
-    final bool appIsRunning = windows.any(
-      (element) => element.registry.extra.appId == widget.entry.id,
-    );
-    //get the WindowEntry when the App is running
-    final LiveWindowEntry? entry = appIsRunning
-        ? windows.firstWhere(
-            (element) => element.registry.extra.appId == widget.entry.id,
-          )
-        : null;
-    //check if the App is focused
-    final LiveWindowEntry? focusedEntry = appIsRunning
-        ? windows.firstWhere(
-            (element) =>
-                element.registry.extra.appId ==
-                hierarchy.sortedEntries.last.registry.extra.appId,
-          )
-        : null;
-    final bool focused = windows.length > 1 &&
-        (focusedEntry?.registry.extra.appId == widget.entry.id &&
-            !windows.last.layoutState.minimized);
-
-    final bool showSelected =
-        appIsRunning && focused && !entry!.layoutState.minimized;
-
-    if (showSelected) {
-      _ac.animateTo(1);
-    } else {
-      _ac.animateBack(0);
-    }
-
-    //Build Widget
-    final Widget finalWidget = LayoutBuilder(
-      builder: (context, constraints) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4.0, vertical: 3.0),
-        child: SizedBox(
-          height: 44,
-          width: 42,
-          child: ContextMenu(
-            entries: [
-              ContextMenuItem(
-                leading: const Icon(Icons.info_outline_rounded),
-                child: Text(widget.entry.name.resolve(context.locale)),
-                onTap: () {},
-              ),
-              ContextMenuItem(
-                leading: const Icon(Icons.push_pin_outlined),
-                child: Text(
-                  service.pinnedApps.contains(widget.entry.id)
-                      ? "Unpin from Taskbar"
-                      : "Pin to Taskbar",
-                ),
-                onTap: () {
-                  service.togglePinnedApp(widget.entry.id);
-                },
-              ),
-              if (appIsRunning)
-                ContextMenuItem(
-                  leading: const Icon(Icons.close_outlined),
-                  child: const Text("Close Window"),
-                  onTap: () =>
-                      WindowManagerService.current.pop(entry!.registry.info.id),
-                ),
-            ],
+    final TaskbarPosition position = TaskbarScope.of(context);
+    final bool vertical = position.vertical;
+    return Padding(
+      padding: vertical
+          ? const EdgeInsets.symmetric(horizontal: 3.0, vertical: 4.0)
+          : const EdgeInsets.symmetric(horizontal: 4.0, vertical: 3.0),
+      child: SizedBox(
+        height: vertical ? 42 : 44,
+        width: vertical ? 44 : 42,
+        child: ContextMenu(
+          entries: _menuEntries(context, name),
+          child: Tooltip(
+            message: tooltip,
+            waitDuration: const Duration(milliseconds: 600),
             child: Material(
               borderRadius: BorderRadius.circular(4),
-              color: appIsRunning
-                  ? (showSelected
-                      ? Theme.of(context)
-                          .textTheme
-                          .bodyLarge
-                          ?.color
-                          ?.withOpacity(0.2)
-                      : Theme.of(context)
-                          .colorScheme
-                          .background
-                          .withOpacity(0.0))
-                  : Colors.transparent,
+              color: focused ? theme.textTheme.bodyLarge?.color?.withValues(alpha: 0.2) : Colors.transparent,
               child: InkWell(
-                onHover: (value) {
-                  _hovering = value;
-                  setState(() {});
-                },
+                onHover: (value) => setState(() => _hovering = value),
                 borderRadius: BorderRadius.circular(4),
-                onTap: () {
-                  //open the app or toggle
-                  if (appIsRunning) {
-                    _onTap(context, entry!);
-                  } else {
-                    ApplicationService.current.startApp(widget.entry.id);
-                    //print(packageName);
-                  }
-                },
-                child: AnimatedBuilder(
-                  animation: _anim,
-                  builder: (context, child) {
-                    return Stack(
-                      children: [
-                        Center(
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(6.0, 5, 6, 7),
-                            child: appIsRunning
-                                ? Image(
-                                    image: entry?.registry.info.icon ??
-                                        const NetworkImage(""),
-                                  )
-                                : AutoVisualResource(
-                                    resource: widget.entry.icon!.main,
-                                    size: 36,
-                                  ),
-                          ),
-                        ),
-                        AnimatedPositioned(
-                          duration: const Duration(milliseconds: 150),
-                          curve: Curves.ease,
-                          bottom: 1,
-                          left: appIsRunning
-                              ? _hovering
-                                  ? showSelected
-                                      ? 4
-                                      : 8
-                                  : showSelected
-                                      ? 4
-                                      : constraints.maxHeight / 2 - 8
-                              : 50 / 2,
-                          right: appIsRunning
-                              ? _hovering
-                                  ? showSelected
-                                      ? 4
-                                      : 8
-                                  : showSelected
-                                      ? 4
-                                      : constraints.maxHeight / 2 - 8
-                              : 50 / 2,
-                          height: 3,
-                          child: Material(
-                            borderRadius: BorderRadius.circular(2),
-                            color: Theme.of(context).colorScheme.secondary,
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                onTap: () => _windows.clickGroup(widget.groupKey, widget.windows),
+                child: Stack(
+                  children: [
+                    Center(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(6.0, 5, 6, 7),
+                        child: _icon(),
+                      ),
+                    ),
+                    _indicator(theme, position),
+                  ],
                 ),
               ),
             ),
@@ -215,28 +114,109 @@ class _TaskbarItemState extends State<TaskbarItem>
         ),
       ),
     );
-
-    return finalWidget;
   }
 
-  void _onTap(BuildContext context, LiveWindowEntry entry) {
-    final hierarchy = WindowHierarchy.of(context, listen: false);
-    final windows = hierarchy.entriesByFocus;
+  Widget _icon() {
+    final ImageProvider? windowIcon = _running ? _windows.iconOf(widget.windows.first) : null;
+    if (windowIcon != null) return Image(image: windowIcon);
+    final String? icon = widget.entry?.icon?.main;
+    if (icon != null) return AutoVisualResource(resource: icon, size: 36);
+    return const Icon(Icons.web_asset_rounded, size: 28);
+  }
 
-    final bool focused = hierarchy.isFocused(entry.registry.info.id);
-    setState(() {});
-    if (focused && !entry.layoutState.minimized) {
-      entry.layoutState.minimized = true;
-      if (windows.length > 1) {
-        hierarchy.requestEntryFocus(
-          windows[windows.length - 2].registry.info.id,
-        );
-      }
-      setState(() {});
-    } else {
-      entry.layoutState.minimized = false;
-      hierarchy.requestEntryFocus(entry.registry.info.id);
-      setState(() {});
-    }
+  /// On the side of the icon towards the screen edge.
+  Widget _indicator(ThemeData theme, TaskbarPosition position) {
+    // A short line when running, wider on hover, full width when focused.
+    final double inset = !_running
+        ? 21
+        : _focused
+            ? 4
+            : _hovering
+                ? 8
+                : 14;
+    final double thickness = _running ? 3 : 0;
+    final bool vertical = position.vertical;
+    return AnimatedPositioned(
+      duration: motionDuration(context, const Duration(milliseconds: 150)),
+      curve: Curves.ease,
+      bottom: position == TaskbarPosition.bottom ? 1 : (vertical ? inset : null),
+      top: position == TaskbarPosition.top ? 1 : (vertical ? inset : null),
+      left: position == TaskbarPosition.left ? 1 : (vertical ? null : inset),
+      right: position == TaskbarPosition.right ? 1 : (vertical ? null : inset),
+      height: vertical ? null : thickness,
+      width: vertical ? thickness : null,
+      child: Material(
+        borderRadius: BorderRadius.circular(2),
+        color: theme.colorScheme.secondary,
+      ),
+    );
+  }
+
+  List<BaseContextMenuItem> _menuEntries(BuildContext context, String name) {
+    final DesktopEntry? entry = widget.entry;
+    final CustomizationService customization = CustomizationService.current;
+    final List<ShellWindow> windows = widget.windows;
+    final ShellWindow? recent = windows.isEmpty ? null : windows.first;
+
+    return [
+      if (entry != null)
+        ContextMenuItem(
+          leading: const Icon(Icons.open_in_new_rounded),
+          child: Text(_running ? 'New window' : 'Open $name'),
+          onTap: () => ApplicationService.current.startApp(entry.id),
+        ),
+      if (entry != null)
+        ContextMenuItem(
+          leading: const Icon(Icons.push_pin_outlined),
+          child: Text(
+            customization.pinnedApps.contains(entry.id) ? 'Unpin from taskbar' : 'Pin to taskbar',
+          ),
+          onTap: () => customization.togglePinnedApp(entry.id),
+        ),
+      if (windows.length > 1)
+        SubmenuMenuItem(
+          leading: const Icon(Icons.layers_outlined),
+          menuChildren: [
+            for (final ShellWindow w in windows)
+              ContextMenuItem(
+                leading: Icon(
+                  w.activated ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                ),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: Text(w.label, overflow: TextOverflow.ellipsis),
+                ),
+                onTap: () => _windows.activate(w.id),
+              ),
+          ],
+          child: const Text('Windows'),
+        ),
+      if (recent != null) ...[
+        const ContextMenuDivider(),
+        ContextMenuItem(
+          leading: Icon(
+            recent.minimized ? Icons.open_in_full_rounded : Icons.minimize_rounded,
+          ),
+          child: Text(recent.minimized ? 'Restore' : 'Minimize'),
+          onTap: () => recent.minimized ? _windows.activate(recent.id) : _windows.setMinimized(recent.id, true),
+        ),
+        ContextMenuItem(
+          leading: Icon(
+            recent.maximized ? Icons.fullscreen_exit_rounded : Icons.crop_square_rounded,
+          ),
+          child: Text(recent.maximized ? 'Unmaximize' : 'Maximize'),
+          onTap: () => _windows.setMaximized(recent.id, !recent.maximized),
+        ),
+        ContextMenuItem(
+          leading: const Icon(Icons.close_rounded),
+          child: Text(windows.length > 1 ? 'Close all windows' : 'Close window'),
+          onTap: () {
+            for (final ShellWindow w in windows) {
+              _windows.close(w.id);
+            }
+          },
+        ),
+      ],
+    ];
   }
 }

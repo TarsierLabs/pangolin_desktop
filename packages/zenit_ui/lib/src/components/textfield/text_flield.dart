@@ -203,7 +203,11 @@ class ZenitTextField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final kDefaultInputDecoration = zenitInputDecorationTheme(theme);
+    // Tarsier: an app-wide input decoration theme wins over zenit's own, so
+    // ZenitTextField and TextField look the same.
+    final Object kDefaultInputDecoration = theme.inputDecorationTheme != const InputDecorationThemeData()
+        ? theme.inputDecorationTheme
+        : zenitInputDecorationTheme(theme);
 
     return TextField(
       autocorrect: autocorrect,

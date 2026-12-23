@@ -25,6 +25,7 @@ class OverviewButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return const TaskbarElement(
       overlayID: OverviewOverlay.overlayId,
+      semanticLabel: 'Overview',
       child: Icon(Icons.fullscreen_exit_outlined),
     );
   }

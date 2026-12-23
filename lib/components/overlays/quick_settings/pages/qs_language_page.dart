@@ -19,7 +19,6 @@ import 'package:flutter/material.dart';
 import 'package:pangolin/components/overlays/quick_settings/quick_settings_overlay.dart';
 import 'package:pangolin/components/overlays/quick_settings/widgets/qs_titlebar.dart';
 import 'package:pangolin/utils/data/native_names.dart';
-import 'package:pangolin/widgets/quick_button.dart';
 import 'package:yatl_flutter/yatl_flutter.dart';
 
 class QsLanguagePage extends StatelessWidget {
@@ -31,27 +30,15 @@ class QsLanguagePage extends StatelessWidget {
     return Scaffold(
       appBar: QsTitlebar(
         title: strings.quicksettingsOverlay.quickControlsLanguageTitle,
-        trailing: const [
-          QuickActionButton(
-            leading: Icon(
-              Icons.help_outline_rounded,
-              size: 20,
-            ),
-            margin: EdgeInsets.zero,
-          ),
-        ],
       ),
       body: Padding(
         padding: const EdgeInsets.symmetric(vertical: 16.0),
         child: ListView.builder(
           itemCount: locales.supportedLocales.length,
           itemBuilder: (context, index) {
-            final int? translatedStrings = locales
-                .progressData[locales.supportedLocales[index].toLanguageTag()];
-            final int? totalTranslationStrings =
-                locales.progressData[context.fallbackLocale.toLanguageTag()];
-            final double translationPercentage =
-                translatedStrings! / totalTranslationStrings! * 100;
+            final int? translatedStrings = locales.progressData[locales.supportedLocales[index].toLanguageTag()];
+            final int? totalTranslationStrings = locales.progressData[context.fallbackLocale.toLanguageTag()];
+            final double translationPercentage = translatedStrings! / totalTranslationStrings! * 100;
             return ListTile(
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
@@ -74,9 +61,7 @@ class QsLanguagePage extends StatelessWidget {
                 ),
               ),
               title: Text(
-                localeNativeNames[
-                        locales.supportedLocales[index].languageCode] ??
-                    "Language code not found",
+                localeNativeNames[locales.supportedLocales[index].languageCode] ?? "Language code not found",
               ),
               subtitle: Text(locales.supportedLocales[index].toLanguageTag()),
               trailing: Text("${translationPercentage.toStringAsFixed(0)}%"),

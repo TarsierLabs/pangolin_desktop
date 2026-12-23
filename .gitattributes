@@ -1,0 +1,10 @@
+# Files that run on Linux must keep LF line endings in every checkout.
+system/** text eol=lf
+linux/** text eol=lf
+Makefile text eol=lf
+*.sh text eol=lf
+debian/** text eol=lf
+tool/** text eol=lf
+distro/** text eol=lf
+NOTICE text eol=lf
+*.png binary

@@ -1,0 +1,11 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Starts Tarsier Settings: the shell's bundle in settings mode, an ordinary
+# window with app id io.tarsier.Settings. If Settings is already open, the
+# running window is raised instead (GApplication uniqueness).
+#   tarsier-settings [--page=network|bluetooth|sound|display|appearance|power|datetime|about]
+set -eu
+
+exec /usr/lib/tarsier/shell/pangolin_desktop --settings "$@"

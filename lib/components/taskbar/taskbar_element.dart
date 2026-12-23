@@ -16,6 +16,7 @@ limitations under the License.
 
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/material.dart';
+import 'package:pangolin/components/taskbar/taskbar_scope.dart';
 import 'package:pangolin/services/shell.dart';
 
 typedef ArgsBuilder = Map<String, dynamic> Function();
@@ -29,6 +30,9 @@ class TaskbarElement extends StatefulWidget {
   final bool shrinkWrap;
   final double? iconSize;
 
+  /// What a screen reader announces; the button is icon-only.
+  final String? semanticLabel;
+
   const TaskbarElement({
     super.key,
     required this.child,
@@ -38,6 +42,7 @@ class TaskbarElement extends StatefulWidget {
     this.height,
     this.shrinkWrap = false,
     this.iconSize,
+    this.semanticLabel,
   });
 
   @override
@@ -46,6 +51,13 @@ class TaskbarElement extends StatefulWidget {
 
 class _TaskbarElementState extends State<TaskbarElement> {
   bool _hover = false;
+  bool _focus = false;
+
+  void _activate() => ShellService.current.toggleOverlay(
+        widget.overlayID!,
+        args: widget.buildShowArgs?.call() ?? const {},
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -57,20 +69,21 @@ class _TaskbarElementState extends State<TaskbarElement> {
       !widget.shrinkWrap ? 40.0 : 0.0,
     );
 
-    return ConstrainedBox(
+    final bool enabled = widget.overlayID != null;
+    // [width] runs along the bar and [height] across it: swapped on a
+    // vertical bar.
+    final bool vertical = TaskbarScope.of(context).vertical;
+    final double? width = vertical ? widget.height : widget.width;
+    final double? height = vertical ? widget.width : widget.height;
+    final Widget element = ConstrainedBox(
       constraints: BoxConstraints(
-        minWidth: widget.width != null ? widget.width! : minSize.width,
-        minHeight: widget.height != null ? widget.height! : minSize.height,
-        maxWidth: widget.width != null ? widget.width! : double.infinity,
-        maxHeight: widget.height != null ? widget.height! : double.infinity,
+        minWidth: width ?? minSize.width,
+        minHeight: height ?? minSize.height,
+        maxWidth: width ?? double.infinity,
+        maxHeight: height ?? double.infinity,
       ),
       child: GestureDetector(
-        onTap: widget.overlayID != null
-            ? () => ShellService.current.toggleOverlay(
-                  widget.overlayID!,
-                  args: widget.buildShowArgs?.call() ?? const {},
-                )
-            : null,
+        onTap: enabled ? _activate : null,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           onEnter: (state) => setState(() => _hover = true),
@@ -98,8 +111,7 @@ class _TaskbarElementState extends State<TaskbarElement> {
                   child: Material(
                     shape: Constants.smallShape,
                     clipBehavior: Clip.antiAlias,
-                    color:
-                        _hover ? context.theme.hoverColor : Colors.transparent,
+                    color: _hover || _focus ? context.theme.hoverColor : Colors.transparent,
                     child: DefaultTextStyle(
                       style: TextStyle(
                         color: showing
@@ -113,6 +125,10 @@ class _TaskbarElementState extends State<TaskbarElement> {
                       child: Material(
                         clipBehavior: Clip.antiAlias,
                         color: showing ? accentColor : Colors.transparent,
+                        // A visible ring for keyboard focus.
+                        shape: _focus
+                            ? Constants.smallShape.copyWith(side: BorderSide(color: accentColor, width: 2))
+                            : null,
                         child: child,
                       ),
                     ),
@@ -123,6 +139,30 @@ class _TaskbarElementState extends State<TaskbarElement> {
             ),
           ),
         ),
+      ),
+    );
+
+    if (!enabled) return element;
+    // Tab reaches it; Enter or Space opens its overlay, as a click does.
+    return ValueListenableBuilder<bool>(
+      valueListenable: ShellService.current.getShowingNotifier(widget.overlayID!),
+      builder: (context, showing, child) => Semantics(
+        container: true,
+        button: true,
+        label: widget.semanticLabel,
+        expanded: showing,
+        onTap: _activate,
+        child: child,
+      ),
+      child: FocusableActionDetector(
+        onShowFocusHighlight: (v) => setState(() => _focus = v),
+        actions: {
+          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+            _activate();
+            return null;
+          }),
+        },
+        child: ExcludeSemantics(child: element),
       ),
     );
   }

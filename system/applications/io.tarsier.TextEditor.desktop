@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Text Editor
+GenericName=Text Editor
+Comment=Edit plain text files
+Exec=tarsier-text-editor %U
+TryExec=tarsier-text-editor
+Icon=accessories-text-editor
+Terminal=false
+Categories=Utility;TextEditor;
+Keywords=text;editor;notepad;plain;code;
+MimeType=text/plain;text/markdown;text/x-log;text/csv;text/xml;application/xml;application/json;application/x-shellscript;text/x-csrc;text/x-chdr;text/x-c++src;text/x-python;text/x-script.python;text/css;text/html;application/toml;application/x-yaml;
+OnlyShowIn=Tarsier;
+StartupNotify=false

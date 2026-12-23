@@ -1,12 +1,12 @@
-# dahliaOS Code of Conduct
+# Tarsier OS Code of Conduct
 
-The dahliaOS team is committed to preserving and fostering a
-diverse, welcoming community. Below is our community code of conduct, which
-applies to our repos and organizations, issue trackers, Discord servers,
-blog content, and any other dahliaOS-supported communication group, as
-well as any private communication initiated in the context of these
-spaces. This code of conduct must be followed by everyone contributing to
-the dahliaOS project, regardless of affiliation or position.
+The Tarsier OS maintainers are committed to preserving and fostering a
+diverse, welcoming community. This code of conduct applies to the Tarsier OS
+repositories and organization (https://github.com/TarsierLabs), their issue
+trackers, discussions and pull requests, and any other Tarsier OS
+communication space, as well as any private communication started in the
+context of these spaces. Everyone contributing to Tarsier OS must follow it,
+regardless of affiliation or position.
 
 Simply put, community discussions should be
 
@@ -19,10 +19,10 @@ Simply put, community discussions should be
 Treat everyone with respect. Build on each other's ideas. Each of us has the
 right to enjoy our experience and participate without fear of harassment,
 discrimination, or condescension, whether blatant or subtle. Remember that
-dahliaOS is a geographically distributed team and that you may not be
-communicating with someone in their primary language. We all get frustrated
-when working on hard problems, but we cannot allow that frustration to turn
-into personal attacks.
+Tarsier OS contributors are geographically distributed and that you may not
+be communicating with someone in their primary language. We all get
+frustrated when working on hard problems, but we cannot allow that
+frustration to turn into personal attacks.
 
 ## Speak up if you see or hear something.
 
@@ -32,18 +32,15 @@ they are doing - politely bringing their behavior to their attention is
 encouraged.
 
 If you are uncomfortable speaking up, or feel that your concerns are not being
-duly considered, you can email the Project Integrity team at integrity@dahliaos.io to request involvement from a moderator. All
-concerns shared with community managers will be kept confidential, but you may
-also submit an anonymous report [here](dahlia-os.github.io/anon).
-Please note that without a way to contact you, an anonymous report may be
-difficult to act on. You may also create a throwaway account to report. In
-cases where a public response is deemed necessary, the identities of victims
-and reporters will remain confidential unless those individuals instruct us
-otherwise.
+duly considered, contact a maintainer of
+https://github.com/TarsierLabs/pangolin_desktop privately. All concerns shared
+with the maintainers will be kept confidential. You may also use a throwaway
+account to report. In cases where a public response is deemed necessary, the
+identities of victims and reporters will remain confidential unless those
+individuals instruct us otherwise.
 
-While all reports will be taken seriously, the Project Integrity Team may
-not act on complaints that they feel are not violations of this code of
-conduct.
+While all reports will be taken seriously, the maintainers may not act on
+complaints that they feel are not violations of this code of conduct.
 
 ## We will not tolerate harassment of any kind, including but not limited to:
 
@@ -62,23 +59,22 @@ conduct.
 ## Consequences for failing to comply with this policy
 
 Consequences for failing to comply with this policy may include, at the sole
-discretion of the dahliaOS Project Integrity Team:
+discretion of the Tarsier OS maintainers:
 
  * a request for an apology;
  * a private or public warning or reprimand;
- * a temporary ban from the Discord server, blog, dahliaOS repository or
-   organization, or other dahliaOS-supported communication group, including
-   loss of committer status;
+ * a temporary ban from the Tarsier OS repositories, organization or other
+   Tarsier OS communication spaces, including loss of committer status;
  * a permanent ban from any of the above, or from all current and future
-   dahliaOS-supported communities, including loss of
-   committer status.
+   Tarsier OS communities, including loss of committer status.
 
 Participants warned to stop any harassing behavior are expected to comply
 immediately; failure to do so will result in an escalation of consequences.
 
 ## Acknowledgements
 
-This Code of Conduct is adapted from the Chromium Project Code of Conduct.
+This Code of Conduct is adapted from the dahliaOS Code of Conduct, which is
+adapted from the Chromium Project Code of Conduct.
 
 ## License
 

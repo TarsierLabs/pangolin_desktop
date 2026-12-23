@@ -1,0 +1,67 @@
+#!/bin/sh
+# Copyright 2026 The Tarsier Desktop Authors
+# SPDX-License-Identifier: Apache-2.0
+#
+# A simulated Wi-Fi network for testing the Wi-Fi pages on a machine or VM
+# without a Wi-Fi adapter. Loads mac80211_hwsim with two radios: wlan0 stays
+# with NetworkManager, the other becomes a WPA2 access point (hostapd) with
+# DHCP (dnsmasq) in its own network namespace, so the replies really travel
+# over the simulated radio.
+#
+#   sudo tool/hwsim-test-ap start [SSID] [PASSPHRASE]
+#   sudo tool/hwsim-test-ap stop
+#
+# Needs hostapd, dnsmasq-base and iw. For testing only: never on a machine
+# whose real Wi-Fi you use (it unloads mac80211_hwsim on stop).
+set -eu
+
+ns=tarsier-test-ap
+ssid=${2:-Tarsier-Test-AP}
+pass=${3:-tarsier-wifi-1}
+conf=/run/$ns.conf
+
+case "${1:-}" in
+start)
+	[ "$(id -u)" -eq 0 ] || { echo "run as root" >&2; exit 1; }
+	for c in hostapd dnsmasq iw; do
+		command -v "$c" >/dev/null || { echo "$c is not installed" >&2; exit 1; }
+	done
+	modprobe mac80211_hwsim radios=2
+	sleep 1
+	# The radio NetworkManager has not taken: the second one.
+	phy=$(ls /sys/class/ieee80211 | sort | tail -n 1)
+	ip netns add "$ns"
+	iw phy "$phy" set netns name "$ns"
+	dev=$(ip netns exec "$ns" ls /sys/class/net | grep -v '^lo$' | head -n 1)
+	ip netns exec "$ns" ip link set lo up
+	ip netns exec "$ns" ip link set "$dev" up
+	ip netns exec "$ns" ip addr add 10.42.0.1/24 dev "$dev"
+	umask 077
+	cat >"$conf" <<-EOF
+		interface=$dev
+		driver=nl80211
+		ssid=$ssid
+		hw_mode=g
+		channel=6
+		wpa=2
+		wpa_passphrase=$pass
+		wpa_key_mgmt=WPA-PSK
+		rsn_pairwise=CCMP
+	EOF
+	systemd-run --quiet --unit="$ns-hostapd" ip netns exec "$ns" hostapd "$conf"
+	systemd-run --quiet --unit="$ns-dhcp" ip netns exec "$ns" dnsmasq --no-daemon \
+		--interface="$dev" --bind-interfaces --port=0 --dhcp-range=10.42.0.10,10.42.0.50,1h
+	echo "Access point \"$ssid\" (WPA2, passphrase \"$pass\") is up."
+	;;
+stop)
+	systemctl stop "$ns-hostapd" "$ns-dhcp" 2>/dev/null || true
+	ip netns del "$ns" 2>/dev/null || true
+	rm -f "$conf"
+	modprobe -r mac80211_hwsim 2>/dev/null || true
+	echo "Stopped."
+	;;
+*)
+	echo "usage: $0 start [SSID] [PASSPHRASE] | stop" >&2
+	exit 2
+	;;
+esac

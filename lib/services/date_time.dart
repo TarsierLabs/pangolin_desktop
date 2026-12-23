@@ -43,7 +43,9 @@ class _DateTimeServiceImpl extends DateTimeService {
     await ServiceManager.waitForService<CustomizationService>();
 
     _lastDate = DateTime.now();
-    _timer = Timer.periodic(const Duration(milliseconds: 200), _checkTime);
+    // Wake once per second, just after each second boundary, instead of
+    // every 200 ms. Re-aligns on every tick, so it can't drift.
+    _scheduleNextTick();
 
     CustomizationService.current.addListener(notifyListeners);
   }
@@ -54,12 +56,20 @@ class _DateTimeServiceImpl extends DateTimeService {
     CustomizationService.current.removeListener(notifyListeners);
   }
 
-  void _checkTime(Timer timer) {
-    final DateTime now = DateTime.now();
-
-    if (_lastDate.second == now.second) return;
-
-    _lastDate = now;
-    notifyListeners();
+  void _scheduleNextTick() {
+    _timer = Timer(durationUntilNextSecond(DateTime.now()), _tick);
   }
+
+  void _tick() {
+    _lastDate = DateTime.now();
+    notifyListeners();
+    _scheduleNextTick();
+  }
+}
+
+/// Time from [now] until just after the next whole second (5 ms slack so the
+/// tick lands after the boundary rather than a hair before it).
+Duration durationUntilNextSecond(DateTime now) {
+  final int intoSecondUs = now.millisecond * 1000 + now.microsecond;
+  return Duration(microseconds: 1000000 - intoSecondUs + 5000);
 }

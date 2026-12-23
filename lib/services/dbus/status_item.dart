@@ -28,12 +28,10 @@ class StatusNotifierItem extends ChangeNotifier {
 
   StreamSubscription<StatusNotifierItemObjectNewTitle>? _newTitle;
   StreamSubscription<StatusNotifierItemObjectNewIcon>? _newIcon;
-  StreamSubscription<StatusNotifierItemObjectNewAttentionIcon>?
-      _newAttentionIcon;
+  StreamSubscription<StatusNotifierItemObjectNewAttentionIcon>? _newAttentionIcon;
   StreamSubscription<StatusNotifierItemObjectNewOverlayIcon>? _newOverlayIcon;
   StreamSubscription<StatusNotifierItemObjectNewStatus>? _newStatus;
-  StreamSubscription<StatusNotifierItemObjectNewIconThemePath>?
-      _newIconThemePath;
+  StreamSubscription<StatusNotifierItemObjectNewIconThemePath>? _newIconThemePath;
   StreamSubscription<StatusNotifierItemObjectNewMenu>? _newMenu;
   StreamSubscription<StatusNotifierItemObjectNewToolTip>? _newTooltip;
 
@@ -168,10 +166,7 @@ class StatusNotifierItem extends ChangeNotifier {
     if (tooltipStruct == null) return null;
 
     final String iconName = tooltipStruct.children[0].asString();
-    final List<DBusStruct> iconPixmaps = tooltipStruct.children[1]
-        .asArray()
-        .map((e) => e as DBusStruct)
-        .toList();
+    final List<DBusStruct> iconPixmaps = tooltipStruct.children[1].asArray().map((e) => e as DBusStruct).toList();
 
     final DBusImage? icon = await _getIcon(() => iconPixmaps, () => iconName);
     final String title = tooltipStruct.children[2].asString();
@@ -210,58 +205,29 @@ class StatusNotifierItem extends ChangeNotifier {
     final List<DBusStruct>? rawPixmaps = await callAsNullable(getPixmap);
     final String? rawName = await callAsNullable(getName);
 
-    if (rawPixmaps != null) {
-      return _parseRawPixmaps(rawPixmaps);
-    } else if (rawName != null) {
+    final RawDBusImageCollection? pixmaps = rawPixmaps == null ? null : _parseRawPixmaps(rawPixmaps);
+    if (pixmaps != null) {
+      return pixmaps;
+    } else if (rawName != null && rawName.isNotEmpty) {
       return NameDBusImage(rawName);
     }
 
     return null;
   }
 
-  static RawDBusImageCollection _parseRawPixmaps(
-    List<DBusStruct> pixmaps,
-  ) {
-    final List<RawDBusImage> parsedPixmaps =
-        pixmaps.map(_parseRawPixmap).toList();
-
-    return RawDBusImageCollection(
-      Map.fromIterables(
-        parsedPixmaps.map((e) => max(e.width, e.height)),
-        parsedPixmaps,
-      ),
-    );
-  }
-
-  static RawDBusImage _parseRawPixmap(DBusStruct pixmap) {
-    final int width = pixmap.children[0].asInt32();
-    final int height = pixmap.children[1].asInt32();
-    final List<int> bytes = pixmap.children[2].asByteArray().toList();
-
-    return RawDBusImage(
-      width: width,
-      height: height,
-      rowStride: width * 4,
-      hasAlpha: true,
-      bytes: Uint8List.fromList(_patchBytes(bytes, width, height)),
-    );
-  }
-
-  static List<int> _patchBytes(List<int> bytes, int width, int height) {
-    final List<int> result = [];
-
-    for (int y = 0; y < height; y++) {
-      for (int x = 0; x < width * 4; x += 4) {
-        final int a = bytes[x + y * width * 4];
-        final int r = bytes[x + 1 + y * width * 4];
-        final int g = bytes[x + 2 + y * width * 4];
-        final int b = bytes[x + 3 + y * width * 4];
-
-        result.addAll([r, g, b, a]);
-      }
+  /// The valid pixmaps of a tray icon, or null when none is valid. Any
+  /// session-bus client can register an icon: inconsistent pixmaps are
+  /// dropped before anything is allocated or decoded.
+  static RawDBusImageCollection? _parseRawPixmaps(List<DBusStruct> pixmaps) {
+    final List<RawDBusImage> parsed = [];
+    for (final DBusStruct pixmap in pixmaps) {
+      final RawDBusImage? image = parseTrayPixmap(pixmap);
+      if (image != null) parsed.add(image);
     }
-
-    return result;
+    if (parsed.isEmpty) return null;
+    return RawDBusImageCollection(
+      Map.fromIterables(parsed.map((e) => max(e.width, e.height)), parsed),
+    );
   }
 
   Future<bool> activate(int x, int y) async {
@@ -302,8 +268,7 @@ enum StatusNotifierItemStatus {
   static StatusNotifierItemStatus? fromString(String? value) {
     if (value == null) return null;
 
-    return StatusNotifierItemStatus.values
-        .firstWhereOrNull((e) => e.name.toLowerCase() == value.toLowerCase());
+    return StatusNotifierItemStatus.values.firstWhereOrNull((e) => e.name.toLowerCase() == value.toLowerCase());
   }
 }
 
@@ -316,8 +281,7 @@ enum StatusNotifierItemCategory {
   static StatusNotifierItemCategory? fromString(String? value) {
     if (value == null) return null;
 
-    return StatusNotifierItemCategory.values
-        .firstWhereOrNull((e) => e.name.toLowerCase() == value.toLowerCase());
+    return StatusNotifierItemCategory.values.firstWhereOrNull((e) => e.name.toLowerCase() == value.toLowerCase());
   }
 }
 

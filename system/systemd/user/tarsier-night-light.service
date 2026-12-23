@@ -1,0 +1,13 @@
+[Unit]
+Description=Tarsier night light (warmer colours in the evening, wlsunset)
+Documentation=file:///usr/share/doc/tarsier/README.md
+PartOf=graphical-session.target
+After=graphical-session.target
+Requisite=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/tarsier/tarsier-night-light
+Restart=on-failure
+RestartSec=5
+Slice=session.slice

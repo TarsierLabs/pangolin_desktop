@@ -77,7 +77,10 @@ class _LinuxIconService extends IconService {
     final Benchmark benchmark = Benchmark();
     benchmark.begin();
 
-    final _CachedIconSet? mainSet = cache[fixedName];
+    // Adwaita 47 and later keep many classic names only as -symbolic icons
+    // (the coloured ones are in adwaita-icon-theme-legacy). GTK falls back to
+    // the symbolic icon in that case, so do the same.
+    final _CachedIconSet? mainSet = cache[fixedName] ?? cache['$fixedName-symbolic'];
     final _CachedIconSet? fallbackSet = cache[fixedFallback];
 
     if (mainSet == null) {
@@ -371,10 +374,12 @@ class _LinuxIconService extends IconService {
         continue;
       }
 
+      // The theme itself first, then what it inherits, then hicolor (the
+      // spec's last fallback). Upstream left out the theme itself, so only
+      // its parents were loaded and none of Adwaita's own icons were found.
       final List<String> inheritances = _getInheritances(folder, rootTheme);
-      final List<String> cleanInheritances = _cleanInheritances(inheritances);
-
-      if (cleanInheritances.isEmpty) cleanInheritances.add("hicolor");
+      final List<String> cleanInheritances =
+          _cleanInheritances([rootTheme.name.main, ...inheritances, "hicolor"]);
 
       for (final String inheritance in cleanInheritances.reversed) {
         final _IconCache? themeCache = await _loadTheme(inheritance, folder);
@@ -475,7 +480,15 @@ class _LinuxIconService extends IconService {
       (await settings.get("icon-theme") as DBusString).value;
 
   Future<void> _pollForSetting(Timer timer) async {
-    final String currentTheme = await _getCurrentTheme();
+    // A Timer callback's future is not awaited by anyone, so a failure here
+    // would be an uncaught error every second. Keep the current theme and
+    // try again on the next tick.
+    final String currentTheme;
+    try {
+      currentTheme = await _getCurrentTheme();
+    } catch (_) {
+      return;
+    }
 
     if (systemTheme != currentTheme) {
       systemTheme = currentTheme;

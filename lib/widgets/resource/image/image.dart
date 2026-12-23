@@ -1,15 +1,11 @@
-import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:dahlia_shared/dahlia_shared.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-//import 'package:jovial_svg/jovial_svg.dart';
-// ignore: implementation_imports
-//import 'package:jovial_svg/src/dag.dart';
-// ignore: implementation_imports
-//import 'package:jovial_svg/src/svg_parser.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:pangolin/widgets/resource/image/xpm.dart';
 import 'package:path/path.dart' as p;
 
@@ -183,7 +179,11 @@ class _SvgFileRenderer extends StatefulWidget {
 }
 
 class _SvgFileRendererState extends State<_SvgFileRenderer> {
-  //ScalableImage? image;
+  // Icon themes are also read from ~/.local/share/icons, so a file may be
+  // anything. Plain or gzip-compressed (.svgz), at most this big once
+  // decompressed; anything else draws nothing.
+  static const int _maxBytes = 4 * 1024 * 1024;
+
   Uint8List? image;
 
   @override
@@ -194,40 +194,59 @@ class _SvgFileRendererState extends State<_SvgFileRenderer> {
 
   @override
   void didUpdateWidget(_SvgFileRenderer oldWidget) {
-    if (widget.file != oldWidget.file) {
+    if (widget.file.path != oldWidget.file.path) {
       _loadResource();
     }
     super.didUpdateWidget(oldWidget);
   }
 
   Future<void> _loadResource() async {
-    List<int> src = await widget.file.readAsBytes();
-    final ByteData data = ByteData.sublistView(Uint8List.fromList(src));
-    final int header = data.getUint16(0);
-
-    if (header == 0x1f8b || header == 0x8b1f) {
-      src = gzip.decode(src);
-    }
-
-    //final b = SIDagBuilder(warn: (_) {});
-    // @TODO: commented
-    //StringSvgParser(utf8.decode(src), b, warn: (_) {}).parse();
-    //image = b.si;
-    if (mounted) setState(() {});
+    final String path = widget.file.path;
+    final Uint8List? bytes = await loadSvgBytes(widget.file, maxBytes: _maxBytes);
+    if (!mounted || widget.file.path != path) return;
+    setState(() => image = bytes);
   }
 
   @override
   Widget build(BuildContext context) {
+    final Uint8List? bytes = image;
     return SizedBox(
       width: widget.width ?? double.infinity,
       height: widget.height ?? double.infinity,
-      child: image != null
-          ? /*ScalableImageWidget(
-              si: image!,
+      child: bytes == null
+          ? null
+          : SvgPicture.memory(
+              bytes,
+              width: widget.width,
+              height: widget.height,
               fit: widget.fit ?? BoxFit.contain,
-            )*/
-      Image.memory(image! )
-          : null,
+              // A file the parser rejects draws nothing, like a missing one.
+              errorBuilder: (context, error, stackTrace) => const SizedBox.shrink(),
+            ),
     );
+  }
+}
+
+/// The SVG document in [file], decompressed when it is gzip-compressed
+/// (.svgz). Null when the file cannot be read or is larger than [maxBytes],
+/// before or after decompression.
+@visibleForTesting
+Future<Uint8List?> loadSvgBytes(File file, {required int maxBytes}) async {
+  try {
+    if (await file.length() > maxBytes) return null;
+    final Uint8List raw = await file.readAsBytes();
+    if (raw.length < 2 || raw[0] != 0x1f || raw[1] != 0x8b) return raw;
+    // Stop as soon as the output passes the limit, so a small file cannot
+    // expand into an arbitrarily large one in memory.
+    final BytesBuilder out = BytesBuilder(copy: false);
+    await for (final List<int> chunk in Stream<List<int>>.value(raw).transform(gzip.decoder)) {
+      out.add(chunk);
+      if (out.length > maxBytes) return null;
+    }
+    return out.takeBytes();
+  } on FileSystemException {
+    return null;
+  } on FormatException {
+    return null;
   }
 }
