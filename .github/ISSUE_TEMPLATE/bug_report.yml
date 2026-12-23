@@ -38,7 +38,7 @@ body:
       label: Environment (values that do not apply assign with "N/A")
       description: |
         examples:
-          - **OS**: dahliaOS
+          - **OS**: Tarsier OS 2026.12
           - **Device**: MacBook Pro M1
       value: |
         - OS:

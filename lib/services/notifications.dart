@@ -197,8 +197,8 @@ class _DBusNotificationBackend extends NotificationsBase with DBusServiceBackend
   @override
   Future<DBusMethodResponse> doGetServerInformation() async {
     return DBusMethodSuccessResponse([
-      const DBusString("pangolin"),
-      const DBusString("dahliaOS"),
+      const DBusString("Tarsier"),
+      const DBusString("Tarsier OS"),
       const DBusString("1.0"),
       const DBusString("1.2"),
     ]);

@@ -6,6 +6,23 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Project links and name (branch `feature/repo-links`)
+
+- Every project link points to https://github.com/TarsierLabs/pangolin_desktop,
+  and the project is called Tarsier OS:
+  - CONTRIBUTING and the Code of Conduct are rewritten for Tarsier OS: issues,
+    pull requests and private security advisories on the TarsierLabs
+    repository, instead of the dahliaOS Discord, Telegram, Crowdin, donation
+    page and integrity address;
+  - the issue template links to the docs and to private security reports;
+  - FUNDING.yml (dahliaOS's Open Collective) is removed;
+  - the web workflow no longer publishes to `web.dahliaos.io`;
+  - the locale workflow commits as `github-actions[bot]`, not as dahliaOS's bot;
+  - `crowdin.yml` points at the real locale sources.
+- The notification server identifies itself as `Tarsier` by `Tarsier OS`.
+- Upstream attribution is unchanged: NOTICE, `debian/copyright`, copyright
+  headers, the README and Settings › About still credit the dahliaOS authors.
+
 ### M8.2 — Accessibility (branch `feature/m8.2-accessibility`)
 
 **Implemented**
