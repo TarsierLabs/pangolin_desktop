@@ -144,7 +144,6 @@ class _SoftwareViewState extends State<SoftwareView> {
                 decoration: InputDecoration(
                   prefixIcon: const Icon(Icons.search),
                   hintText: c.debianAvailable ? 'Search apps and packages' : 'Search apps',
-                  border: const OutlineInputBorder(),
                   isDense: true,
                 ),
                 onChanged: _onQuery,

@@ -123,6 +123,19 @@ The keyboard also opens and closes panels:
 - **Super+Escape** closes every Tarsier panel, wherever the focus is;
 - **Escape** closes them while a panel or the taskbar has keyboard focus.
 
+**Text fields** are filled boxes (`tarsierInputDecorationTheme`). There is no
+underline, and the label does not float above the box. Keyboard focus draws
+a 2 px accent outline around the box. In high contrast, the box also has an
+outline when it does not have focus. When you add a field:
+
+- give it a `labelText`. Screen readers read it as the field's name;
+- give it the same text as `hintText`, unless an example is more useful.
+  Flutter hides a never-floating label while the field has focus, so without
+  a hint a focused, empty field shows nothing;
+- do not use a `labelText` on a dropdown: a dropdown always shows a value, so
+  its label would never appear. Wrap it in `FieldCaption`, a fixed caption
+  above the box.
+
 ## The login screen
 
 The greeter runs as greetd's `_greetd` user, so it reads that user's

@@ -760,7 +760,7 @@ class _NameDialogState extends State<NameDialog> {
           controller: _controller,
           autofocus: true,
           onSubmitted: (_) => _submit(),
-          decoration: InputDecoration(labelText: 'Name', errorText: _error),
+          decoration: InputDecoration(labelText: 'Name', hintText: 'Name', errorText: _error),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),

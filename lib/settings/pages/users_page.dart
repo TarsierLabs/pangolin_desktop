@@ -275,7 +275,7 @@ class _NameDialogState extends State<_NameDialog> {
         autofocus: true,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          labelText: 'Full name',
+          labelText: 'Full name', hintText: 'Full name',
           errorText: name.isEmpty || valid ? null : 'Do not use : or ,',
         ),
       ),
@@ -334,7 +334,7 @@ class _NewPasswordDialogState extends State<NewPasswordDialog> {
             obscureText: true,
             enableSuggestions: false,
             autocorrect: false,
-            decoration: const InputDecoration(labelText: 'New password'),
+            decoration: const InputDecoration(labelText: 'New password', hintText: 'New password'),
           ),
           TextField(
             controller: _c,
@@ -342,7 +342,7 @@ class _NewPasswordDialogState extends State<NewPasswordDialog> {
             enableSuggestions: false,
             autocorrect: false,
             onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(labelText: 'Confirm', errorText: _error),
+            decoration: InputDecoration(labelText: 'Confirm', hintText: 'Confirm', errorText: _error),
           ),
         ],
       ),
@@ -446,7 +446,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
             TextField(
               controller: _name,
               autofocus: true,
-              decoration: const InputDecoration(labelText: 'Full name'),
+              decoration: const InputDecoration(labelText: 'Full name', hintText: 'Full name'),
               onChanged: (v) => setState(() {
                 if (!_loginEdited) _login.text = suggestUserName(v);
               }),
@@ -454,7 +454,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
             TextField(
               controller: _login,
               decoration: InputDecoration(
-                labelText: 'User name',
+                labelText: 'User name', hintText: 'User name',
                 errorText: _login.text.isEmpty || isValidUserName(_login.text)
                     ? null
                     : 'Lower-case letters, digits, - and _; start with a letter',
@@ -475,7 +475,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
               obscureText: true,
               enableSuggestions: false,
               autocorrect: false,
-              decoration: const InputDecoration(labelText: 'Password'),
+              decoration: const InputDecoration(labelText: 'Password', hintText: 'Password'),
             ),
             TextField(
               controller: _c,
@@ -483,7 +483,7 @@ class _AddUserDialogState extends State<AddUserDialog> {
               enableSuggestions: false,
               autocorrect: false,
               onSubmitted: (_) => _submit(),
-              decoration: InputDecoration(labelText: 'Confirm', errorText: _passwordError),
+              decoration: InputDecoration(labelText: 'Confirm', hintText: 'Confirm', errorText: _passwordError),
             ),
           ],
         ),

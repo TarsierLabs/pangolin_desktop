@@ -34,6 +34,8 @@ here, so that an upgrade does not drop it silently.
 |---|---|---|---|
 | `dbus.dart/lib/src/dbus_client.dart` (`DBusClient.session`) | When `DBUS_SESSION_BUS_ADDRESS` is unset, the fallback reads `XDG_RUNTIME_DIR` instead of `XDG_USER_DIR` | Upstream 0.7.14 reads a variable nobody sets, so it always guessed `/run/user/<uid>` and ignored the real runtime directory | M8.1 |
 | `dahlia/shared/lib/services/customization.dart` (`Preference`) | The default accent is `green` (was `orange`), and the default wallpaper is `images/wallpapers/tarsier-canopy.png` (was dahliaOS's `lucerne.png`) | Tarsier branding. The dahliaOS wallpapers are no longer shipped | Branding |
+| `gsettings.dart/lib/src/gvariant_database.dart` (`GVariantDatabase`) | A database file that does not exist reads as empty instead of throwing `PathNotFoundException` | dconf creates `~/.config/dconf/user` only on the first write. On a fresh account upstream made every read fail, and the icon service's one-second poll logged an uncaught error each tick (found on the Debian 13 VM) | VM verification |
+| `zenit_ui/lib/src/components/textfield/text_flield.dart` (`ZenitTextField`) | Uses the app's `inputDecorationTheme` when one is set, and zenit's own only otherwise | Tarsier draws every text field as a filled box (`tarsierInputDecorationTheme`); zenit's outlined default made its fields look different from plain `TextField`s | VM verification |
 
 ## Open issues
 

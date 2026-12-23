@@ -154,6 +154,11 @@ class BluezClient {
 
   BluezClient(this._bus);
 
+  /// Whether bluetoothd is on the bus. systemd starts it when an adapter is
+  /// present (bluetooth.target). Asking the bus to start it on a machine
+  /// without an adapter only times out, after 25 seconds.
+  Future<bool> running() => _bus.hasOwner(service);
+
   Future<BluetoothState> read() async =>
       parseBluezObjects(await _bus.managedObjects(service, '/'));
 

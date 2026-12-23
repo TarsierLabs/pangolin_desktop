@@ -1,6 +1,7 @@
 import 'package:dbus/dbus.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/core/bluetooth/bluez_client.dart';
+import 'package:pangolin/services/bluetooth.dart';
 
 import '../fakes/fake_bus.dart';
 
@@ -118,5 +119,23 @@ void main() {
     expect((await client.read()).adapterPath, '/org/bluez/hci0');
     await client.setPowered('/org/bluez/hci0', true);
     expect(bus.log, ['set /org/bluez/hci0 Powered=true interactive=true']);
+  });
+
+  // On a machine without an adapter, bluetoothd is not running and asking the
+  // bus to start it timed out after 25 s, holding up the shell's startup.
+  test('the service does not start bluetoothd, and fails fast without it', () async {
+    final bus = FakeBus()..unknownServices.add(BluezClient.service);
+    final client = BluezClient(bus);
+    expect(await client.running(), isFalse);
+    await expectLater(BluezBluetoothService(client).start(), throwsStateError);
+    expect(bus.log, isEmpty, reason: 'no call that would activate org.bluez');
+  });
+
+  test('the service reads the adapters when bluetoothd runs', () async {
+    final bus = FakeBus()..managed = {'/org/bluez/hci0': adapter(powered: true)};
+    final BluezBluetoothService service = BluezBluetoothService(BluezClient(bus));
+    await service.start();
+    expect(service.state.adapterPath, '/org/bluez/hci0');
+    await service.stop();
   });
 }

@@ -97,7 +97,37 @@ ThemeData tarsierTheme({
           disabledColor: dark ? const Color(0xFFA0A0A0) : const Color(0xFF595959),
           hoverColor: dark ? const Color(0x33FFFFFF) : const Color(0x22000000),
         );
-  return _fixOnAccent(base, tuned);
+  return _fixOnAccent(base, tuned).copyWith(
+    inputDecorationTheme: tarsierInputDecorationTheme(base, highContrast: highContrast),
+  );
+}
+
+/// Text fields are filled boxes: no underline and no resting border, and the
+/// label stays inside the box as a placeholder instead of floating above it.
+/// Focus draws a 2 px accent outline around the whole box so that the
+/// keyboard focus stays visible. With high contrast, the resting box also
+/// gets an outline, because a faint fill alone does not reach 3:1.
+InputDecorationThemeData tarsierInputDecorationTheme(ThemeData theme, {bool highContrast = false}) {
+  const BorderRadius radius = BorderRadius.all(Radius.circular(8));
+  final ColorScheme scheme = theme.colorScheme;
+  OutlineInputBorder box(BorderSide side) => OutlineInputBorder(borderRadius: radius, borderSide: side);
+  final BorderSide resting = highContrast ? BorderSide(color: scheme.outline) : BorderSide.none;
+  return InputDecorationThemeData(
+    filled: true,
+    fillColor: scheme.onSurface.withValues(alpha: highContrast ? 0.04 : 0.07),
+    hoverColor: scheme.onSurface.withValues(alpha: 0.04),
+    floatingLabelBehavior: FloatingLabelBehavior.never,
+    isDense: true,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+    border: box(resting),
+    enabledBorder: box(resting),
+    disabledBorder: box(BorderSide.none),
+    focusedBorder: box(BorderSide(color: scheme.primary, width: 2)),
+    errorBorder: box(BorderSide(color: scheme.error)),
+    focusedErrorBorder: box(BorderSide(color: scheme.error, width: 2)),
+    labelStyle: TextStyle(color: scheme.onSurface.withValues(alpha: 0.7)),
+    hintStyle: TextStyle(color: scheme.onSurface.withValues(alpha: 0.7)),
+  );
 }
 
 /// zenit picks the text colour on the accent from the theme's foreground and

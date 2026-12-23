@@ -55,8 +55,7 @@ check-session: ## Syntax-checks the session scripts and XML configuration
 	@for f in $(SESSION_SCRIPTS) $(DISTRO_SCRIPTS); do sh -n $$f || exit 1; done
 	@sh tool/test-labwc-config
 	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml
-	@if command -v desktop-file-validate >/dev/null; then \
-		desktop-file-validate system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop system/applications/io.tarsier.SystemMonitor.desktop system/applications/io.tarsier.Files.desktop system/applications/io.tarsier.TextEditor.desktop system/applications/io.tarsier.Software.desktop; fi
+	@sh tool/validate-desktop-files system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop system/applications/io.tarsier.SystemMonitor.desktop system/applications/io.tarsier.Files.desktop system/applications/io.tarsier.TextEditor.desktop system/applications/io.tarsier.Software.desktop
 	@echo "Session files OK"
 
 # Installs the Linux bundle and the Tarsier session (labwc config, systemd

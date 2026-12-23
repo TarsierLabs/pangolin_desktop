@@ -263,7 +263,8 @@ class _UserChooserState extends State<_UserChooser> {
         TextField(
           controller: _name,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'User name'),
+          decoration: const InputDecoration(
+              labelText: 'User name', hintText: 'User name', prefixIcon: Icon(Icons.person_outline_rounded)),
           onSubmitted: c.login,
         ),
         const SizedBox(height: 12),
@@ -318,14 +319,20 @@ class _PromptFormState extends State<_PromptForm> {
     final GreeterController c = widget.controller;
     final bool secret = widget.prompt.type == GreetdPromptType.secret;
     final String label = widget.prompt.message.trim().replaceFirst(RegExp(r':$'), '');
+    final String fieldLabel = label.isEmpty ? (secret ? 'Password' : 'Answer') : label;
+    // Show the account's real name, as the user list does, when it is known.
+    final String name = c.username ?? '';
+    final UserAccount? account = c.users.where((u) => u.userName == name).firstOrNull;
+    final String shown = account?.displayName ?? name;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: CircleAvatar(child: Text(_initials(c.username ?? ''))),
-          title: Text(c.username ?? ''),
+          leading: CircleAvatar(child: Text(_initials(shown))),
+          title: Text(shown),
+          subtitle: shown != name ? Text(name) : null,
         ),
         for (final String m in c.messages) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(m)),
         TextField(
@@ -334,7 +341,11 @@ class _PromptFormState extends State<_PromptForm> {
           obscureText: secret,
           enableSuggestions: !secret,
           autocorrect: false,
-          decoration: InputDecoration(labelText: label.isEmpty ? (secret ? 'Password' : 'Answer') : label),
+          decoration: InputDecoration(
+            labelText: fieldLabel,
+            hintText: fieldLabel,
+            prefixIcon: Icon(secret ? Icons.lock_outline_rounded : Icons.edit_outlined),
+          ),
           onSubmitted: (_) => _submit(),
         ),
         const SizedBox(height: 12),

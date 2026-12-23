@@ -852,7 +852,7 @@ class _GoToLineDialogState extends State<GoToLineDialog> {
           autofocus: true,
           keyboardType: TextInputType.number,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: InputDecoration(labelText: 'Line (1–${widget.lines})', errorText: _error),
+          decoration: InputDecoration(labelText: 'Line (1–${widget.lines})', hintText: 'Line (1–${widget.lines})', errorText: _error),
           onSubmitted: (_) => _submit(),
         ),
         actions: [

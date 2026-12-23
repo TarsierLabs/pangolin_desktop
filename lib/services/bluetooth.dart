@@ -158,7 +158,10 @@ class BluezBluetoothService extends BluetoothService {
 
   @override
   Future<void> start() async {
-    // Throws if bluetoothd is not on the bus → fallback service.
+    // Throws if bluetoothd is not on the bus → fallback service. Check first:
+    // reading would make the bus try to start it, which on a machine without
+    // an adapter blocked the shell's startup for 25 s (found on the VM).
+    if (!await _client.running()) throw StateError('bluetoothd is not running');
     _state = await _client.read();
     _sub = _client.changes.listen((_) {
       _debounce?.cancel();

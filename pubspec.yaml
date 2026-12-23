@@ -32,7 +32,7 @@ dependencies:
     path: ./packages/gsettings.dart
   http: ^1.1.0
   intl: ^0.20.2
-  #jovial_svg: ^1.1.17
+  flutter_svg: ^2.6.0
   logging: ^1.0.2
   path: ^1.8.2
   pausable_timer: ^3.1.0

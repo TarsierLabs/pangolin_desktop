@@ -49,8 +49,9 @@ class QuickSettingsButton extends StatelessWidget with StatelessServiceListener<
         child: ValueListenableBuilder<bool>(
           valueListenable: showingNotifier,
           builder: (context, showing, child) {
-            final foregroundColor = showing ? theme.accentForegroundColor : Colors.blue;
-            //theme.foregroundColor;
+            // The theme's text colour, like the other taskbar items; on the
+            // accent while the overlay is open.
+            final foregroundColor = showing ? theme.accentForegroundColor : theme.colorScheme.onSurface;
             return SeparatedFlex(
               axis: Axis.horizontal,
               separator: const SizedBox(width: 8),

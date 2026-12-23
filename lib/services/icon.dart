@@ -475,7 +475,15 @@ class _LinuxIconService extends IconService {
       (await settings.get("icon-theme") as DBusString).value;
 
   Future<void> _pollForSetting(Timer timer) async {
-    final String currentTheme = await _getCurrentTheme();
+    // A Timer callback's future is not awaited by anyone, so a failure here
+    // would be an uncaught error every second. Keep the current theme and
+    // try again on the next tick.
+    final String currentTheme;
+    try {
+      currentTheme = await _getCurrentTheme();
+    } catch (_) {
+      return;
+    }
 
     if (systemTheme != currentTheme) {
       systemTheme = currentTheme;

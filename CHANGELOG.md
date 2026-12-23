@@ -6,6 +6,68 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Verified on Debian 13, and the fixes it needed (branch `feature/vm-verification`)
+
+The package was built, linted and installed on a Debian 13.8 VirtualBox VM,
+and the greeter, login and desktop session were exercised there.
+
+**Fixed**
+- **Building on Debian 13:** `desktop-file-validate` 0.28 rejects
+  `DesktopNames` and the `Tarsier` desktop name in `OnlyShowIn`. The new
+  `tool/validate-desktop-files` accepts those two deliberate deviations and
+  fails on every other error (`make check-session`, the package workflow).
+- **Lintian:** the plugin libraries carried the build machine's RUNPATH
+  (`…/linux/flutter/ephemeral`). `debian/rules` now strips every RUNPATH
+  entry that is not `$ORIGIN` (new build dependency: `patchelf`). Overrides
+  explain the Flutter engine's bundled freetype and libjpeg.
+- **No GPU acceleration:** on a VM without 3D, wlroots cannot create its GLES
+  renderer, so cage and labwc exited and the login screen never appeared.
+  `tarsier-greeter` and `tarsier-session` retry with `WLR_RENDERER=pixman`
+  (software rendering) when the compositor fails within 10 seconds.
+- **Error every second on a new account:** `~/.config/dconf/user` exists only
+  after the first settings write. The vendored gsettings client threw on the
+  missing file, and the icon service's poll logged an uncaught error each
+  second. A missing database now reads as empty, as in dconf, and the poll
+  catches its errors (`packages/VENDORED.md`).
+- **Taskbar:** the status icons and the clock were hard-coded blue; they use
+  the theme's text colour.
+- **Greeter:** the password screen shows the account's real name, as the
+  user list does, with the login name below it.
+- **25-second black screen after login:** on a machine without a Bluetooth
+  adapter, the shell asked D-Bus to start bluetoothd and waited for the bus's
+  activation timeout before showing anything. It now checks whether
+  `org.bluez` is running (`Bus.hasOwner`) and never asks the bus to start it;
+  systemd starts bluetoothd when an adapter is present.
+- **No application icons:** SVG icons (most of Debian's application icons, in
+  hicolor) were never drawn; their renderer was a stub left from upstream.
+  They are now drawn with `flutter_svg` (new dependency, MIT; it brings
+  `vector_graphics`, BSD-3, and `path_parsing`, MIT). Files are capped at
+  4 MiB, also after `.svgz` decompression, because icon themes are also read
+  from the user's own `~/.local/share/icons`.
+- **Language packs:** a missing `/usr/share/locale-langpack` (Ubuntu only)
+  no longer makes the service fail at startup.
+
+**Changed**
+- **Text fields are filled boxes** everywhere (shell, greeter, Settings and
+  the bundled apps): no underline or resting border, and the label sits
+  inside the box as a placeholder instead of floating above it. Focus draws a
+  2 px accent outline so the keyboard focus stays visible; high contrast also
+  outlines the resting box. `ZenitTextField` follows the same theme. The
+  greeter's fields have a person or lock icon.
+  - Flutter hides a never-floating label while the field has focus, which
+    left the autofocused login field blank. Every labelled field therefore
+    also gives the same text as `hintText`, which stays until the user types.
+    The label remains the field's name for screen readers.
+  - A dropdown always shows its value, so its label would never be seen. The
+    Wi-Fi dialog's dropdowns get a fixed caption above the box instead
+    (`FieldCaption`).
+  - The Server domain and Wallpaper URL fields show the field name at rest and
+    an example once focused.
+
+**Tests:** `test/vendored/gvariant_database_test.dart`,
+`test/widgets/text_field_style_test.dart`, `test/widgets/svg_icon_test.dart`,
+new cases in `test/core/bluetooth/bluez_client_test.dart`.
+
 ### Project links and name (branch `feature/repo-links`)
 
 - Every project link points to https://github.com/TarsierLabs/pangolin_desktop,

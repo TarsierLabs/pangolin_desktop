@@ -43,6 +43,19 @@ override_dh_auto_test:
 
 override_dh_auto_install-arch:
 	$(MAKE) install-session DESTDIR=$(PKGDIR) PREFIX=/usr BUNDLE=$(BUNDLE)
+	# Flutter's plugin libraries carry the build tree's ephemeral directory in
+	# their RUNPATH. Keep only the $$ORIGIN entries, so nothing is ever
+	# loaded from a path that exists on the build machine.
+	find $(PKGDIR)/usr/lib/tarsier/shell -type f \( -name '*.so' -o -name pangolin_desktop \) | \
+	while read -r f; do \
+		rp=$$(patchelf --print-rpath "$$f") || exit 1; \
+		[ -n "$$rp" ] || continue; \
+		keep=$$(printf '%s' "$$rp" | tr ':' '\n' | grep '^\$$ORIGIN' | paste -sd: -); \
+		if [ "$$keep" != "$$rp" ]; then \
+			echo "RUNPATH $$f: $$rp -> $${keep:-(none)}"; \
+			if [ -n "$$keep" ]; then patchelf --set-rpath "$$keep" "$$f"; else patchelf --remove-rpath "$$f"; fi; \
+		fi; \
+	done
 
 override_dh_auto_install-indep:
 	$(MAKE) install-plymouth DESTDIR=$(THEMEDIR) PREFIX=/usr

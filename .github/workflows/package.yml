@@ -18,7 +18,7 @@ jobs:
           apt-get install -y --no-install-recommends git ca-certificates curl jq unzip xz-utils zip \
             build-essential debhelper devscripts lintian desktop-file-utils \
             clang cmake ninja-build pkg-config libgtk-3-dev libgtk-layer-shell-dev \
-            libwayland-dev liblzma-dev libxml2-utils
+            libwayland-dev liblzma-dev libxml2-utils patchelf
       - name: Checkout code
         uses: actions/checkout@v4
       - name: Trust the checkout
@@ -52,7 +52,7 @@ jobs:
           for f in /usr/bin/tarsier-session /usr/bin/tarsierctl /usr/bin/tarsier-settings \
             /usr/lib/tarsier/tarsier-lock /usr/lib/tarsier/tarsier-greeter; do test -x "$f"; done
           test -f /usr/share/tarsier/greetd/config.toml
-          desktop-file-validate /usr/share/wayland-sessions/tarsier.desktop /usr/share/applications/io.tarsier.*.desktop
+          sh tool/validate-desktop-files /usr/share/wayland-sessions/tarsier.desktop /usr/share/applications/io.tarsier.*.desktop
           plymouth-set-default-theme --list | grep -qx tarsier
           apt-get remove -y tarsier-desktop plymouth-theme-tarsier
           test ! -e /usr/bin/tarsier-session

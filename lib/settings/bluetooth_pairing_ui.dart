@@ -218,7 +218,7 @@ class _CodeEntryDialogState extends State<_CodeEntryDialog> {
               LengthLimitingTextInputFormatter(widget.digitsOnly ? 6 : 16),
             ],
             onSubmitted: (_) => _submit(),
-            decoration: InputDecoration(labelText: widget.label, errorText: _error),
+            decoration: InputDecoration(labelText: widget.label, hintText: widget.label, errorText: _error),
           ),
         ],
       ),

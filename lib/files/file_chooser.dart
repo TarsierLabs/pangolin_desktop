@@ -249,7 +249,7 @@ class _FileChooserDialogState extends State<FileChooserDialog> {
                         key: const ValueKey('chooser-name'),
                         controller: _name,
                         autofocus: true,
-                        decoration: InputDecoration(isDense: true, labelText: 'Name', errorText: _problem),
+                        decoration: InputDecoration(isDense: true, labelText: 'Name', hintText: 'Name', errorText: _problem),
                         onSubmitted: (_) => _accept(),
                       ),
                     )

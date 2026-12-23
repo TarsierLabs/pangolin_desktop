@@ -16,6 +16,7 @@ limitations under the License.
 
 import 'package:flutter/material.dart';
 import 'package:pangolin/services/network.dart';
+import 'package:pangolin/widgets/field_caption.dart';
 
 /// What [WifiConnectDialog] pops: everything needed to create a profile.
 class WifiConnectRequest {
@@ -142,22 +143,25 @@ class _WifiConnectDialogState extends State<WifiConnectDialog> {
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: 'Network name (SSID)',
+                    hintText: 'Network name (SSID)',
                     errorText: _ssidError,
                   ),
                 ),
                 const SizedBox(height: 12),
-                DropdownButtonFormField<WifiSecurity>(
-                  key: const ValueKey('security'),
-                  initialValue: _security,
-                  decoration: const InputDecoration(labelText: 'Security'),
-                  items: [
-                    for (final WifiSecurity s in hiddenNetworkSecurities)
-                      DropdownMenuItem(value: s, child: Text(securityLabel(s))),
-                  ],
-                  onChanged: (s) => setState(() {
-                    _security = s!;
-                    _error = null;
-                  }),
+                FieldCaption(
+                  text: 'Security',
+                  child: DropdownButtonFormField<WifiSecurity>(
+                    key: const ValueKey('security'),
+                    initialValue: _security,
+                    items: [
+                      for (final WifiSecurity s in hiddenNetworkSecurities)
+                        DropdownMenuItem(value: s, child: Text(securityLabel(s))),
+                    ],
+                    onChanged: (s) => setState(() {
+                      _security = s!;
+                      _error = null;
+                    }),
+                  ),
                 ),
                 const SizedBox(height: 12),
               ],
@@ -173,6 +177,7 @@ class _WifiConnectDialogState extends State<WifiConnectDialog> {
                   onSubmitted: (_) => _submit(),
                   decoration: InputDecoration(
                     labelText: 'Password',
+                    hintText: 'Password',
                     suffixIcon: IconButton(
                       tooltip: _obscure ? 'Show password' : 'Hide password',
                       icon: Icon(
@@ -212,33 +217,35 @@ class _WifiConnectDialogState extends State<WifiConnectDialog> {
         Row(
           children: [
             Expanded(
-              child: DropdownButtonFormField<EapMethod>(
-                key: const ValueKey('eap'),
-                initialValue: _method,
-                decoration: const InputDecoration(labelText: 'Authentication'),
-                items: [
-                  for (final EapMethod m in EapMethod.values)
-                    DropdownMenuItem(value: m, child: Text(m.label)),
-                ],
-                onChanged: (m) => setState(() {
-                  _method = m!;
-                  if (!_method.phase2Methods.contains(_phase2)) {
-                    _phase2 = _method.phase2Methods.first;
-                  }
-                }),
+              child: FieldCaption(
+                text: 'Authentication',
+                child: DropdownButtonFormField<EapMethod>(
+                  key: const ValueKey('eap'),
+                  initialValue: _method,
+                  items: [
+                    for (final EapMethod m in EapMethod.values) DropdownMenuItem(value: m, child: Text(m.label)),
+                  ],
+                  onChanged: (m) => setState(() {
+                    _method = m!;
+                    if (!_method.phase2Methods.contains(_phase2)) {
+                      _phase2 = _method.phase2Methods.first;
+                    }
+                  }),
+                ),
               ),
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: DropdownButtonFormField<Phase2Auth>(
-                key: ValueKey('phase2-${_method.name}'),
-                initialValue: _phase2,
-                decoration: const InputDecoration(labelText: 'Inner authentication'),
-                items: [
-                  for (final Phase2Auth p in _method.phase2Methods)
-                    DropdownMenuItem(value: p, child: Text(p.label)),
-                ],
-                onChanged: (p) => setState(() => _phase2 = p!),
+              child: FieldCaption(
+                text: 'Inner authentication',
+                child: DropdownButtonFormField<Phase2Auth>(
+                  key: ValueKey('phase2-${_method.name}'),
+                  initialValue: _phase2,
+                  items: [
+                    for (final Phase2Auth p in _method.phase2Methods) DropdownMenuItem(value: p, child: Text(p.label)),
+                  ],
+                  onChanged: (p) => setState(() => _phase2 = p!),
+                ),
               ),
             ),
           ],
@@ -260,14 +267,15 @@ class _WifiConnectDialogState extends State<WifiConnectDialog> {
           controller: _identity,
           autofocus: !_hidden,
           autocorrect: false,
-          decoration: const InputDecoration(labelText: 'User name'),
+          decoration: const InputDecoration(labelText: 'User name', hintText: 'User name'),
         ),
         const SizedBox(height: 12),
         TextField(
           key: const ValueKey('anonymous'),
           controller: _anonymous,
           autocorrect: false,
-          decoration: const InputDecoration(labelText: 'Anonymous identity (optional)'),
+          decoration: const InputDecoration(
+              labelText: 'Anonymous identity (optional)', hintText: 'Anonymous identity (optional)'),
         ),
         const SizedBox(height: 12),
       ];

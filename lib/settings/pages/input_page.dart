@@ -250,7 +250,7 @@ class _InputPageState extends State<InputPage> {
       const Padding(
         padding: EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: TextField(
-          decoration: InputDecoration(labelText: 'Type here to test the repeat settings'),
+          decoration: InputDecoration(labelText: 'Type here to test the repeat settings', hintText: 'Type here to test the repeat settings'),
         ),
       ),
     ];

@@ -60,6 +60,11 @@ abstract interface class Bus {
 
   Future<ManagedObjects> managedObjects(String name, String path);
 
+  /// Whether a process owns the bus name [name] now. Unlike a method call,
+  /// this never asks the bus to start the service, which can take the bus's
+  /// whole activation timeout (25 s) when the service cannot start.
+  Future<bool> hasOwner(String name);
+
   /// Fires on InterfacesAdded/Removed and on property changes of any object
   /// below the object manager at [path].
   Stream<void> managedObjectsChanged(String name, String path);
@@ -92,6 +97,9 @@ class DBusBus implements Bus {
       for (final entry in result.entries) entry.key.value: entry.value,
     };
   }
+
+  @override
+  Future<bool> hasOwner(String name) => _client.nameHasOwner(name);
 
   @override
   Stream<void> managedObjectsChanged(String name, String path) {

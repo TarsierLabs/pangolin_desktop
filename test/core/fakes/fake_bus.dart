@@ -65,6 +65,9 @@ class FakeBus implements Bus {
       managed;
 
   @override
+  Future<bool> hasOwner(String name) async => !unknownServices.contains(name);
+
+  @override
   Stream<void> managedObjectsChanged(String name, String path) =>
       managedChanged.stream;
 

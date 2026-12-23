@@ -185,7 +185,9 @@ void main() {
       expect(find.descendant(of: find.byType(TarsierLockup), matching: find.text('Tarsier')), findsOneWidget);
       await tester.tap(find.text('Ana Silva'));
       await tester.pump();
-      expect(find.text('Password'), findsOneWidget);
+      // The field shows the prompt as its label and, while empty, as its hint.
+      final InputDecoration field = tester.widget<TextField>(find.byType(TextField)).decoration!;
+      expect((field.labelText, field.hintText), ('Password', 'Password'));
       await tester.enterText(find.byType(TextField), 'hunter2');
       await tester.tap(find.text('Log In'));
       await tester.pump();

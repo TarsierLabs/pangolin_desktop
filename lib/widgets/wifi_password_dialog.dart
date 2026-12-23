@@ -61,7 +61,7 @@ class _WifiPasswordDialogState extends State<WifiPasswordDialog> {
         autocorrect: false,
         onSubmitted: (_) => _submit(),
         decoration: InputDecoration(
-          labelText: 'Password',
+          labelText: 'Password', hintText: 'Password',
           errorText: _error,
           suffixIcon: IconButton(
             tooltip: _obscure ? 'Show password' : 'Hide password',

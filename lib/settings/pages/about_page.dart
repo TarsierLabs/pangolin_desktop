@@ -197,7 +197,7 @@ class _RenameDeviceDialogState extends State<RenameDeviceDialog> {
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) => submit(),
         decoration: InputDecoration(
-          labelText: 'Device name',
+          labelText: 'Device name', hintText: 'Device name',
           helperText: valid ? 'Network name: $hostname' : null,
           errorText: valid || _controller.text.isEmpty
               ? null

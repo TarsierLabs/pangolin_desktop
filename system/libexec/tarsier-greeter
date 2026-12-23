@@ -37,4 +37,23 @@ if [ -n "$layout" ]; then
 fi
 
 # -s: allow switching to a text console (Ctrl+Alt+F2) from the login screen.
+greeter() {
+	cage -s -- /usr/lib/tarsier/shell/pangolin_desktop --greeter
+}
+
+# wlroots needs working OpenGL ES unless told otherwise. Without it (no GPU
+# driver, a VM without 3D) cage exits at once; then retry once with the
+# software renderer, so there is always a login screen. A renderer chosen
+# by the administrator (WLR_RENDERER) is left alone.
+if [ -z "${WLR_RENDERER:-}" ]; then
+	started=$(date +%s)
+	rc=0
+	greeter || rc=$?
+	[ "$rc" -eq 0 ] && exit 0
+	if [ $(($(date +%s) - started)) -ge 10 ]; then
+		exit "$rc"
+	fi
+	echo "tarsier-greeter: cage failed to start (exit $rc), retrying with software rendering" >&2
+	export WLR_RENDERER=pixman
+fi
 exec cage -s -- /usr/lib/tarsier/shell/pangolin_desktop --greeter

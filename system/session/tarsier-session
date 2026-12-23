@@ -25,4 +25,20 @@ fi
 systemctl --user reset-failed tarsier-session.target tarsier-shell.service \
 	tarsier-wallpaper.service 2>/dev/null || true
 
+# As in tarsier-greeter: without working OpenGL ES, labwc exits at once;
+# retry once with wlroots' software renderer. A renderer chosen with
+# WLR_RENDERER is left alone.
+if [ -z "${WLR_RENDERER:-}" ]; then
+	started=$(date +%s)
+	rc=0
+	labwc --config-dir "$config" || rc=$?
+	[ "$rc" -eq 0 ] && exit 0
+	if [ $(($(date +%s) - started)) -ge 10 ]; then
+		exit "$rc"
+	fi
+	echo "tarsier-session: labwc failed to start (exit $rc), retrying with software rendering" >&2
+	export WLR_RENDERER=pixman
+	systemctl --user reset-failed tarsier-session.target tarsier-shell.service \
+		tarsier-wallpaper.service 2>/dev/null || true
+fi
 exec labwc --config-dir "$config"
