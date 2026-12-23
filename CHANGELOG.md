@@ -6,6 +6,41 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Auto-suspend and lid (branch `feature/power-lid-suspend`)
+
+**Added**
+- **Settings › Power & Lock › Suspend after** (never by default, up to
+  1 hour): `tarsier-idle` adds `timeout N 'systemctl suspend
+  --no-ask-password'` to swayidle, so logind's inhibitors (e.g. a running
+  update) and apps that inhibit idle (a playing video) are respected, and
+  there is never a password prompt on an idle screen.
+- **When the lid is closed: Suspend, Lock the screen, or Do nothing**
+  (shown only when UPower reports a lid). Suspend is logind's own default
+  and the shell does not interfere. For the other two the shell's
+  `LidService` holds logind's `handle-lid-switch` block inhibitor while a
+  lid is present, follows UPower's `LidIsClosed`, locks on close (or does
+  nothing), and does nothing while docked, as logind would. If the shell
+  stops, the inhibitor goes with it and logind's default applies again.
+- `idle.conf` gains `suspend_after=` and `lid_close=`; the existing keys
+  and defaults are unchanged.
+
+**Changed**
+- `docs/FEATURE_GAP_ANALYSIS.md`: stale rows brought up to date (login
+  screen, keyboard shortcuts, session startup, crash recovery, suspend,
+  lock, logout, tests, changelog).
+
+**Tests:** `test/core/power/lid_test.dart` (config parsing and round
+trip, the lid handler's inhibitor and actions: default, lock, nothing,
+docked, a lid already closed at start, release, a refused inhibitor), and
+a Power page test (the lid choice only with a lid). Checked on the Debian
+13 VM: swayidle gets the suspend timeout from Settings; logind answers
+`CanSuspend` "yes" for the session's user services; the Dart D-Bus client
+takes and releases the lid inhibitor from a user service (`systemd-inhibit
+--list`).
+
+**Known issues**
+- The test VM has no lid, so closing a real lid is covered by unit tests
+  only. An actual suspend was not triggered in VirtualBox.
 ### Settings sidebar search and compact view (branch `feature/settings-sidebar`)
 
 **Added**

@@ -6,11 +6,14 @@
 # e.g. a playing video, keep the screen on):
 #   - lock after `lock_after` seconds idle (through logind, like Super+L);
 #   - screens off after `screen_off_after` seconds (needs wlopm);
+#   - suspend after `suspend_after` seconds (default never; through logind,
+#     so inhibitors such as a running update are respected);
 #   - lock before suspend/hibernate;
 #   - lock when logind asks (`loginctl lock-session`).
 #
 # Settings: $XDG_CONFIG_HOME/tarsier/idle.conf, lines `key=seconds`; 0 means
 # never. The file is data and is never sourced: only digits are accepted.
+# (`lid_close` in the same file is read by the shell, not here.)
 #
 # There is deliberately no `unlock` handler: only the password unlocks.
 set -eu
@@ -18,6 +21,7 @@ set -eu
 conf="${XDG_CONFIG_HOME:-$HOME/.config}/tarsier/idle.conf"
 lock_after=300
 screen_off_after=600
+suspend_after=0
 
 read_seconds() {
 	[ -r "$conf" ] || return 0
@@ -34,6 +38,8 @@ value=$(read_seconds lock_after)
 if [ -n "$value" ]; then lock_after=$(clamp "$value"); fi
 value=$(read_seconds screen_off_after)
 if [ -n "$value" ]; then screen_off_after=$(clamp "$value"); fi
+value=$(read_seconds suspend_after)
+if [ -n "$value" ]; then suspend_after=$(clamp "$value"); fi
 
 lock=/usr/lib/tarsier/tarsier-lock
 
@@ -48,6 +54,10 @@ if [ "$screen_off_after" -gt 0 ]; then
 	else
 		echo "tarsier-idle: wlopm not installed; screens stay on" >&2
 	fi
+fi
+if [ "$suspend_after" -gt 0 ]; then
+	# Not interactive: never a polkit prompt on an idle screen.
+	set -- "$@" timeout "$suspend_after" 'systemctl suspend --no-ask-password'
 fi
 set -- "$@" before-sleep "$lock" lock "$lock"
 

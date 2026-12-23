@@ -21,15 +21,37 @@ import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/session/screen_locker.dart';
 import 'package:path/path.dart' as p;
 
-/// Idle settings read by `system/libexec/tarsier-idle`.
+/// What closing the laptop lid does (the shell's lid handler).
+enum LidCloseAction {
+  /// logind's own default: the shell does not interfere.
+  suspend,
+
+  /// Lock the screen and stay on (e.g. to keep a download running).
+  lock,
+
+  /// Nothing at all.
+  nothing;
+
+  static LidCloseAction? parse(String s) => switch (s) {
+        'suspend' => suspend,
+        'lock' => lock,
+        'nothing' => nothing,
+        _ => null,
+      };
+}
+
+/// Idle and lid settings read by `system/libexec/tarsier-idle` (the
+/// timeouts) and the shell's lid handler (`lid_close`).
 ///
-/// File format (`$XDG_CONFIG_HOME/tarsier/idle.conf`): `key=seconds`
-/// lines; other lines are ignored; the last valid line for a key wins.
-/// `0` means never; 1–29 become 30. This class and the script must agree.
+/// File format (`$XDG_CONFIG_HOME/tarsier/idle.conf`): `key=value` lines;
+/// other lines are ignored; the last valid line for a key wins. Timeouts
+/// are seconds: `0` means never; 1–29 become 30. This class and the script
+/// must agree.
 @immutable
 class IdleConfig {
   static const int defaultLockAfter = 300;
   static const int defaultScreenOffAfter = 600;
+  static const int defaultSuspendAfter = 0;
   static const int minimum = 30;
   static const int maximum = 999999; // six digits, as the script accepts
 
@@ -39,9 +61,16 @@ class IdleConfig {
   /// Seconds idle before turning screens off; 0 = never.
   final int screenOffAfter;
 
+  /// Seconds idle before suspending; 0 = never (the default).
+  final int suspendAfter;
+
+  final LidCloseAction lidClose;
+
   const IdleConfig({
     this.lockAfter = defaultLockAfter,
     this.screenOffAfter = defaultScreenOffAfter,
+    this.suspendAfter = defaultSuspendAfter,
+    this.lidClose = LidCloseAction.suspend,
   });
 
   /// Normalizes [seconds] the way the script does (plus the upper bound).
@@ -53,41 +82,71 @@ class IdleConfig {
   }
 
   static final RegExp _line = RegExp(
-    r'^[ \t]*(lock_after|screen_off_after)[ \t]*=[ \t]*([0-9]{1,6})[ \t]*$',
+    r'^[ \t]*(lock_after|screen_off_after|suspend_after)[ \t]*=[ \t]*([0-9]{1,6})[ \t]*$',
   );
+  static final RegExp _lidLine = RegExp(r'^[ \t]*lid_close[ \t]*=[ \t]*([a-z]+)[ \t]*$');
 
   factory IdleConfig.parse(String text) {
     int lockAfter = defaultLockAfter;
     int screenOffAfter = defaultScreenOffAfter;
+    int suspendAfter = defaultSuspendAfter;
+    LidCloseAction lidClose = LidCloseAction.suspend;
     for (final String raw in text.split('\n')) {
-      final RegExpMatch? m = _line.firstMatch(raw.replaceAll('\r', ''));
+      final String line = raw.replaceAll('\r', '');
+      final RegExpMatch? lid = _lidLine.firstMatch(line);
+      if (lid != null) {
+        lidClose = LidCloseAction.parse(lid.group(1)!) ?? lidClose;
+        continue;
+      }
+      final RegExpMatch? m = _line.firstMatch(line);
       if (m == null) continue;
       final int value = normalize(int.parse(m.group(2)!));
-      if (m.group(1) == 'lock_after') {
-        lockAfter = value;
-      } else {
-        screenOffAfter = value;
+      switch (m.group(1)) {
+        case 'lock_after':
+          lockAfter = value;
+        case 'screen_off_after':
+          screenOffAfter = value;
+        default:
+          suspendAfter = value;
       }
     }
-    return IdleConfig(lockAfter: lockAfter, screenOffAfter: screenOffAfter);
+    return IdleConfig(
+      lockAfter: lockAfter,
+      screenOffAfter: screenOffAfter,
+      suspendAfter: suspendAfter,
+      lidClose: lidClose,
+    );
   }
 
   String format() => '# Tarsier idle settings, in seconds; 0 = never.\n'
       'lock_after=${normalize(lockAfter)}\n'
-      'screen_off_after=${normalize(screenOffAfter)}\n';
+      'screen_off_after=${normalize(screenOffAfter)}\n'
+      'suspend_after=${normalize(suspendAfter)}\n'
+      '# What closing the lid does: suspend, lock or nothing.\n'
+      'lid_close=${lidClose.name}\n';
+
+  IdleConfig copyWith({int? lockAfter, int? screenOffAfter, int? suspendAfter, LidCloseAction? lidClose}) =>
+      IdleConfig(
+        lockAfter: lockAfter ?? this.lockAfter,
+        screenOffAfter: screenOffAfter ?? this.screenOffAfter,
+        suspendAfter: suspendAfter ?? this.suspendAfter,
+        lidClose: lidClose ?? this.lidClose,
+      );
 
   @override
   bool operator ==(Object other) =>
       other is IdleConfig &&
       other.lockAfter == lockAfter &&
-      other.screenOffAfter == screenOffAfter;
+      other.screenOffAfter == screenOffAfter &&
+      other.suspendAfter == suspendAfter &&
+      other.lidClose == lidClose;
 
   @override
-  int get hashCode => Object.hash(lockAfter, screenOffAfter);
+  int get hashCode => Object.hash(lockAfter, screenOffAfter, suspendAfter, lidClose);
 
   @override
-  String toString() =>
-      'IdleConfig(lockAfter: $lockAfter, screenOffAfter: $screenOffAfter)';
+  String toString() => 'IdleConfig(lockAfter: $lockAfter, screenOffAfter: $screenOffAfter, '
+      'suspendAfter: $suspendAfter, lidClose: ${lidClose.name})';
 }
 
 /// Loads and saves [IdleConfig] and makes tarsier-idle pick it up.

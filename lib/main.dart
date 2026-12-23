@@ -32,6 +32,7 @@ import 'package:pangolin/services/brightness.dart';
 import 'package:pangolin/services/date_time.dart';
 import 'package:pangolin/services/icon.dart';
 import 'package:pangolin/services/langpacks.dart';
+import 'package:pangolin/services/lid.dart';
 import 'package:pangolin/services/network.dart';
 import 'package:pangolin/services/notifications.dart';
 import 'package:pangolin/services/power.dart';
@@ -106,6 +107,7 @@ Future<void> main(List<String> args) async {
         ServiceEntry<TrayService>(TrayServiceFactory()),
         ServiceEntry<NotificationService>(NotificationServiceFactory()),
         ServiceEntry<PowerService>(PowerServiceFactory()),
+        ServiceEntry<LidService>(LidServiceFactory()),
         ServiceEntry<SessionService>(SessionServiceFactory()),
         ServiceEntry<NetworkService>.critical(NetworkServiceFactory()),
         ServiceEntry<BluetoothService>.critical(BluetoothServiceFactory()),

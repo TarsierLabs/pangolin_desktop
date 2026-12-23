@@ -39,7 +39,7 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `libexec/tarsier-outputs` | `/usr/lib/tarsier/` | Applies the display layout saved by Settings (`outputs.conf`) at login and on hotplug |
 | `libexec/tarsier-labwc-config` | `/usr/lib/tarsier/` | Builds the session's labwc directory with the input settings (`input.conf`) |
 | `libexec/tarsier-wallpaper` | `/usr/lib/tarsier/` | Starts swaybg with the user's wallpaper |
-| `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings |
+| `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings (lock, screen off, suspend) |
 | `libexec/tarsier-night-light` | `/usr/lib/tarsier/` | Starts wlsunset with the night light settings (`night-light.conf`); exits when off |
 | `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
 | `swaylock/config` | `/usr/share/tarsier/swaylock/` | Lock screen colours |

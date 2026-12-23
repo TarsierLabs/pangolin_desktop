@@ -54,6 +54,7 @@ class _PowerPageState extends State<PowerPage> {
   Object? _loadError;
   bool _saving = false;
   IdleConfigStore? _store;
+  bool _hasLid = false;
 
   @override
   void didChangeDependencies() {
@@ -62,6 +63,9 @@ class _PowerPageState extends State<PowerPage> {
     if (store != _store) {
       _store = store;
       _load();
+      SettingsScope.of(context).lidPresent?.call().then((v) {
+        if (mounted && v != _hasLid) setState(() => _hasLid = v);
+      }, onError: (Object _) {});
     }
     SessionService.current.refreshLock();
   }
@@ -153,18 +157,38 @@ class _PowerPageState extends State<PowerPage> {
         icon: Icons.lock_clock_rounded,
         title: 'Lock the screen after',
         value: config.lockAfter,
-        onChanged: (v) => _save(
-          IdleConfig(lockAfter: v, screenOffAfter: config.screenOffAfter),
-        ),
+        onChanged: (v) => _save(config.copyWith(lockAfter: v)),
       ),
       _choice(
         icon: Icons.desktop_access_disabled_rounded,
         title: 'Turn the screen off after',
         value: config.screenOffAfter,
-        onChanged: (v) => _save(
-          IdleConfig(lockAfter: config.lockAfter, screenOffAfter: v),
-        ),
+        onChanged: (v) => _save(config.copyWith(screenOffAfter: v)),
       ),
+      _choice(
+        icon: Icons.bedtime_rounded,
+        title: 'Suspend after',
+        value: config.suspendAfter,
+        onChanged: (v) => _save(config.copyWith(suspendAfter: v)),
+      ),
+      if (_hasLid)
+        ListTile(
+          leading: const Icon(Icons.laptop_rounded),
+          title: const Text('When the lid is closed'),
+          trailing: DropdownButton<LidCloseAction>(
+            value: config.lidClose,
+            onChanged: _saving
+                ? null
+                : (v) {
+                    if (v != null && v != config.lidClose) _save(config.copyWith(lidClose: v));
+                  },
+            items: const [
+              DropdownMenuItem(value: LidCloseAction.suspend, child: Text('Suspend')),
+              DropdownMenuItem(value: LidCloseAction.lock, child: Text('Lock the screen')),
+              DropdownMenuItem(value: LidCloseAction.nothing, child: Text('Do nothing')),
+            ],
+          ),
+        ),
     ];
   }
 

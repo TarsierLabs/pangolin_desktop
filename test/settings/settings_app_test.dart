@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pangolin/core/appearance/appearance.dart';
+import 'package:pangolin/core/session/idle_config.dart';
 import 'package:pangolin/services/app_window.dart';
 import 'package:pangolin/services/bluetooth.dart';
 import 'package:pangolin/services/brightness.dart';
@@ -20,6 +21,7 @@ import 'package:pangolin/settings/pages/users_page.dart';
 import 'package:pangolin/settings/settings_app.dart';
 
 import '../core/fakes/fake_bus.dart';
+import '../core/fakes/fake_runner.dart';
 
 void main() {
   group('arguments and idle choices', () {
@@ -90,6 +92,26 @@ void main() {
         visited.add((tile?.title as Text?)?.data ?? '(not a sidebar row)');
       }
       expect(visited, [for (final SettingsPageId page in SettingsPageId.values) page.label]);
+    });
+
+    testWidgets('Power & Lock offers auto-suspend, and the lid choice only with a lid', (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      // A config file that does not exist: the defaults, without real IO.
+      final IdleConfigStore store = IdleConfigStore(configDir: '/nonexistent/tarsier', runner: FakeRunner());
+      for (final bool lid in [false, true]) {
+        await tester.pumpWidget(SettingsApp(
+          key: ValueKey(lid),
+          backends: SettingsBackends(idle: store, lidPresent: () async => lid),
+          initialPage: SettingsPageId.power,
+        ));
+        await tester.pump();
+        await tester.pump();
+        expect(find.text('Suspend after'), findsOneWidget);
+        expect(find.text('When the lid is closed'), lid ? findsOneWidget : findsNothing);
+      }
+      expect(find.text('Suspend'), findsOneWidget); // the default
     });
 
     testWidgets('every page explains what is missing', (tester) async {

@@ -29,8 +29,8 @@ Legend:
 | System tray (SNI) | 🟡 | Item eviction bug (**fixed in M2**). |
 | Quick settings | 🟡 | **M3:** Wi-Fi (NetworkManager), Bluetooth power (BlueZ), airplane mode, DND, volume/mute (WirePlumber), brightness (logind). Tiles hide when their backend is missing; dead shortcuts and the fake auto-brightness were removed. Needs Linux VM verification. |
 | Lock screen | 🟡 | **M4.3:** swaylock (`ext-session-lock-v1`) via logind: Super+L, account menu, idle, before sleep. Tarsier-themed swaylock, not yet a Flutter-drawn lock screen. Needs Linux VM verification. |
-| Login screen | ❌ 🏗 | Needs a greeter (greetd). |
-| Keyboard shortcuts | ❌ 🏗 | Global shortcuts must be grabbed by the compositor. |
+| Login screen | 🟡 | **M7.2:** Flutter greeter for greetd; see *Greeter* in section 5. |
+| Keyboard shortcuts | ✅ | labwc `rc.xml` keybinds calling the shell over D-Bus (`tarsierctl`): launcher, overview, quick settings, Super+L, workspaces (Super+1…4, Super+Shift+1…4, Ctrl+Super+Left/Right), Super+Enter terminal, Ctrl+Shift+Esc System Monitor, Super+Alt+S screen reader, Super+arrows window snapping, media volume keys. Not user-editable yet. |
 | Multi-monitor | 🟡 | **M4.3:** the shell picks an output (`TARSIER_OUTPUT`/primary/first) and survives hotplug. **M4.4:** a taskbar per output listing that output's windows (secondary panels: windows + clock; overlays stay on the primary). Display settings → M5. Needs Linux VM verification. |
 | Alt+Tab / overview | 🟡 | Alt+Tab is labwc's switcher. **M4.2:** the overview lists real windows (icon, title, app) and can focus or close them. Live thumbnails ❌ (need a screencopy protocol). |
 
@@ -63,7 +63,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | Sound: devices, volume, mic, per-app, profiles | ✅ | Quick settings: default-sink volume and mute via `wpctl` (M3). **Settings › Sound:** output and input device choice, volume and mute (card routes respected), per-application playback and recording volume and mute, sound card profiles; read from `pw-dump` every 2 s while open, changed with `wpctl`. |
 | Power: battery | ✅ *(cr)* | UPower |
 | Power: profiles | ✅ *(cr)* | power-profiles-daemon |
-| Power: screen timeout, auto-suspend, lid | 🟡 | **M4.3:** idle lock and screen-off (swayidle + wlopm, `idle.conf`; `IdleConfigStore` ready for Settings). **M5.1 Settings** Power & Lock page edits them. Auto-suspend and lid → logind ❌. |
+| Power: screen timeout, auto-suspend, lid | ✅ *(S)* | **M4.3:** idle lock and screen-off (swayidle + wlopm, `idle.conf`). **M5.1 Settings** Power & Lock page edits them. **Power branch:** suspend after an idle time (swayidle → logind, inhibitors respected) and what closing the lid does (suspend, lock, nothing): the shell holds logind's `handle-lid-switch` inhibitor only when needed and follows UPower's lid state; docked → nothing. Lid handling is unit-tested only (the test VM has no lid). |
 | Users: create/delete/password/admin | 🟡 *(S)* | **M5.2:** accountsservice + polkit: name, password (SHA-512 crypt), account type, add, delete. No avatars, auto-login or language. |
 | Privacy & Security: firewall | 🟡 | **M6.1:** Settings › Firewall over firewalld D-Bus: on/off (systemd unit, polkit), zone for new connections, active zones and interfaces, allowed services (permanent and runtime), panic mode. No rich rules, ports or per-connection zones yet. Needs VM verification. |
 | Privacy & Security: app permissions | ❌ | Flatpak permission store / portals |
@@ -100,12 +100,12 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 
 | Feature | Status |
 |---|---|
-| Session startup (`.desktop` session file, systemd user units) | ❌ |
-| Shell crash recovery | ❌ |
+| Session startup (`.desktop` session file, systemd user units) | ✅ **M4.1:** `tarsier.desktop` → `tarsier-session` → labwc → `tarsier-session.target` (shell, wallpaper, idle, night light, polkit agent, screen reader). |
+| Shell crash recovery | ✅ `tarsier-shell.service` restarts the shell on failure; the lock screen and apps keep running (separate units and cgroups). |
 | Power off / reboot | 💥 Calls binaries directly; fails silently without root. **Fixed in M2** (logind). |
-| Suspend / hibernate | ❌ (empty stub). **Fixed in M2** (logind). |
-| Lock | ❌ (empty stub). **M2** asks logind to lock; the lock UI itself needs the compositor (🏗). |
-| Logout | ❌ (empty stub). **Fixed in M2** (logind `TerminateSession`). |
+| Suspend / hibernate | ✅ **M2:** logind, with polkit and inhibitors. |
+| Lock | ✅ **M2:** logind `Lock`; **M4.3:** swaylock through `ext-session-lock-v1` (see *Lock screen*). |
+| Logout | ✅ **M2:** logind `Session.Terminate`. |
 | Boot splash (Plymouth theme) | 🟡 **M7.2:** `plymouth-theme-tarsier` (script module: name, progress, password and question prompts, messages); the live ISO uses it. Needs VM verification. |
 | Greeter | 🟡 **M7.2:** Flutter greeter for greetd (in cage as `_greetd`): account list or user name, PAM prompts, retry after a wrong password, Wayland session choice, Restart/Shut Down. **M8.2:** follows the system's text size and high contrast (dconf defaults for _greetd). No last-user memory, avatars, keyboard layout, accessibility toggles or screen reader on the login screen yet. Needs VM verification. |
 | Distribution build, ISO, installer, recovery, updates | 🟡 **M7.1:** `tarsier-desktop` Debian package (built, lintian-checked, installed and removed in CI on Debian 13), `YYYY.MM` versions. **M7.2:** live ISO (live-build, Debian 13, amd64; BIOS + UEFI with Secure Boot), built and checked in CI. **M7.3:** Calamares installer (offline, BIOS/UEFI with Secure Boot, optional LUKS), signed APT repository for updates, signed release checksums and tags, Release workflow. No recovery mode, OEM install or arm64 image yet. Needs VM verification. |
@@ -114,10 +114,10 @@ dahliaOS's apps live in separate upstream repositories and are not vendored here
 
 | Concern | Status |
 |---|---|
-| Automated tests | ❌ → started in M1 |
+| Automated tests | ✅ Unit, widget and fuzz tests (`flutter test`, about 650), run in CI with the analyzer; packaging checked by lintian and install tests in CI. |
 | Release-mode logging | ✅ **M2:** INFO and above go to stdout, which the journal captures under the systemd user unit. |
 | Crash reporting | 🟡 **M8.1:** errors the code does not catch (framework and asynchronous) are logged at SEVERE to the journal, and systemd restarts a crashed shell. Nothing is sent off the machine, and there is no core-dump collection. |
 | Reproducible dependency resolution | ✅ All dependencies are vendored in `packages/` (see `packages/VENDORED.md`), and the root `pubspec.lock` is committed. |
 | Robustness against hostile input | 🟡 **M8.1:** seeded fuzz tests for the parsers and D-Bus entry points, and validated D-Bus images. No coverage-guided fuzzing. |
 | Tarsier branding | 🟡 **Branding:** Tarsier logo, icon theme, four wallpapers (forest greens and Bohol's Chocolate Hills), a green default accent, and a green greeter, boot splash, installer, lock screen and window decorations, all generated from code (`docs/BRANDING.md`). The dahliaOS logos and wallpapers are removed. Left to do: the internal `pangolin` package and binary names, the dahliaOS online wallpaper source, and the locale strings inherited from upstream. |
-| Changelog | ❌ → started in M1 |
+| Changelog | ✅ `CHANGELOG.md`, one entry per milestone and branch. |

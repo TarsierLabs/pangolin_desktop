@@ -59,6 +59,9 @@ class SettingsBackends {
 
   /// Remembers the sidebar's compact view.
   final SidebarPrefsStore? sidebarPrefs;
+
+  /// Whether the computer has a lid (UPower `LidIsPresent`).
+  final Future<bool> Function()? lidPresent;
   final InputConfigStore? input;
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
@@ -88,6 +91,7 @@ class SettingsBackends {
     this.nightLight,
     this.sound,
     this.sidebarPrefs,
+    this.lidPresent,
     this.input,
     this.packageKit,
     this.firewall,
@@ -135,6 +139,7 @@ class SettingsBackends {
       ),
       sound: PipeWireAudio(pathEnv: env['PATH']),
       sidebarPrefs: SidebarPrefsStore(configDir),
+      lidPresent: () => _lidPresent(system),
       input: InputConfigStore(
         configDir: configDir,
         runner: const SystemProcessRunner(),
@@ -148,6 +153,15 @@ class SettingsBackends {
       read: readTextFile,
     );
   }
+}
+
+Future<bool> _lidPresent(Bus system) async {
+  if (!await system.hasOwner('org.freedesktop.UPower')) return false;
+  final Object? v = (await system
+          .object('org.freedesktop.UPower', '/org/freedesktop/UPower')
+          .getProperty('org.freedesktop.UPower', 'LidIsPresent'))
+      .toNative();
+  return v == true;
 }
 
 Future<void> _reboot() async {
