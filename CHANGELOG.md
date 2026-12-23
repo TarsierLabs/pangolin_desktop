@@ -13,6 +13,9 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
   artifact, a Debian 13 build, or the same build in a `debian:trixie`
   container), write it to a USB drive on Linux, Windows (Rufus in DD mode,
   balenaEtcher) and macOS, boot it, and install.
+- **README › Screenshots**: ten screenshots from a real session on the
+  Debian 13 VM (login, Welcome, desktop, launcher and its search, quick settings, Settings
+  in light and dark, Files, LibreOffice Writer). Stored in `docs/screenshots/`.
 - `distro/write-usb`: writes the ISO to a USB drive. It refuses anything
   that is not a whole removable or USB disk, a drive with mounted
   partitions, the disk the running system is on, and a drive smaller than
