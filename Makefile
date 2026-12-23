@@ -7,7 +7,7 @@ SESSION_SCRIPTS := system/session/tarsier-session system/bin/tarsierctl system/b
 	system/libexec/tarsier-wallpaper system/libexec/tarsier-idle system/libexec/tarsier-lock \
 	system/libexec/tarsier-polkit-agent system/libexec/tarsier-outputs system/libexec/tarsier-labwc-config \
 	system/libexec/tarsier-greeter system/libexec/tarsier-screen-reader system/libexec/tarsier-night-light \
-	system/labwc/autostart system/labwc/shutdown
+	system/libexec/tarsier-set-locale system/labwc/autostart system/labwc/shutdown
 DISTRO_SCRIPTS := distro/build-iso distro/publish-repo distro/sign-release distro/repo-sources \
 	distro/live/auto/config distro/live/auto/clean distro/live/config/hooks/normal/*.hook.chroot \
 	distro/live/config/includes.chroot/usr/local/bin/tarsier-install \
@@ -54,7 +54,7 @@ endif
 check-session: ## Syntax-checks the session scripts and XML configuration
 	@for f in $(SESSION_SCRIPTS) $(DISTRO_SCRIPTS); do sh -n $$f || exit 1; done
 	@sh tool/test-labwc-config
-	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml
+	@xmllint --noout system/labwc/rc.xml system/labwc/menu.xml system/polkit/io.tarsier.set-locale.policy
 	@sh tool/validate-desktop-files system/session/tarsier.desktop system/applications/io.tarsier.Settings.desktop system/applications/io.tarsier.SystemMonitor.desktop system/applications/io.tarsier.Files.desktop system/applications/io.tarsier.TextEditor.desktop system/applications/io.tarsier.Software.desktop
 	@echo "Session files OK"
 
@@ -85,6 +85,8 @@ install-session: check-session
 	install -Dm755 system/libexec/tarsier-greeter $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-greeter
 	install -Dm755 system/libexec/tarsier-screen-reader $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-screen-reader
 	install -Dm755 system/libexec/tarsier-night-light $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-night-light
+	install -Dm755 system/libexec/tarsier-set-locale $(DESTDIR)$(PREFIX)/lib/tarsier/tarsier-set-locale
+	install -Dm644 system/polkit/io.tarsier.set-locale.policy $(DESTDIR)$(PREFIX)/share/polkit-1/actions/io.tarsier.set-locale.policy
 	install -Dm644 system/portals/tarsier-portals.conf $(DESTDIR)$(PREFIX)/share/xdg-desktop-portal/tarsier-portals.conf
 	install -Dm644 system/greetd/config.toml $(DESTDIR)$(PREFIX)/share/tarsier/greetd/config.toml
 	install -Dm644 system/swaylock/config $(DESTDIR)$(PREFIX)/share/tarsier/swaylock/config

@@ -30,6 +30,7 @@ import 'package:pangolin/core/display/outputs.dart';
 import 'package:pangolin/core/firewall/firewalld.dart';
 import 'package:pangolin/core/input/input_config.dart';
 import 'package:pangolin/core/launcher/show_in.dart';
+import 'package:pangolin/core/locale/locale1_client.dart';
 import 'package:pangolin/core/process/process_runner.dart';
 import 'package:pangolin/core/session/idle_config.dart';
 import 'package:pangolin/core/session/session_controller.dart';
@@ -67,6 +68,9 @@ class SettingsBackends {
   /// Icon and cursor themes, fonts, animations (GSettings).
   final InterfaceStore? interface;
   final ThemeCatalog? themes;
+
+  /// System language and formats (systemd-localed).
+  final Locale1Client? locale;
   final InputConfigStore? input;
   final PackageKitClient? packageKit;
   final FirewalldClient? firewall;
@@ -99,6 +103,7 @@ class SettingsBackends {
     this.lidPresent,
     this.interface,
     this.themes,
+    this.locale,
     this.input,
     this.packageKit,
     this.firewall,
@@ -148,6 +153,7 @@ class SettingsBackends {
       sidebarPrefs: SidebarPrefsStore(configDir),
       lidPresent: () => _lidPresent(system),
       interface: GSettingsInterfaceStore(),
+      locale: Locale1Client(system, runner: const SystemProcessRunner(), read: readTextFile, pathEnv: env['PATH']),
       themes: ThemeCatalog(
         iconDirs: [
           if (env['HOME'] != null) p.join(env['HOME']!, '.icons'),

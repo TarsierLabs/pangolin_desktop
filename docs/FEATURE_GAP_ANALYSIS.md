@@ -74,7 +74,7 @@ marked *(S)* have a Settings page. Every row is **❌** unless noted.
 | System: processes, services, logs | ❌ | `/proc`, systemd D-Bus, journald (`sd-journal` / `journalctl --output=json`) |
 | System updates | 🟡 | **M6.1:** Settings › Updates over PackageKit D-Bus: refresh, list (security first), details (CVEs, changelog), install now, or download and install on restart (offline updates), progress, cancel, restart. **M6.3:** background checks in the shell (non-interactive, daily refresh) and one notice per new set of updates, opening Settings › Updates. Needs VM verification. |
 | Date & time: zone, NTP | 🟡 *(S)* | **M5.1:** `org.freedesktop.timedate1` (zone, NTP, manual time; polkit). |
-| Language | 🟡 | Shell UI locale only; system locale via `org.freedesktop.locale1` ❌ |
+| Language | ✅ | **Settings › Language & Region:** the system language (`LANG`) and formats (`LC_TIME`, `LC_NUMERIC`, `LC_MONETARY`, `LC_PAPER`, `LC_MEASUREMENT`) from the installed locales, with readable names. Read from `org.freedesktop.locale1`; written to `/etc/default/locale` by `tarsier-set-locale` through pkexec (Debian makes localed read-only). Applies at the next sign-in. The shell UI itself is not translated. |
 
 ## 4. Built-in applications
 

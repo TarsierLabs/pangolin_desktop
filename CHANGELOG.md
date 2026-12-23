@@ -6,6 +6,48 @@ required by `docs/IMPLEMENTATION_ROADMAP.md`.
 
 ## [Unreleased]
 
+### Language & Region (branch `feature/system-locale`)
+
+**Added**
+- **Settings › Language & Region:** the system language (menus and
+  messages, `LANG`) and formats (dates, times, numbers, currency, paper and
+  units: `LC_TIME`, `LC_NUMERIC`, `LC_MONETARY`, `LC_PAPER`,
+  `LC_MEASUREMENT`), chosen from the generated locales (`localectl
+  list-locales`). Names such as "German (Germany)" come from glibc's locale
+  sources. Other `LC_*` overrides are kept, and `LANGUAGE` is dropped so it
+  cannot override the new language. A note says when a sign-out is needed,
+  and with only one locale generated the page explains how to add more.
+- The current locale is read from `org.freedesktop.locale1`. Debian's
+  systemd makes localed read-only (`systemd-localed-read-only.conf` denies
+  `SetLocale`), so the change is written to `/etc/default/locale` by
+  `/usr/lib/tarsier/tarsier-set-locale`. Settings runs that small helper
+  through pkexec, and polkit (action `io.tarsier.set-locale`,
+  `auth_admin_keep`) asks for an administrator. The helper accepts only
+  `LANG`/`LC_*` set to installed locales and runs `update-locale --reset`.
+  On systems without the helper, Settings calls localed's interactive
+  `SetLocale` instead. See SECURITY_AUDIT S-29.
+- Locale names are looked up in parallel, so the page opens in under two
+  seconds even with every locale installed.
+- `debian/control` recommends `pkexec` and `locales`.
+
+**Files:** `lib/core/locale/locale1_client.dart`,
+`lib/settings/pages/language_page.dart`, `lib/settings/settings_app.dart`,
+`lib/settings/settings_sidebar.dart`, `lib/settings/backends.dart`,
+`system/libexec/tarsier-set-locale`,
+`system/polkit/io.tarsier.set-locale.policy`, `Makefile`, `debian/control`.
+
+**Tests:** `test/core/locale/locale1_client_test.dart` (parsing, entries,
+name validation, pkexec path and its errors, the page). The sidebar test
+checks a page near the top, since the list grew. On the Debian 13 VM: the
+page lists about 160 locales; choosing English (Singapore) for Formats
+showed the polkit dialog and wrote the five `LC_*` lines; localed reported
+them; the helper rejected every bad input.
+
+**Known issues:** Settings must run inside the graphical session for the
+polkit dialog: launched from an SSH shell, pkexec finds no agent and the
+change fails with "Not authorized". Locales are not generated from the
+page; that still needs `dpkg-reconfigure locales`.
+
 ### Appearance: icons, cursors, fonts, apps' dark mode (branch `feature/appearance-themes`)
 
 **Added**

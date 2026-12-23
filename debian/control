@@ -57,6 +57,8 @@ Recommends: pipewire,
             at-spi2-core,
             adwaita-icon-theme-legacy,
             wlsunset,
+            pkexec,
+            locales,
 # Not recommended: greetd would compete with an installed display manager.
 Suggests: greetd,
           cage,
@@ -71,7 +73,8 @@ Description: Tarsier desktop shell and Wayland session
  bundled applications: Settings, System Monitor, Files, Text Editor and
  Software. System changes go through the standard daemons
  (NetworkManager, BlueZ, PackageKit, firewalld, systemd, logind), which
- authorize them with polkit; nothing in this package runs as root.
+ authorize them with polkit. The one privileged helper,
+ tarsier-set-locale, only writes /etc/default/locale, through pkexec.
  .
  It also contains the Tarsier login screen for greetd (run in cage); see
  /usr/share/tarsier/greetd/config.toml to enable it.

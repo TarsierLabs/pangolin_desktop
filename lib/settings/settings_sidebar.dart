@@ -43,6 +43,7 @@ const Map<SettingsPageId, List<String>> pageKeywords = {
   SettingsPageId.defaultApps: ['browser', 'email', 'files', 'pdf', 'music', 'video', 'open with', 'mime'],
   SettingsPageId.users: ['accounts', 'password', 'administrator', 'admin', 'user'],
   SettingsPageId.datetime: ['time zone', 'timezone', 'clock', 'ntp', 'date'],
+  SettingsPageId.language: ['locale', 'region', 'formats', 'translation', 'date format', 'currency', 'units'],
   SettingsPageId.updates: ['upgrade', 'packages', 'security updates', 'packagekit'],
   SettingsPageId.about: ['system', 'version', 'hardware', 'device name', 'hostname', 'kernel', 'licences', 'licenses'],
 };

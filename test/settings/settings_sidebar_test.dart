@@ -87,7 +87,7 @@ void main() {
       await tester.pump();
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pump();
-      expect(find.widgetWithText(ListTile, 'About'), findsOneWidget);
+      expect(find.widgetWithText(ListTile, 'Sound'), findsOneWidget); // filtered out by 'wifi'
     });
 
     testWidgets('compact view shows icons with names for screen readers', (tester) async {

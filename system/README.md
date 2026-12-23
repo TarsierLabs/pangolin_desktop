@@ -41,7 +41,7 @@ greeter (GDM/SDDM/greetd) → tarsier.desktop → tarsier-session → labwc
 | `libexec/tarsier-wallpaper` | `/usr/lib/tarsier/` | Starts swaybg with the user's wallpaper |
 | `libexec/tarsier-idle` | `/usr/lib/tarsier/` | Starts swayidle with the user's idle settings (lock, screen off, suspend) |
 | `libexec/tarsier-night-light` | `/usr/lib/tarsier/` | Starts wlsunset with the night light settings (`night-light.conf`); exits when off |
-| `libexec/tarsier-lock` | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
+| `libexec/tarsier-set-locale` | `/usr/lib/tarsier/` | Run as root through pkexec (polkit action `io.tarsier.set-locale`): writes the system language and formats to `/etc/default/locale` for Settings | `/usr/lib/tarsier/` | Starts swaylock in its own scope |
 | `swaylock/config` | `/usr/share/tarsier/swaylock/` | Lock screen colours |
 | `libexec/tarsier-greeter` | `/usr/lib/tarsier/` | The login screen: the greeter in cage, run by greetd |
 | `greetd/config.toml` | `/usr/share/tarsier/greetd/` | greetd configuration for the login screen (copy to `/etc/greetd/`) |

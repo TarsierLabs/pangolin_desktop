@@ -33,6 +33,7 @@ import 'package:pangolin/settings/pages/default_apps_page.dart';
 import 'package:pangolin/settings/pages/display_page.dart';
 import 'package:pangolin/settings/pages/firewall_page.dart';
 import 'package:pangolin/settings/pages/input_page.dart';
+import 'package:pangolin/settings/pages/language_page.dart';
 import 'package:pangolin/settings/pages/network_page.dart';
 import 'package:pangolin/settings/pages/power_page.dart';
 import 'package:pangolin/settings/pages/privacy_page.dart';
@@ -60,6 +61,7 @@ enum SettingsPageId {
   defaultApps('apps', 'Default Apps', Icons.apps_rounded),
   users('users', 'Users', Icons.people_alt_outlined),
   datetime('datetime', 'Date & Time', Icons.schedule_rounded),
+  language('language', 'Language & Region', Icons.language_rounded),
   updates('updates', 'Updates', Icons.system_update_alt_rounded),
   about('about', 'About', Icons.info_outline_rounded);
 
@@ -237,6 +239,7 @@ class _SettingsAppState extends State<SettingsApp> {
         SettingsPageId.defaultApps => const DefaultAppsPage(),
         SettingsPageId.users => const UsersPage(),
         SettingsPageId.datetime => const DateTimePage(),
+        SettingsPageId.language => const LanguagePage(),
         SettingsPageId.updates => const UpdatesPage(),
         SettingsPageId.about => const AboutPage(),
       };
